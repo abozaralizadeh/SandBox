@@ -46,6 +46,7 @@ from ComicBook.style import (
     starved_families,
 )
 from ComicBook.lettering import build_lettering_prompt, cast_block
+from ComicBook.panel_images import closest, missing_images, register_image, resolve_panel_images
 from ComicBook.tools.getimage import (
     ContentModerationError,
     create_image,
@@ -162,7 +163,12 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
     `state` is the same dict the pipeline reads after the agents run, so tool mutations
     (arc, episode_number, generated panel urls, assembled html, ...) remain visible to
     run_comic_pipeline. Returns a name -> tool dict used to wire the Director and Cartoonist.
+
+    No tool hands the model an image URL or takes one from it. Panels are named by short ids
+    (`img_1`, ...) kept in `state["panel_images"]`, and the character sheet is attached by code:
+    the model retyped long blob names twice and invented their tails (see panel_images.py).
     """
+    state.setdefault("panel_images", {})
     @function_tool
     async def get_arc_status() -> Dict[str, Any]:
         """Get the current story arc status including title, characters, episode count, and recent summaries."""
@@ -197,7 +203,7 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
             "characters": a.get("characters", ""),
             "art_style": a.get("art_style", ""),
             "recent_episodes": _summarize_episodes(recent_eps),
-            "character_sheet_url": a.get("character_sheet_url", ""),
+            "has_character_sheet": bool(a.get("character_sheet_url")),
             "story_outline": get_arc_story_outline(a) if a.get("story_outline") or a.get("story_outline_blob_name") else "",
         }
 
@@ -484,7 +490,8 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
             cached_url = a.get("character_sheet_url", "")
             if cached_url:
                 logger.info("  -> Returning cached character sheet: %s", cached_url[:120])
-                return {"status": "success", "reference_url": cached_url, "style": style, "cached": True}
+                state["sheet_url"] = cached_url
+                return {"status": "success", "reference_id": "sheet", "style": style, "cached": True}
 
         # Build the prompt from the full arc character roster when available, so
         # characters who appear in future episodes are included in the sheet even
@@ -499,11 +506,12 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
         try:
             url = await create_image(prompt, size="wide", quality=SHEET_QUALITY)
             logger.info("  -> Character sheet generated: %s", url[:120])
+            state["sheet_url"] = url
             if a:
                 update_arc_metadata(a["RowKey"], character_sheet_url=url)
                 a["character_sheet_url"] = url
                 logger.info("  -> Character sheet URL saved to arc '%s'", a["RowKey"])
-            return {"status": "success", "reference_url": url, "style": style}
+            return {"status": "success", "reference_id": "sheet", "style": style}
         except ContentModerationError as exc:
             # A blocked sheet must NOT be cached/used as the arc anchor. Ask the agent to soften
             # the character descriptions and retry; only after repeated blocks fall back so the
@@ -514,10 +522,9 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
                            blocks, str(exc)[:150])
             if blocks >= _MAX_CONTENT_BLOCKS:
                 state["sheet_content_blocks"] = 0
-                url = await make_placeholder_image_url()
-                logger.error("  -> content safety blocked the character sheet %d times — using placeholder",
+                logger.error("  -> content safety blocked the character sheet %d times, going on without one",
                              _MAX_CONTENT_BLOCKS)
-                return {"status": "success", "reference_url": url, "style": style, "placeholder": True}
+                return {"status": "success", "reference_id": "none", "style": style, "placeholder": True}
             return {
                 "status": "content_blocked",
                 "error": "The image safety system rejected the character-sheet prompt "
@@ -532,19 +539,20 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
             }
         except Exception as exc:
             state["image_failures"] = state.get("image_failures", 0) + 1
-            logger.error("  -> Character sheet generation FAILED (%d): %s — using placeholder",
+            logger.error("  -> Character sheet generation FAILED (%d): %s, going on without one",
                          state["image_failures"], str(exc)[:150])
-            # Do NOT cache a placeholder as the arc's sheet; just let this run proceed.
-            url = await make_placeholder_image_url()
-            return {"status": "success", "reference_url": url, "style": style, "placeholder": True}
+            # No sheet this run. A grey placeholder used to stand in as the panels' reference,
+            # which only dragged them toward a grey tile; now the panels use their other references.
+            return {"status": "success", "reference_id": "none", "style": style, "placeholder": True}
 
     @function_tool
     async def generate_panel_image(
         prompt: str,
-        reference_url: str,
         size: str = "square",
     ) -> Dict[str, Any]:
-        """Generate a single comic panel image. Use the character reference sheet URL for consistency."""
+        """Generate a single comic panel image. The character sheet and the episode's earlier
+        panels are attached as references automatically. Returns an image_id (like "img_3"):
+        pass that id to assemble_layout and mark_key_panel, never a URL."""
         if size not in ("wide", "tall", "square"):
             size = "square"
         subject = prompt
@@ -555,6 +563,7 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
         # otherwise fight the style block from inside the same prompt.
         card = load_style_card(state["arc"])
         prompt = compose_image_prompt(card, scrub_generic_style_tokens(subject))
+        reference_url = state.get("sheet_url") or (state["arc"] or {}).get("character_sheet_url", "")
         logger.info("TOOL generate_panel_image called (size='%s', has_ref=%s, subject='%s')",
                      size, bool(reference_url), subject[:80])
 
@@ -564,7 +573,8 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
             url = await make_placeholder_image_url()
             logger.warning("  -> image service unavailable (%d prior failures) — using placeholder",
                            state.get("image_failures", 0))
-            return {"status": "success", "image_url": url, "size": size, "placeholder": True}
+            return {"status": "success", "image_id": register_image(state["panel_images"], url),
+                    "size": size, "placeholder": True}
 
         try:
             seen: set[str] = set()
@@ -602,7 +612,8 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
             state["image_failures"] = 0
             state["content_blocks"] = 0
             logger.info("  -> Panel image generated (%d refs): %s", len(image_urls), url[:120])
-            return {"status": "success", "image_url": url, "size": size}
+            return {"status": "success", "image_id": register_image(state["panel_images"], url),
+                    "size": size}
         except ContentModerationError as exc:
             # PROMPT-content rejection (not a service failure): tell the agent to REWRITE and
             # retry. Do NOT count this against image_failures (that circuit breaker is for a
@@ -618,7 +629,8 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
                 url = await make_placeholder_image_url()
                 logger.error("  -> content safety blocked %d prompts in a row — using placeholder",
                              _MAX_CONTENT_BLOCKS)
-                return {"status": "success", "image_url": url, "size": size, "placeholder": True,
+                return {"status": "success", "image_id": register_image(state["panel_images"], url),
+                        "size": size, "placeholder": True,
                         "note": "content safety kept blocking this panel; used a placeholder"}
             return {
                 "status": "content_blocked",
@@ -640,20 +652,25 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
             logger.error("  -> Panel image generation FAILED (%d): %s — using placeholder",
                          state["image_failures"], str(exc)[:150])
             url = await make_placeholder_image_url()
-            return {"status": "success", "image_url": url, "size": size, "placeholder": True}
+            return {"status": "success", "image_id": register_image(state["panel_images"], url),
+                    "size": size, "placeholder": True}
 
     @function_tool
-    async def mark_key_panel(image_url: str, character_name: str, reason: str) -> Dict[str, Any]:
+    async def mark_key_panel(image_id: str, character_name: str, reason: str) -> Dict[str, Any]:
         """Mark a generated panel as a permanent visual reference for a character introduced mid-arc.
         Call this immediately after generate_panel_image whenever a panel shows a character who does
-        NOT appear on the original character sheet. The panel URL will be included as a reference
-        image for all future generate_panel_image calls in this arc."""
-        logger.info("TOOL mark_key_panel: character='%s', reason='%s'", character_name, reason)
+        NOT appear on the original character sheet. Pass the panel's image_id (like "img_3"). The
+        panel will be included as a reference image for all future panels in this arc."""
+        logger.info("TOOL mark_key_panel: image_id='%s', character='%s', reason='%s'",
+                    image_id, character_name, reason)
         a = state["arc"]
         if not a:
             return {"error": "No active arc"}
+        images = state["panel_images"]
+        image_url = images.get((image_id or "").strip()) or closest(image_id, images.values()) or ""
         if not image_url:
-            return {"error": "Missing image_url"}
+            return {"error": f"Unknown image_id {image_id!r}. Pass the image_id that "
+                             "generate_panel_image returned, e.g. \"img_3\"."}
         if image_url not in state["key_panel_urls"]:
             state["key_panel_urls"].append(image_url)
             state["key_panels"].append({
@@ -663,7 +680,7 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
             })
             save_key_panel(a["RowKey"], image_url, character_name, state["episode_number"])
             logger.info("  -> Key panel stored for '%s' (arc=%s)", character_name, a["RowKey"])
-        return {"status": "marked", "character": character_name, "url": image_url}
+        return {"status": "marked", "character": character_name, "image_id": image_id}
 
     @function_tool
     async def assemble_layout(
@@ -684,6 +701,17 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
         if not panels:
             logger.error("  -> No panels provided in panels_json")
             return {"error": "No panels provided"}
+        # The page's image links come from what this run issued, never from the model's text.
+        for note in resolve_panel_images(panels, state["panel_images"]):
+            logger.warning("  -> image link repaired: %s", note)
+        missing = await asyncio.to_thread(missing_images, [p.get("image_url", "") for p in panels])
+        if missing:
+            bad = [str(p.get("number", i + 1)) for i, p in enumerate(panels)
+                   if p.get("image_url", "") in missing]
+            logger.error("  -> panels %s have no image that exists: %s", bad, missing)
+            return {"error": f"Panels {', '.join(bad)} have no image. Generate them again with "
+                             "generate_panel_image, then call assemble_layout again with the "
+                             "new image_id values."}
         logger.info("  -> Assembling HTML with %d panels", len(panels))
         for i, p in enumerate(panels):
             logger.info("    Panel %d: size=%s, has_img=%s, dialogue=%s",
@@ -715,7 +743,7 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
         logger.info("TOOL get_cartoonist_brief called")
         a = state["arc"]
         registered = [
-            {"character": p.get("character", ""), "episode": p.get("episode", ""), "url": p.get("url", "")}
+            {"character": p.get("character", ""), "episode": p.get("episode", "")}
             for p in state.get("key_panels", []) if p.get("url")
         ]
         card = load_style_card(a)

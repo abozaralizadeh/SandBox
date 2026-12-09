@@ -104,6 +104,14 @@ def blob_exists(blob_name: str) -> bool:
         return False
 
 
+def list_image_urls(prefix: str) -> List[str]:
+    """Public URLs of the original panel images (.png) whose names start with `prefix`.
+    Names start with the day they were written (`YYYYMMDD_`), so a day's prefix lists one run."""
+    base = get_blob_container_url()
+    return [f"{base}/{b.name}" for b in container_client.list_blobs(name_starts_with=prefix)
+            if b.name.endswith(".png")]
+
+
 def download_blob_bytes(blob_name: str) -> bytes:
     return container_client.get_blob_client(blob_name).download_blob().readall()
 

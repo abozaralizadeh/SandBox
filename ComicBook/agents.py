@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 from datetime import datetime, timezone
 from typing import Any, Dict, List
 
@@ -670,6 +671,7 @@ Call generate_character_sheet with:
 - style: pass the "style_name" from get_cartoonist_brief's style_summary. This argument is
   advisory; the authoritative style block is applied in code.
 This reference image is your visual anchor for the entire arc. Every panel must be consistent with it.
+It is attached to every panel for you: you never pass it along yourself.
 
 STEP 3 — GENERATE EACH PANEL (SEQUENTIAL — ONE AT A TIME):
 You MUST generate panels one by one, in order: call generate_panel_image for panel 1,
@@ -692,8 +694,8 @@ For every panel in the script, call generate_panel_image with:
   "highly detailed", "vibrant colors", "digital art", "4k" and "masterpiece" actively damage
   the style — they are stripped from your prompt before generation, so writing them only
   wastes the panel's description budget.
-- reference_url: The URL returned from step 2 (the character reference sheet)
 - size: "wide", "tall", or "square" as specified in the script
+Each successful call returns an image_id such as "img_3". Note which panel number it belongs to.
 
 CONTENT-SAFETY RULE — if generate_panel_image (or generate_character_sheet) returns
 status "content_blocked", the image safety system rejected that PROMPT and NO image was
@@ -707,7 +709,7 @@ revised prompt. Only move on once you get status "success".
 NEW CHARACTER RULE — after generating any panel that shows a character who does NOT
 appear on the original character sheet (a mid-arc introduction), immediately call
 mark_key_panel with:
-- image_url: the URL returned by generate_panel_image
+- image_id: the image_id generate_panel_image returned for that panel
 - character_name: the character's name
 - reason: one sentence (e.g., "First appearance of Lord Mara, the ghost queen")
 This stores the panel as a permanent visual anchor for all future episodes in this arc.
@@ -722,14 +724,16 @@ After ALL images are generated, call assemble_layout with:
 - recap: The 2-line recap from the Storyteller's script
 - teaser: The 1-line teaser from the Storyteller's script
 - panels_json: A JSON string containing a list of panel objects:
-  [{{"number": 1, "image_url": "https://...", "size": "wide", "dialogue": "Character: Line", \
+  [{{"number": 1, "image_id": "img_1", "size": "wide", "dialogue": "Character: Line", \
 "caption": "Narrator text", "sfx": "BOOM"}}, ...]
+  Each panel's image_id is the one generate_panel_image returned for that panel.
 
 IMPORTANT RULES:
-- ALWAYS use the reference URL from step 2 for every panel — this ensures character consistency.
-  The reference images carry character IDENTITY, not style; the style block is authoritative
-  for how the panel looks.
-- Never fabricate or guess image URLs — only use URLs returned by the tools.
+- The character sheet from step 2 is attached to every panel automatically. The reference
+  images carry character IDENTITY, not style; the style block is authoritative for how the
+  panel looks.
+- Never write an image URL or file name anywhere. Refer to images ONLY by the image_id the
+  tools return ("img_1", "img_2", ...); the page's links are built from those ids in code.
 - Include character-specific visual details in every prompt to maintain consistency.
 - The art style is applied automatically and identically to every panel. Do not restate it.
 - NEVER include any text, dialogue, speech bubbles, captions, letters, words, or written \
@@ -947,6 +951,33 @@ to diverge; empty string if ok>"}\
 # ---------------------------------------------------------------------------
 
 @traceable(name="ComicBook Pipeline", run_type="chain")
+def _verify_page_images(state: Dict[str, Any], html: str, html_it: str, html_fa: str):
+    """HEAD every panel image on the three pages before they are stored, and repair a broken
+    link from the images this run really made. Returns the pages and what is still missing.
+
+    The links are built from issued ids now (panel_images.py), so this should never find
+    anything. It is the backstop that makes a broken link loud instead of permanent."""
+    from ComicBook.azurestorage import list_image_urls
+    from ComicBook.panel_images import blob_name, verify_pages
+
+    def candidates(missing: list[str]) -> list[str]:
+        pool = list(state.get("panel_images", {}).values())
+        for p in state.get("assembled_panels", []):
+            pool += [p.get("image_url", ""), p.get("base_image_url", "")]
+        for prefix in {blob_name(u)[:9] for u in missing if re.match(r"\d{8}_", blob_name(u))}:
+            try:
+                pool += list_image_urls(prefix)
+            except Exception as exc:
+                logger.warning("could not list %s* images: %s", prefix, str(exc)[:200])
+        return pool
+
+    pages = {"en": html, "it": html_it, "fa": html_fa}
+    pages, repairs, missing = verify_pages({k: v for k, v in pages.items() if v}, candidates)
+    for bad, good in repairs.items():
+        logger.warning("Panel image link repaired before storing: %s -> %s", bad, good)
+    return pages.get("en", ""), pages.get("it", ""), pages.get("fa", ""), missing
+
+
 def run_comic_pipeline(target_date: datetime) -> Dict[str, Any]:
     """Run the Director -> Storyteller -> Cartoonist pipeline. Returns dict with html, narrative, etc."""
     logger.info("=" * 70)
@@ -1622,6 +1653,15 @@ def run_comic_pipeline(target_date: datetime) -> Dict[str, Any]:
     html_fa = state.get("html_fa", "")
 
     generation_failed = not html
+    if html:
+        html, html_it, html_fa, broken = _verify_page_images(state, html, html_it, html_fa)
+        if broken:
+            # Never store a page whose art does not exist: it would be served for that date
+            # for good, and its links feed the next episode's reference images. The date stays
+            # a gap that the next run can fill (see get_comicbook's failure budget).
+            logger.error("Panel images still missing after repair, NOT storing this episode: %s",
+                         broken)
+            generation_failed = True
     if not html:
         # Diagnose before giving up. A run that reaches here has produced NO page, and the
         # three causes look identical from the outside: the chain refused, it stalled without

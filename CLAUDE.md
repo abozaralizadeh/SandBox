@@ -196,6 +196,11 @@ rules keep that from breaking, and both must hold for anything new:
 
 ## Agent-design conventions (repo-wide)
 
+- **The model never writes a URL or a file name.** A tool hands it a short id and keeps the real
+  link in the run's state; code turns ids back into links. Long blob names get retyped wrong:
+  ComicBook stored two pages whose panel `src` the Cartoonist had copied and made up the end of
+  (see *Panel image links* below). A test (`tests/test_panel_images.py`) fails if a comic
+  `@function_tool` grows a parameter with `url` in its name.
 - **Tools never call the LLM.** A `@function_tool` (or LangChain tool) does deterministic work
   only. Anything that needs to reason is its own `Agent`, exposed via `as_tool` or a handoff
   (see ComicBook's OriginalityCritic and the Italian/Persian authors).
@@ -323,6 +328,36 @@ drop-in substitute for `/traide/trades`.
 
 Tables in `pkrstr` that NO code in this repo touches: `aismm`, `visits`, `pretnhistory`,
 `pretvhistory`. `traidedashboard` is written by the separate trAIde bot and only read here.
+
+## Panel image links are built by code
+
+Until 2026-12-09 the Cartoonist copied each panel's blob URL from `generate_panel_image`'s
+result into the `panels_json` it sends `assemble_layout`. The names are long
+(`YYYYMMDD_HHMM_<uuid>.png`) and twice it retyped one and invented the tail: panel 6 of
+2026-10-07 became `...1e7bf1bf-a08d-4b1f-bb0c0cca?` and panel 1 of 2026-10-19 got a wrong middle.
+Both pages pointed at nothing for two months, the publisher never made their WebP copies
+(it follows the page's links), and AISM²'s ComicBook agent got stuck on the dead link.
+
+How it works now (`ComicBook/panel_images.py`):
+
+- `generate_panel_image` returns an `image_id` (`img_1`, ...) and records the URL in
+  `state["panel_images"]`. It no longer takes `reference_url`: the sheet is attached by code from
+  `state["sheet_url"]`. `mark_key_panel` takes an `image_id`. `get_arc_status` and the brief show
+  no URLs. The Cartoonist is told to refer to images only by id.
+- `assemble_layout` maps ids to URLs (`resolve_panel_images`). A URL the model wrote anyway is
+  only a hint matched to an issued image by name (`closest`, similarity >= 0.6: a retyped name
+  scores 0.7-0.9, another panel of the same minute 0.3-0.5). Then it HEADs every panel and
+  returns an error naming the panels to redraw if one is missing.
+- Before storing, `run_comic_pipeline` HEADs every image on all three pages
+  (`_verify_page_images`), repairs a broken one from the run's images and that day's blobs, and
+  treats the run as FAILED if any is still missing, so it is never persisted (rule 5 above).
+- `sitepub.py` HEADs every panel while publishing. A missing one still publishes the page but
+  fails the run, so it shows red in Actions.
+- `scripts/repair_comic_images.py` scans every stored episode (all languages) and every arc's
+  key panels against the container's real names, and with `--apply` rewrites the broken links
+  (table property, or the HTML blob in place). Then `python sitepub.py comicbook --dates ...`
+  republishes those days, which also makes their WebP copies. On 2026-12-09 it found exactly the
+  two links above (6 pages) in 627 and fixed them.
 
 ## Lettering: the model draws the balloons, not CSS
 

@@ -2,6 +2,29 @@
 
 Notes for blog posts and social posts about building SandBox (sandboxes.live). Newest first.
 
+## Dec 2026: the panel that wasn't there
+
+Another of my projects, AISM², reads the daily comic and got stuck on one picture: panel 6 of an
+October episode. The link pointed at nothing. A scan of all 211 days of comics found exactly two
+dead links, and both had the same shape. The start of the file name was right, the end was
+made up.
+
+That was the model's handwriting. The cartoonist agent draws each panel through a tool, gets
+back a long link like `20261007_0334_1e7bf1bf-a08d-4b83-aaf2-a6747fa636a3.png`, and later
+copies those links into the page layout. Out of thousands of panels it retyped two of them
+wrong, and nothing checked. A typo in a 60-character random string is an easy mistake for a
+person too, but you'd at least see the broken image.
+
+The fix is boring on purpose. The agent never sees a link anymore. Each panel comes back as
+`img_1`, `img_2` and so on, and code swaps the real link in when the page is built. Every
+picture is then checked to exist before the episode is saved, and again when the site is
+published. If one is missing, the run fails out loud instead of storing a broken page. The two
+old pages were repaired from the real files, which had been sitting in storage the whole time.
+
+The lesson I keep relearning with agents: let them decide things, but don't let them copy
+things. Copying long strings is exactly where they slip, and it's the one job code never gets
+wrong.
+
 ## Nov 2026: moving off the App Service
 
 SandBox is six AI projects in one Flask app: a newspaper from tomorrow, a daily AI research

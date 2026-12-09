@@ -31,6 +31,10 @@ Usage:
     python sitepub.py all [--full]      # --full rewrites every past file too (backfill)
     python sitepub.py tomorrownews|aiblog|comicbook|genbox|aiops [--full]
     python sitepub.py ... --out DIR     # dry run: write to a local folder, touch no storage
+    python sitepub.py comicbook --dates 20261007,20261019   # just those days
+
+Every ComicBook panel image is checked to exist while publishing. A missing one does not stop
+the page, but the run fails, so a broken picture shows up red in Actions.
 """
 
 from __future__ import annotations
@@ -254,14 +258,16 @@ def publish_aiblog(sink: Sink, full: bool = False):
 CB_LANGS = ("en", "it", "fa")
 
 
-def publish_comicbook(sink: Sink, full: bool = False):
+def publish_comicbook(sink: Sink, full: bool = False, dates: set[str] | None = None):
     from ComicBook.azurestorage import get_arc_list, get_episode_by_date, get_episode_index
     from ComicBook.imageproxy import _IMG_RE, ensure_webp_variant, rewrite_comic_images
+    from ComicBook.panel_images import missing_images, page_image_urls
 
     episodes = get_episode_index()
     arcs = get_arc_list()
-    recent = _recent_flat_dates()
-    dates = sorted({e["date"] for e in episodes if full or e["date"] in recent})
+    wanted = dates or _recent_flat_dates()
+    dates = sorted({e["date"] for e in episodes if (full and not dates) or e["date"] in wanted})
+    broken: list[str] = []
 
     def one(flat_date):
         written = 0
@@ -277,6 +283,10 @@ def publish_comicbook(sink: Sink, full: bool = False):
             # (Skipped in a dry run, which must not write to storage.)
             for match in _IMG_RE.finditer(html or "") if not sink.out_dir else ():
                 ensure_webp_variant(match.group(1))
+            # A panel image that does not exist is a broken picture for every reader. Publish
+            # anyway (the rest of the page is fine) but fail the run, so it shows up red.
+            for url in missing_images(page_image_urls(html)):
+                broken.append(f"{flat_date} {lang}: {url or '(empty src)'}")
             body = rewrite_comic_images(html)
             # The Arc-Id header travels as the first line of the file, so the Worker needs one
             # read per request. `<!--arc:...-->` is harmless if anything ever renders it raw.
@@ -289,6 +299,11 @@ def publish_comicbook(sink: Sink, full: bool = False):
     sink.put("comicbook/index.json", _dumps({"episodes": episodes, "arcs": arcs}), JSON)
     print(f"[sitepub] comicbook: {done} pages over {len(dates)} dates, "
           f"{len(episodes)} episodes in index")
+    if broken:
+        for line in broken:
+            print(f"[sitepub] comicbook BROKEN panel image: {line}")
+        raise RuntimeError(f"{len(broken)} panel image link(s) point at nothing "
+                           "(fix with scripts/repair_comic_images.py)")
 
 
 # ---------------------------------------------------------------------------
@@ -395,15 +410,20 @@ PUBLISHERS = {
 }
 
 
-def publish(projects, full: bool = False, out_dir: str | None = None) -> bool:
-    """Publish the given projects. Returns False if any of them failed (the others still run)."""
+def publish(projects, full: bool = False, out_dir: str | None = None,
+            dates: set[str] | None = None) -> bool:
+    """Publish the given projects. Returns False if any of them failed (the others still run).
+    `dates` (YYYYMMDD) limits ComicBook to those days; the other projects ignore it."""
     sink = Sink(out_dir)
     ok = True
     if not isinstance(sys.stdout, _DropRowDumps):
         sys.stdout = _DropRowDumps(sys.stdout)
     for name in projects:
         try:
-            PUBLISHERS[name](sink, full=full)
+            if name == "comicbook" and dates:
+                publish_comicbook(sink, full=full, dates=dates)
+            else:
+                PUBLISHERS[name](sink, full=full)
         except Exception as exc:  # noqa: BLE001 - one project must not stop the others
             ok = False
             print(f"[sitepub] {name} FAILED: {type(exc).__name__}: {exc}")
@@ -416,9 +436,11 @@ def main(argv=None):
     parser.add_argument("project", choices=["all", *PUBLISHERS])
     parser.add_argument("--full", action="store_true", help="re-publish the whole archive")
     parser.add_argument("--out", help="dry run: write into this folder instead of blob storage")
+    parser.add_argument("--dates", help="ComicBook only: republish these days, e.g. 20261007,20261019")
     args = parser.parse_args(argv)
     projects = list(PUBLISHERS) if args.project == "all" else [args.project]
-    return 0 if publish(projects, full=args.full, out_dir=args.out) else 1
+    dates = {d.strip() for d in args.dates.split(",") if d.strip()} if args.dates else None
+    return 0 if publish(projects, full=args.full, out_dir=args.out, dates=dates) else 1
 
 
 if __name__ == "__main__":

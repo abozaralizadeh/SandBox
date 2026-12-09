@@ -227,4 +227,8 @@ Run a generator by hand: `python -m jobs.run comicbook` (generates if missing, t
 or in Actions: `gh workflow run generate.yml -f project=comicbook` (add `-f force=true` to run even
 when today's content is already published).
 Republish without generating: `python sitepub.py all` (add `--full` for the whole archive,
-`--out DIR` for a dry run into a folder).
+`--out DIR` for a dry run into a folder, or `python sitepub.py comicbook --dates 20261007,20261019`
+for chosen days).
+Check stored comics for panel images that point at nothing:
+`DEBUG=false python scripts/repair_comic_images.py` (add `--apply` to fix them).
+Tests: `python -m unittest discover -s tests` (Python), `cd worker && npm test` (Worker).
