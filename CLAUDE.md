@@ -359,6 +359,16 @@ How it works now (`ComicBook/panel_images.py`):
   republishes those days, which also makes their WebP copies. On 2026-12-09 it found exactly the
   two links above (6 pages) in 627 and fixed them.
 
+**The heading line too.** The English "Episode N • date" line printed the `date` the Cartoonist
+passed to `assemble_layout` ("2025-03-08" on 2026-12-10; the Italian and Persian pages already
+used the real date). `assemble_layout` no longer takes a date or an episode number: every
+language gets `episode_meta_line` (`helpers.py`), `Episode 2 &bull; 2026-12-10`, from
+`target_date` and `state["episode_number"]`. `scripts/repair_comic_headings.py` rewrote the
+stored pages on 2026-12-10: 49 of 630 lines, 25 with a wrong date or number, the rest only in
+another format ("December 9, 2026"). It takes the number from the episode's position by date in
+its arc (`save_episode`'s rule) and fixes a stored `episode_number` that disagrees: 2026-08-09
+was stored as 7 but is the arc's 6th day, so the navigation said EP 7.
+
 ## Lettering: the model draws the balloons, not CSS
 
 Dialogue and captions used to be HTML boxes laid over the panel by CSS. They are now drawn INTO

@@ -685,14 +685,13 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
     @function_tool
     async def assemble_layout(
         arc_title: str,
-        episode_number: int,
-        date: str,
         recap: str,
         teaser: str,
         panels_json: str,
     ) -> Dict[str, Any]:
-        """Assemble the final comic page HTML from generated panel images, dialogue, and captions."""
-        logger.info("TOOL assemble_layout called: arc='%s', ep=%s, date='%s'", arc_title, episode_number, date)
+        """Assemble the final comic page HTML from generated panel images, dialogue, and captions.
+        The episode number and date are filled in by code."""
+        logger.info("TOOL assemble_layout called: arc='%s'", arc_title)
         try:
             panels = json.loads(panels_json)
         except (json.JSONDecodeError, TypeError) as exc:
@@ -721,7 +720,7 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
         actual_title = state["arc"].get("title", arc_title) if state["arc"] else arc_title
         actual_ep = state["episode_number"]
         await letter_panels(panels, "en", state["arc"], quality=_PANEL_QUALITY)
-        html = _assemble_html(actual_title, actual_ep, date, recap, teaser,
+        html = _assemble_html(actual_title, actual_ep, target_date, recap, teaser,
                               panels_for_html(panels), theme=arc_theme)
         state["assembled_panels"] = panels
         state["assembled_recap"] = recap
@@ -936,7 +935,7 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
                 tp["image_url"] = base
         await letter_panels(t_panels, lang, a, quality=_PANEL_QUALITY)
         html = _assemble_html(
-            t_title, state["episode_number"], target_date.strftime("%Y-%m-%d"),
+            t_title, state["episode_number"], target_date,
             t_recap, t_teaser, panels_for_html(t_panels), lang=lang,
             theme=_parse_arc_theme(a), subtitle=episode_subtitle,
         )

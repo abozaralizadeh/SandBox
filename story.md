@@ -25,6 +25,12 @@ The lesson I keep relearning with agents: let them decide things, but don't let 
 things. Copying long strings is exactly where they slip, and it's the one job code never gets
 wrong.
 
+The next morning proved it again. The new episode loaded every panel fine, and its heading
+said "Episode 2 • 2025-03-08". The agent had been typing the date line itself, and when it
+didn't know the date it guessed one, often that same day in March 2025. A sweep of the archive
+found 25 headings with a wrong date or episode number, going back to May. Same fix: the date
+and the number now come from code, in one format for all three languages.
+
 ## Nov 2026: moving off the App Service
 
 SandBox is six AI projects in one Flask app: a newspaper from tomorrow, a daily AI research

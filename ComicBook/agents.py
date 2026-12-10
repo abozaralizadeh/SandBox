@@ -719,14 +719,13 @@ registered — do NOT call mark_key_panel for them again.
 STEP 4 — ASSEMBLE LAYOUT:
 After ALL images are generated, call assemble_layout with:
 - arc_title: The story arc title
-- episode_number: The current episode number
-- date: Today's date
 - recap: The 2-line recap from the Storyteller's script
 - teaser: The 1-line teaser from the Storyteller's script
 - panels_json: A JSON string containing a list of panel objects:
   [{{"number": 1, "image_id": "img_1", "size": "wide", "dialogue": "Character: Line", \
 "caption": "Narrator text", "sfx": "BOOM"}}, ...]
   Each panel's image_id is the one generate_panel_image returned for that panel.
+  The episode number and date are filled in by code: do not pass them.
 
 IMPORTANT RULES:
 - The character sheet from step 2 is attached to every panel automatically. The reference
