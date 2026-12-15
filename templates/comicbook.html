@@ -1,31 +1,71 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <script type="text/javascript">
+  <!-- Analytics: Microsoft Clarity (this page's own project) and Google Analytics. Both load
+       after the page has finished, so they never hold up the first paint. -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-4C6ZLXGB36');
+    window.addEventListener('load', function () {
+      setTimeout(function () {
         (function(c,l,a,r,i,t,y){
             c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
             t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
             y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
         })(window, document, "clarity", "script", "wov9qpoj0m");
-    </script>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-4C6ZLXGB36"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-
-      gtag('config', 'G-4C6ZLXGB36');
-    </script>
-    <meta charset="UTF-8">
+        var g = document.createElement('script'); g.async = true;
+        g.src = 'https://www.googletagmanager.com/gtag/js?id=G-4C6ZLXGB36';
+        document.head.appendChild(g);
+      }, 2500);
+    });
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ComicBook | A daily AI comic in English, Italian and Persian</title>
+  <meta name="description" content="ComicBook is a daily AI comic. A new episode comes out every day in English, Italian and Persian, and every story runs over several episodes.">
+  <link rel="canonical" href="https://sandboxes.live/comicbook">
+  <meta property="og:site_name" content="SandBoxes.live">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ComicBook | A daily AI comic in English, Italian and Persian">
+  <meta property="og:description" content="ComicBook is a daily AI comic. A new episode comes out every day in English, Italian and Persian, and every story runs over several episodes.">
+  <meta property="og:url" content="https://sandboxes.live/comicbook">
+  <meta property="og:image" content="https://sandboxes.live/static/og-card.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SandBoxes.live, AI experiments shipped daily, next to a panel from the ComicBook comic">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ComicBook | A daily AI comic in English, Italian and Persian">
+  <meta name="twitter:description" content="ComicBook is a daily AI comic. A new episode comes out every day in English, Italian and Persian, and every story runs over several episodes.">
+  <meta name="twitter:image" content="https://sandboxes.live/static/og-card.jpg">
+  <meta name="twitter:image:alt" content="SandBoxes.live, AI experiments shipped daily, next to a panel from the ComicBook comic">
+  <link rel="alternate" type="application/rss+xml" title="ComicBook" href="/comicbook/feed.xml">
+  <link rel="icon" type="image/png" sizes="96x96" href="/static/icons/comicbook-96.png">
+  <link rel="apple-touch-icon" href="/static/icons/comicbook-180.png">
+  <link rel="preconnect" href="https://pkrstr.blob.core.windows.net">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "ComicBook, a daily AI comic",
+  "url": "https://sandboxes.live/comicbook",
+  "description": "ComicBook is a daily AI comic. A new episode comes out every day in English, Italian and Persian, and every story runs over several episodes.",
+  "inLanguage": "en",
+  "isPartOf": {
+    "@type": "WebSite",
+    "@id": "https://sandboxes.live/#website",
+    "name": "SandBoxes.live",
+    "url": "https://sandboxes.live/"
+  }
+}
+  </script>
     <!-- Mobile uses its native device width so the comic reflows to a SINGLE column:
          one big photo per row, with compact text boxes sitting over the art (tuned in
          the @media (max-width: 600px) block below). This replaces the earlier
          "desktop composition scaled to fit" approach, which left the 2-column art too
          small and the speech bubbles oversized over each photo. -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ComicBook — Daily AI Comics</title>
-    <link rel="icon" type="image/png" href="/static/faviconCB.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
     <style>
@@ -658,6 +698,10 @@
                 padding: 7px 12px;
             }
         }
+        .about-line { margin: 22px auto 0; max-width: 680px; text-align: center; color: var(--text-2); font-size: 13px; line-height: 1.6; }
+        .more-links { margin: 8px 0 0; text-align: center; color: var(--text-2); font-size: 13px; }
+        .more-links a { color: var(--text-2); }
+        .more-links a:hover { color: var(--text); }
     </style>
 </head>
 <body>
@@ -679,7 +723,7 @@
             <!-- Header -->
             <div class="header">
                 <div class="brand">
-                    <div class="brand-icon"><img src="/static/faviconCB.png" alt="ComicBook" style="width:28px;height:28px;object-fit:contain;display:block;"></div>
+                    <div class="brand-icon"><img src="/static/icons/comicbook-96.png" alt="ComicBook" width="28" height="28" style="width:28px;height:28px;object-fit:contain;display:block;"></div>
                     <div class="brand-text">
                         <div class="brand-name">ComicBook</div>
                         <div class="brand-sub">Daily AI Comics</div>
@@ -732,6 +776,13 @@
                 <div id="comicContent"></div>
             </div>
 
+            <p class="about-line">ComicBook is a daily AI comic. A new episode comes out every day in English, Italian and Persian, and every story runs over several episodes.</p>
+            <p class="more-links">
+                <a id="permaLink" href="/comicbook/archive">Link to this episode</a> &middot;
+                <a href="/comicbook/archive">Every episode</a> &middot;
+                <a href="/comicbook/feed.xml">RSS feed</a>
+            </p>
+
         </div><!-- .shell -->
 
         <footer style="margin-top:20px;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--text-3);font-size:12px;font-weight:500;letter-spacing:0.3px;">
@@ -763,6 +814,7 @@
         const btnFirstArc  = document.getElementById("btnFirstArc");
         const btnNextArc   = document.getElementById("btnNextArc");
         const charSheetLink = document.getElementById("charSheetLink");
+        const permaLink = document.getElementById("permaLink");
         const imgModal   = document.getElementById("imgModal");
         const modalImg   = document.getElementById("modalImg");
         const modalClose = document.getElementById("modalClose");
@@ -790,6 +842,8 @@
             if (currentLang && currentLang !== "en") params.set("lang", currentLang);
             const qs = params.toString();
             window.history.replaceState(null, "", window.location.pathname + (qs ? "?" + qs : ""));
+            // The episode's own page (one URL per day and language, see worker/src/seo.ts).
+            if (isoDate) permaLink.href = "/comicbook/" + isoDate + (currentLang && currentLang !== "en" ? "/" + currentLang : "");
         }
 
         function dateToIso(yyyymmdd) {
@@ -812,6 +866,10 @@
             s.add(todayIso());
             return s;
         }
+
+        // The index and the episode are fetched side by side; loadComic waits for the index
+        // only once its own episode is in, so neither request queues behind the other.
+        let indexReady = Promise.resolve();
 
         async function fetchIndex() {
             try {
@@ -907,6 +965,7 @@
             try {
                 const res = await fetch(url);
                 const text = await res.text();
+                await indexReady;
                 const arcId    = res.headers.get("Arc-Id") || "";
                 const timestamp = res.headers.get("Timestamp") || "";
                 content.innerHTML = text;
@@ -1007,7 +1066,7 @@
                 document.getElementById("langSelect").value = qp.lang;
             }
             if (qp.date) datePicker.value = qp.date;
-            await fetchIndex();
+            indexReady = fetchIndex();
             await loadComic();
         });
     </script>

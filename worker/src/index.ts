@@ -31,6 +31,8 @@ export interface Env {
 
 type Handler = (req: Request, url: URL, env: Env) => Promise<Response>;
 
+import { ORIGIN, seoRoute } from "./seo";
+
 // ---------------------------------------------------------------------------
 // Small helpers
 // ---------------------------------------------------------------------------
@@ -300,6 +302,13 @@ const cbimg: Handler = async (_req, url, env) => {
       status: 302,
       headers: { location: webp, "cache-control": "public, max-age=31536000, immutable" },
     });
+  }
+  // A small copy (srcset) that was never made, e.g. on a day published before phones got
+  // one: the full-size WebP, cached briefly so the small one wins once it exists.
+  if (w !== null) {
+    const full = prefix + derivedName(name, null, 92);
+    const fullHead = await fetch(full, { method: "HEAD", cf: { cacheTtl: 86400, cacheEverything: true } });
+    if (fullHead.ok) return new Response(null, { status: 302, headers: { location: full, "cache-control": "public, max-age=3600" } });
   }
   // No WebP (yet): the original PNG, but only cached briefly so the WebP wins once it exists.
   return new Response(null, { status: 302, headers: { location: prefix + name, "cache-control": "public, max-age=3600" } });
@@ -749,9 +758,34 @@ export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
+    if (req.method !== "GET" && req.method !== "HEAD") return text("Method Not Allowed", 405);
+    // "/comicbook/" and "/aiblog/" reach this Worker through the per-day routes; the reader
+    // pages themselves live on Pages without the slash.
+    if (path === "/comicbook" || path === "/aiblog") {
+      return url.pathname.endsWith("/") ? Response.redirect(`${ORIGIN}${path}`, 301) : fetch(req);
+    }
+
+    // The crawlable per-day pages, archives, feeds and sitemap (seo.ts). Public and the same
+    // for everyone, so they go through the edge cache like the data paths.
+    const seo = seoRoute(path);
+    if (seo) {
+      const cache = caches.default;
+      const cacheKey = new Request(`${url.origin}${url.pathname}`, { method: "GET" });
+      const hit = await cache.match(cacheKey);
+      if (hit) return hit;
+      let res: Response;
+      try {
+        res = await seo(env);
+      } catch (err) {
+        console.error(`${path}: ${(err as Error).message}`);
+        return text("Server error", 502, {}, 0);
+      }
+      if (res.status === 200 || res.status === 404) ctx.waitUntil(cache.put(cacheKey, res.clone()));
+      return res;
+    }
+
     const handler = ROUTES[path];
     if (!handler) return text("404 Not Found", 404);
-    if (req.method !== "GET" && req.method !== "HEAD") return text("Method Not Allowed", 405);
 
     // Guards first: a cached answer must never be handed to a request the guard refuses.
     const guarded = path.startsWith("/traide/")

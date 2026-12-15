@@ -24,6 +24,11 @@ routes = [
   { pattern = "sandboxes.live/genbox-*", zone_name = "sandboxes.live" },
   { pattern = "sandboxes.live/ai-open-problem-solver/*", zone_name = "sandboxes.live" },
   { pattern = "sandboxes.live/traide/*", zone_name = "sandboxes.live" },
+  # The crawlable pages (src/seo.ts): a page per day, the archives, the feeds and the sitemap.
+  # "/comicbook/*" does not match "/comicbook" itself, which stays the reader on Pages.
+  { pattern = "sandboxes.live/comicbook/*", zone_name = "sandboxes.live" },
+  { pattern = "sandboxes.live/aiblog/*", zone_name = "sandboxes.live" },
+  { pattern = "sandboxes.live/sitemap.xml", zone_name = "sandboxes.live" },
 ]
 
 [vars]

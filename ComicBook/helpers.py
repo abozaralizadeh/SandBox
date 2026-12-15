@@ -226,7 +226,29 @@ def _ensure_readable_theme(t: dict) -> dict:
     # recap and speech bubbles get their own derived text colors so each reads on its own box.
     t["recap_text"] = _readable_text(t.get("recap_text", t.get("caption_text")), t.get("recap_bg"))
     t["speech_text"] = _readable_text(t.get("speech_text", "#161616"), t.get("speech_bg"))
+    # The episode line and the credit are small text, so they need the full 4.5:1 (the episode
+    # line used to be the title colour at 70% opacity, which fell short on most themes).
+    t["meta_color"] = _readable_text(t.get("title_color"), t.get("page_bg"))
+    t["branding_color"] = _readable_text("#888888", t.get("page_bg"))
     return t
+
+
+_PAGE_BG_RE = re.compile(r"\.comic-page \{[^}]*?background: ([^;]+);")
+_META_CSS_RE = re.compile(r"(\.comic-meta \{ color: )([^;]+)(;[^}]*?) opacity: 0\.7;")
+_BRANDING_CSS_RE = re.compile(r"(\.comic-branding \{ color: )#888(;)")
+
+
+def fix_comic_contrast(html: str) -> str:
+    """Give a page made before the fix above readable episode-line and credit colours, from its
+    own background. Pages without those rules (older layouts, or already fixed) are unchanged."""
+    m = _PAGE_BG_RE.search(html or "")
+    if not m:
+        return html
+    bg = m.group(1).strip()
+    html = _META_CSS_RE.sub(lambda x: f"{x.group(1)}{_readable_text(x.group(2).strip(), bg)}{x.group(3)}",
+                            html, count=1)
+    return _BRANDING_CSS_RE.sub(lambda x: f"{x.group(1)}{_readable_text('#888888', bg)}{x.group(2)}",
+                                html, count=1)
 
 
 # The "Episode N • date" line under the title. Built from the episode's real number and date,
@@ -349,7 +371,7 @@ def _assemble_html(
 .comic-header {{ text-align: center; border-bottom: 4px solid {t["header_border"]}; padding-bottom: 16px; margin-bottom: 20px; }}
 .comic-title {{ font-size: 2.6em; color: {t["title_color"]}; text-transform: uppercase; letter-spacing: 3px; margin: 0; text-shadow: 2px 2px 0 {t["title_shadow"]}; }}
 .comic-subtitle {{ color: {t["title_color"]}; font-family: {t["body_font"]}; font-size: 1.15em; font-style: italic; margin-top: 6px; opacity: 0.85; letter-spacing: 0.5px; }}
-.comic-meta {{ color: {t["title_color"]}; font-size: 1em; margin-top: 6px; letter-spacing: 1px; font-weight: bold; opacity: 0.7; }}
+.comic-meta {{ color: {t["meta_color"]}; font-size: 1em; margin-top: 6px; letter-spacing: 1px; font-weight: bold; }}
 .comic-recap {{ color: {t["recap_text"]}; margin: 14px 0 20px; padding: 12px 16px; background: {t["recap_bg"]}; border-left: 5px solid {t["recap_border"]}; border-radius: 4px; font-family: {t["body_font"]}; font-size: 0.95em; line-height: 1.6; font-style: italic; }}
 .comic-panels {{ display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: {grid_template}; gap: 10px; }}
 .panel {{ position: relative; border: 3px solid {t["header_border"]}; border-radius: 6px; overflow: hidden; background: #fff; box-shadow: 2px 3px 6px rgba(0,0,0,0.25); }}
@@ -362,7 +384,7 @@ def _assemble_html(
 .sfx {{ font-size: 2em; font-weight: 900; color: {t["sfx_color"]}; text-shadow: 2px 2px 0 #ffd166, -1px -1px 0 #111, 1px -1px 0 #111, -1px 1px 0 #111; font-style: italic; letter-spacing: 2px; }}
 .comic-footer {{ text-align: center; margin-top: 20px; padding-top: 14px; border-top: 4px solid {t["header_border"]}; }}
 .teaser {{ font-weight: bold; color: {t["teaser_color"]}; font-size: 1.15em; font-style: italic; letter-spacing: 0.5px; }}
-.comic-branding {{ color: #888; font-size: 0.75em; margin-top: 8px; font-family: sans-serif; }}{rtl_css}
+.comic-branding {{ color: {t["branding_color"]}; font-size: 0.75em; margin-top: 8px; font-family: sans-serif; }}{rtl_css}
 @media (max-width: 600px) {{
   .comic-page {{ padding: 10px; }}
   .comic-title {{ font-size: 1.6em; letter-spacing: 1px; }}

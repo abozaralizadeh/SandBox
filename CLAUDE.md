@@ -60,7 +60,8 @@ and every generator keeps its own `azurestorage.py` unchanged.
   Service before the cut-over: same bodies, status codes and `Timestamp` / `Edition-Missing` /
   `Arc-Id` headers. Keep it that way when changing either. Deliberate differences:
   `/ai-open-problem-solver/history` always says `generating:false`, and `/genbox-audio` is a
-  302 to the public blob instead of streaming it.
+  302 to the public blob instead of streaming it. Three more routes are not data paths: the
+  SEO pages under `/comicbook/*`, `/aiblog/*` and `/sitemap.xml` (see *SEO* below).
 - **trAIde candles from a Worker.** Cloudflare's egress IPs are shared: KuCoin answers about
   half the calls with 429 and Binance refuses them outright (403), which never happened from
   the App Service's own IP. The Worker retries KuCoin (the bot trades there, so it stays
@@ -166,8 +167,11 @@ and every generator keeps its own `azurestorage.py` unchanged.
    are **Referer-guarded** against hotlinking; keep the guard on new data endpoints.
 7. **Every page template carries two analytics tags at the top of `<head>`:** Microsoft Clarity
    (a separate project ID per page) and Google Analytics (one property, `G-4C6ZLXGB36`, on all
-   seven). A new template needs both. Do NOT add them to generated content or to
-   `_missing_edition_page`: those are written into the reader's iframe inside a page that is
+   seven). A new template needs both. Since 2026-12-15 both are injected 2.5 s after `load`
+   (the snippet stays at the top of `<head>`): loaded up front, Clarity alone cost GenBox 1.9 s
+   of main-thread time in Lighthouse. The Worker's SEO pages (`worker/src/seo.ts`) carry the
+   same pair, with the ComicBook and AIBlog Clarity IDs. Do NOT add them to generated content or
+   to `_missing_edition_page`: those are written into the reader's iframe inside a page that is
    already tagged, so a tag there would count every view twice.
 
 ## Gaps in the archives (every generator)
@@ -328,6 +332,44 @@ drop-in substitute for `/traide/trades`.
 
 Tables in `pkrstr` that NO code in this repo touches: `aismm`, `visits`, `pretnhistory`,
 `pretvhistory`. `traidedashboard` is written by the separate trAIde bot and only read here.
+
+## SEO: one URL per day (since 2026-12-15)
+
+The readers (`/comicbook`, `/aiblog`) are one static page each that `fetch()` a day, so a search
+engine saw a single URL for the whole archive and a shared link showed no episode. A web search
+for "sandboxes.live" found nothing from the site (all developer "sandbox" products), so the topic
+words have to carry it. `worker/src/seo.ts` adds, on the same domain:
+
+| URL | What |
+|---|---|
+| `/comicbook/2026-12-15`, `/comicbook/2026-12-15/it`, `.../fa` | One page per episode and language: own title and description (from the recap), canonical, `hreflang` between the languages that exist plus `x-default`, the first panel as social image, `ComicIssue` + `BreadcrumbList` JSON-LD, prev/next links |
+| `/aiblog/2026-12-14` | The post itself with canonical, social tags, `BlogPosting` JSON-LD and a nav bar injected |
+| `/comicbook/archive`, `/aiblog/archive` | Every day, linked. The landing page's footer links both |
+| `/comicbook/feed.xml`, `/aiblog/feed.xml` | RSS, newest 30 |
+| `/sitemap.xml` | Every day of both, with alternates, and `lastmod` from the manifests |
+
+- **The manifests.** `sitepub.py` writes `comicbook/pages.json` and `aiblog/pages.json` (title,
+  recap or description, image, `updated`) after each publish, so a page, the archive, a feed or
+  the sitemap costs at most four storage reads (the Free plan allows 50 subrequests). Only files
+  whose blob changed are re-read, and `updated` moves only when the bytes changed (a SHA-1), so
+  the hourly republish of the last two days does not make every `lastmod` "now".
+- **Placeholder days.** `aiblog/20251224.html` and `20260410.html` are just "no content today".
+  An entry with no title is left out of the day pages (404), archive, feed and sitemap.
+- **Private pages.** trAIde and AIOPS carry `<meta name="robots" content="noindex">` and are not
+  in the sitemap (Mission Control's call for AIOPS, even though the landing page links it).
+  `robots.txt` (written by `build_site.py`) allows everything on purpose: a `Disallow` would
+  stop a crawler from ever reading that noindex.
+- **Text that must stay true.** The JSON-LD repeats what the page shows (the landing page's
+  subtitle IS the description). Public copy is hobby tone, no dashes, and nothing about how the
+  agents or prompts work.
+- **Images.** Panels carry a `srcset` with an 800px q80 WebP (about 80 KB against ~500 KB);
+  `sitepub.py` makes it next to the full one, and `/cbimg` falls back to the full WebP for days
+  published before. Favicons are 96/180px copies in `static/icons/`: the originals are
+  1024px PNGs of up to 1.2 MB and the ComicBook reader drew one in its header. The social card
+  `static/og-card.jpg` is real type next to a real comic panel, labelled as AI-generated.
+- **Contrast.** The comic's episode line was the title colour at 70% opacity and the credit was
+  `#888`, both under 4.5:1 on most themes. `_ensure_readable_theme` now derives both, and
+  `fix_comic_contrast` patches stored pages as they are published.
 
 ## Panel image links are built by code
 

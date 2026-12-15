@@ -4,7 +4,7 @@ The pages were Flask templates, but only two use Jinja for anything: the landing
 the trAIde card behind HIDE_TRAIDE_PAGE, and the AIOPS page is seeded with the default
 problem. Everything else they show comes from fetch() calls to the data paths, which the
 Cloudflare Worker answers on the same origin. So the build renders each template once and
-copies static/ next to them.
+copies static/ next to them, plus robots.txt.
 
 GitHub Pages serves `/tomorrownews` from `tomorrownews.html`, so every page keeps its URL.
 
@@ -19,6 +19,16 @@ import sys
 from flask import Flask, render_template
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+# Everything may be crawled. The private pages (trAIde, AIOPS) say noindex in their own head
+# instead: a Disallow here would stop a crawler from ever reading that noindex. The sitemap
+# itself is built by the Worker (worker/src/seo.ts) from what is published.
+ROBOTS = """User-agent: *
+Allow: /
+
+Sitemap: https://sandboxes.live/sitemap.xml
+"""
 
 
 def _flag(name: str, default: bool) -> bool:
@@ -60,6 +70,8 @@ def build(out_dir: str) -> None:
                 fh.write(render_template(template, **context))
             print(f"[build_site] {name} <- {template}")
     shutil.copytree(os.path.join(ROOT, "static"), os.path.join(out_dir, "static"))
+    with open(os.path.join(out_dir, "robots.txt"), "w", encoding="utf-8") as fh:
+        fh.write(ROBOTS)
     print(f"[build_site] done: {out_dir}")
 
 

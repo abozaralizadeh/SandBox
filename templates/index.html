@@ -1,29 +1,59 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script type="text/javascript">
-    /* Defer analytics until after load so it never competes with first paint */
-    window.addEventListener('load', function () {
-      (function(c,l,a,r,i,t,y){
-          c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-          t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-          y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-      })(window, document, "clarity", "script", "t77h1h8sb7");
-    });
-  </script>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-4C6ZLXGB36"></script>
+  <!-- Analytics: Microsoft Clarity (this page's own project) and Google Analytics. Both load
+       after the page has finished, so they never hold up the first paint. -->
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
-
     gtag('config', 'G-4C6ZLXGB36');
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        (function(c,l,a,r,i,t,y){
+            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+        })(window, document, "clarity", "script", "t77h1h8sb7");
+        var g = document.createElement('script'); g.async = true;
+        g.src = 'https://www.googletagmanager.com/gtag/js?id=G-4C6ZLXGB36';
+        document.head.appendChild(g);
+      }, 2500);
+    });
   </script>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SandBoxes.live</title>
-  <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SandBoxes.live | Daily AI comic, AI blog and AI experiments</title>
+  <meta name="description" content="A hobby playground of AI projects that publish every day: a daily AI comic in English, Italian and Persian, an AI research blog, tomorrow's newspaper and more.">
+  <link rel="canonical" href="https://sandboxes.live/">
+  <meta property="og:site_name" content="SandBoxes.live">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SandBoxes.live | Daily AI comic, AI blog and AI experiments">
+  <meta property="og:description" content="A hobby playground of AI projects that publish every day: a daily AI comic in English, Italian and Persian, an AI research blog, tomorrow's newspaper and more.">
+  <meta property="og:url" content="https://sandboxes.live/">
+  <meta property="og:image" content="https://sandboxes.live/static/og-card.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SandBoxes.live, AI experiments shipped daily, next to a panel from the ComicBook comic">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SandBoxes.live | Daily AI comic, AI blog and AI experiments">
+  <meta name="twitter:description" content="A hobby playground of AI projects that publish every day: a daily AI comic in English, Italian and Persian, an AI research blog, tomorrow's newspaper and more.">
+  <meta name="twitter:image" content="https://sandboxes.live/static/og-card.jpg">
+  <meta name="twitter:image:alt" content="SandBoxes.live, AI experiments shipped daily, next to a panel from the ComicBook comic">
+  <link rel="icon" type="image/png" sizes="96x96" href="/static/icons/sandboxes-96.png">
+  <link rel="apple-touch-icon" href="/static/icons/sandboxes-180.png">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": "https://sandboxes.live/#website",
+  "name": "SandBoxes.live",
+  "url": "https://sandboxes.live/",
+  "description": "A hobby playground of AI projects that publish every day: a daily AI comic in English, Italian and Persian, an AI research blog, tomorrow's newspaper and more.",
+  "inLanguage": "en"
+}
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- Load fonts without blocking first paint; system-ui fallback shows immediately -->
@@ -346,16 +376,17 @@
     footer {
       text-align: center;
       padding: 16px 24px 24px;
-      color: rgba(255,255,255,0.2);
+      color: rgba(255,255,255,0.6);
       font-size: 0.82rem;
     }
 
     footer a {
-      color: rgba(255,255,255,0.35);
+      color: rgba(255,255,255,0.72);
       text-decoration: none;
       transition: color 0.2s;
     }
-    footer a:hover { color: rgba(255,255,255,0.6); }
+    footer a:hover { color: rgba(255,255,255,0.92); }
+    .footer-links { flex-wrap: wrap; }
 
     .footer-links {
       display: flex;
@@ -402,7 +433,7 @@
     <header>
       <div class="logo"><span class="logo-sand">Sand</span><span class="logo-boxes">Boxes</span><span class="logo-dot">.</span><span class="logo-live">live</span></div>
       <h1>AI Experiments,<br>Shipped Daily</h1>
-      <p class="subtitle">A collection of AI-powered projects exploring what's possible with generative models, agents, and creative automation.</p>
+      <p class="subtitle">A hobby playground of AI projects that publish every day: a daily AI comic in English, Italian and Persian, an AI research blog, tomorrow's newspaper and more.</p>
     </header>
 
     <div class="projects">
@@ -465,7 +496,11 @@
 
     <footer>
       <div class="footer-links">
-        <a href="https://github.com/abozaralizadeh/SandBox" target="_blank">GitHub</a>
+        <a href="/comicbook/archive">Every ComicBook episode</a>
+        <div class="footer-sep"></div>
+        <a href="/aiblog/archive">Every AI Blog post</a>
+        <div class="footer-sep"></div>
+        <a href="https://github.com/abozaralizadeh/SandBox" target="_blank" rel="noopener">GitHub</a>
         <div class="footer-sep"></div>
         <span>&copy; 2026 Abozar Alizadeh</span>
       </div>

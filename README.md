@@ -211,6 +211,11 @@ Azure OpenAI (through APIM) and Azure Storage stay exactly where they were:
 | **Cloudflare Worker** (`worker/`) | Answers the data URLs the pages fetch (`/tomorrownewscontent`, `/aiblogindex`, `/traide/*`, ...) on the same domain, from the static copy in blob storage, with edge caching. Its hourly cron also starts the Generate workflow, because GitHub's own scheduler runs late |
 | **GitHub Actions** (`.github/workflows/generate.yml`) | Runs the generators on the same schedule the old Azure Logic Apps used, then publishes the static copy with `sitepub.py` |
 
+The Worker also builds the pages search engines and link previews read: one URL per comic
+episode and language (`/comicbook/2026-12-15/it`), one per blog post (`/aiblog/2026-12-14`), an
+archive of each (`/comicbook/archive`, `/aiblog/archive`), RSS feeds (`/comicbook/feed.xml`,
+`/aiblog/feed.xml`) and `/sitemap.xml`. See `worker/src/seo.ts`.
+
 This has been live since 2026-11-23. sandboxes.live's DNS is on Cloudflare, and the five Logic
 Apps that used to trigger generation are disabled. What it took, for the record (or to set it up
 again):

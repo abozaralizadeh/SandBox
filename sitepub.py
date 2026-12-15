@@ -13,8 +13,10 @@ Flask routes used and writes a copy that the Worker can serve without credential
       tomorrownews/{YYYYMMDD_HH}_{lang}.html  one edition (HH is 00 from 2025-01-25 on)
       aiblog/index.json                       {"editions": [iso], "latest": iso}
       aiblog/{YYYYMMDD}.html
+      aiblog/pages.json                       {"YYYYMMDD": {title, description, image, updated, ...}}
       comicbook/index.json                    {"episodes": [...], "arcs": [...]}
       comicbook/{YYYYMMDD}_{lang}.html        panel <img> already pointed at /cbimg
+      comicbook/pages.json                    {"YYYYMMDD_lang": {title, number, recap, image, updated, ...}}
       genbox/channels.json                    {"dates": [iso], "live": iso, "interval_days": n}
       genbox/text/{YYYYMMDD}.txt              what /get-string returned for that date
       genbox/status/{YYYYMMDD}.json           what /genbox-video-status returned
@@ -22,6 +24,11 @@ Flask routes used and writes a copy that the Worker can serve without credential
       aiops/{sha1}/details.json               what /problem-details returned
       aiops/{sha1}/keys.json                  every iteration RowKey, newest first
       aiops/{sha1}/e/{RowKey}.json            one formatted iteration
+
+The two `pages.json` files are what the Worker needs to build the per-day pages, the archive,
+the feeds and the sitemap (`/comicbook/2026-12-10`, `/aiblog/archive`, `/sitemap.xml`, ...)
+from one read each, instead of opening hundreds of pages per request. `updated` is when that
+page's content last really changed: a republish that writes the same bytes keeps it.
 
 Unlike the Flask indexes, nothing here adds "today" before today exists. Today used to be
 listed because the first visit generated it; now a scheduled job does, and lists it once
@@ -40,10 +47,14 @@ the page, but the run fails, so a broken picture shows up red in Actions.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import html as htmllib
 import io
 import json
 import os
+import re
 import sys
+from urllib.parse import parse_qs, urlparse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
@@ -127,6 +138,29 @@ class Sink:
             return found
         return {b.name for b in self.container.list_blobs(name_starts_with=prefix)}
 
+    def listing(self, prefix: str) -> dict[str, str]:
+        """Name -> last-modified time (UTC, ISO 8601) of every file under `prefix`."""
+        if self.out_dir:
+            found = {}
+            for name in self.existing(prefix):
+                ts = os.path.getmtime(os.path.join(self.out_dir, name))
+                found[name] = _iso_utc(datetime.fromtimestamp(ts, timezone.utc))
+            return found
+        return {b.name: _iso_utc(b.last_modified)
+                for b in self.container.list_blobs(name_starts_with=prefix)}
+
+    def read(self, name: str) -> str | None:
+        if self.out_dir:
+            path = os.path.join(self.out_dir, name)
+            if not os.path.exists(path):
+                return None
+            with open(path, encoding="utf-8") as fh:
+                return fh.read()
+        try:
+            return self.container.download_blob(name).readall().decode("utf-8")
+        except ResourceNotFoundError:
+            return None
+
     def put(self, name: str, data: bytes | str, content_type: str, max_age: int = 60):
         if isinstance(data, str):
             data = data.encode("utf-8")
@@ -151,6 +185,10 @@ class Sink:
 HTML = "text/html; charset=utf-8"
 JSON = "application/json"
 TEXT = "text/plain; charset=utf-8"
+
+
+def _iso_utc(when: datetime) -> str:
+    return when.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _recent_flat_dates(days: int = RECENT_DAYS) -> set[str]:
@@ -249,6 +287,7 @@ def publish_aiblog(sink: Sink, full: bool = False):
     index = {"editions": editions, "latest": editions[-1] if editions else None}
     sink.put("aiblog/index.json", _dumps(index), JSON)
     print(f"[sitepub] aiblog: {len(published)}/{len(todo)} posts, {len(editions)} in index")
+    publish_page_manifest(sink, "aiblog/")
 
 
 # ---------------------------------------------------------------------------
@@ -260,7 +299,14 @@ CB_LANGS = ("en", "it", "fa")
 
 def publish_comicbook(sink: Sink, full: bool = False, dates: set[str] | None = None):
     from ComicBook.azurestorage import get_arc_list, get_episode_by_date, get_episode_index
-    from ComicBook.imageproxy import _IMG_RE, ensure_webp_variant, rewrite_comic_images
+    from ComicBook.helpers import fix_comic_contrast
+    from ComicBook.imageproxy import (
+        _IMG_RE,
+        SMALL_PANEL_QUALITY,
+        SMALL_PANEL_WIDTH,
+        ensure_webp_variant,
+        rewrite_comic_images,
+    )
     from ComicBook.panel_images import missing_images, page_image_urls
 
     episodes = get_episode_index()
@@ -283,11 +329,13 @@ def publish_comicbook(sink: Sink, full: bool = False, dates: set[str] | None = N
             # (Skipped in a dry run, which must not write to storage.)
             for match in _IMG_RE.finditer(html or "") if not sink.out_dir else ():
                 ensure_webp_variant(match.group(1))
+                # The smaller copy phones get through the panel's srcset.
+                ensure_webp_variant(match.group(1), SMALL_PANEL_WIDTH, SMALL_PANEL_QUALITY)
             # A panel image that does not exist is a broken picture for every reader. Publish
             # anyway (the rest of the page is fine) but fail the run, so it shows up red.
             for url in missing_images(page_image_urls(html)):
                 broken.append(f"{flat_date} {lang}: {url or '(empty src)'}")
-            body = rewrite_comic_images(html)
+            body = rewrite_comic_images(fix_comic_contrast(html))
             # The Arc-Id header travels as the first line of the file, so the Worker needs one
             # read per request. `<!--arc:...-->` is harmless if anything ever renders it raw.
             sink.put(f"comicbook/{flat_date}_{lang}.html",
@@ -299,11 +347,113 @@ def publish_comicbook(sink: Sink, full: bool = False, dates: set[str] | None = N
     sink.put("comicbook/index.json", _dumps({"episodes": episodes, "arcs": arcs}), JSON)
     print(f"[sitepub] comicbook: {done} pages over {len(dates)} dates, "
           f"{len(episodes)} episodes in index")
+    publish_page_manifest(sink, "comicbook/")
     if broken:
         for line in broken:
             print(f"[sitepub] comicbook BROKEN panel image: {line}")
         raise RuntimeError(f"{len(broken)} panel image link(s) point at nothing "
                            "(fix with scripts/repair_comic_images.py)")
+
+
+# ---------------------------------------------------------------------------
+# Page manifests (what the Worker's SEO pages read)
+# ---------------------------------------------------------------------------
+
+_PAGE_FILE = re.compile(r"^(\d{8})(?:_([a-z]{2}))?\.html$")
+
+
+def _text(fragment: str) -> str:
+    """Visible text of an HTML fragment: <br> as a space, tags dropped, entities decoded."""
+    fragment = re.sub(r"<br\s*/?>", " ", fragment or "", flags=re.I)
+    fragment = re.sub(r"<[^>]+>", "", fragment)
+    return re.sub(r"\s+", " ", htmllib.unescape(fragment)).strip()
+
+
+def _first(pattern: str, body: str) -> str:
+    m = re.search(pattern, body, re.I | re.S)
+    return _text(m.group(1)) if m else ""
+
+
+def extract_comic_page(body: str) -> dict:
+    """Title, number, recap, teaser and first panel of a published ComicBook page."""
+    body = re.sub(r"^<!--arc:[^>]*-->\n", "", body)
+    meta = _first(r'<div class="comic-meta">(.*?)</div>', body)
+    number = re.search(r"\d+", meta)
+    image = ""
+    m = re.search(r'data-full="([^"]+)"', body) or re.search(r'<img[^>]*\ssrc="([^"]+)"', body)
+    if m:
+        image = htmllib.unescape(m.group(1))
+        if image.startswith("/cbimg"):
+            image = parse_qs(urlparse(image).query).get("u", [""])[0]
+    return {
+        "title": _first(r'<h1 class="comic-title">(.*?)</h1>', body),
+        "subtitle": _first(r'<div class="comic-subtitle">(.*?)</div>', body),
+        "number": int(number.group(0)) if number else None,
+        "recap": _first(r'<div class="comic-recap">(.*?)</div>', body),
+        "teaser": _first(r'<div class="teaser">(.*?)</div>', body),
+        "image": image,
+    }
+
+
+def extract_blog_page(body: str) -> dict:
+    """Title, description and banner of a published AIBlog post."""
+    title = _first(r"<h1[^>]*>(.*?)</h1>", body) or _first(r"<title>(.*?)</title>", body)
+    m = re.search(r'<meta\s+name="description"\s+content="([^"]*)"', body, re.I)
+    description = _text(m.group(1)) if m else ""
+    if not description:
+        for para in re.findall(r"<p[^>]*>(.*?)</p>", body, re.I | re.S):
+            if len(_text(para)) >= 80:
+                description = _text(para)
+                break
+    img = re.search(r"<img\b[^>]*>", body, re.I)
+    src = re.search(r'\ssrc="([^"]+)"', img.group(0)) if img else None
+    alt = re.search(r'\salt="([^"]*)"', img.group(0)) if img else None
+    return {
+        "title": title,
+        "description": description,
+        "image": htmllib.unescape(src.group(1)) if src else "",
+        "image_alt": _text(alt.group(1)) if alt else "",
+    }
+
+
+def publish_page_manifest(sink: Sink, prefix: str) -> dict:
+    """Write `{prefix}pages.json`: one entry per published page, keyed by the file's stem
+    (`20261210_en` or `20261210`). Only pages whose file changed since the last manifest are
+    read again, and `updated` moves only when the content itself changed."""
+    extract = extract_comic_page if prefix == "comicbook/" else extract_blog_page
+    try:
+        old = json.loads(sink.read(f"{prefix}pages.json") or "{}")
+    except ValueError:
+        old = {}
+    pages, todo = {}, []
+    for name, mtime in sink.listing(prefix).items():
+        if not _PAGE_FILE.match(name[len(prefix):]):
+            continue
+        stem = name[len(prefix):-len(".html")]
+        prev = old.get(stem)
+        if prev and prev.get("seen") == mtime:
+            pages[stem] = prev
+        else:
+            todo.append((stem, name, mtime, prev))
+
+    def one(item):
+        stem, name, mtime, prev = item
+        body = sink.read(name)
+        if body is None:
+            return stem, None
+        sha = hashlib.sha1(body.encode("utf-8")).hexdigest()[:16]
+        if prev and prev.get("sha") == sha:
+            return stem, {**prev, "seen": mtime}
+        return stem, {**extract(body), "updated": mtime, "seen": mtime, "sha": sha}
+
+    for stem, entry in _parallel(one, todo):
+        if entry:
+            pages[stem] = entry
+    sink.put(f"{prefix}pages.json",
+             json.dumps(pages, sort_keys=True, ensure_ascii=False, separators=(",", ":")),
+             JSON, max_age=300)
+    print(f"[sitepub] {prefix}pages.json: {len(pages)} pages, {len(todo)} re-read")
+    return pages
 
 
 # ---------------------------------------------------------------------------

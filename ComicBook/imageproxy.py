@@ -34,6 +34,11 @@ from ComicBook.azurestorage import (
 # favour fidelity over shaving kilobytes. Full native resolution is served (width=None).
 DEFAULT_QUALITY = 92
 _MAX_WIDTH = 4096  # safety clamp for the optional ?w override
+# Phones get a smaller copy through srcset: a 412px-wide screen at 2x needs about 800px, and
+# the full panel at q92 is ~500 KB where this is ~80 KB. The publisher makes both copies.
+SMALL_PANEL_WIDTH = 800
+SMALL_PANEL_QUALITY = 80
+_PANEL_SIZES = "(max-width: 600px) 100vw, 960px"
 _IMG_RE = re.compile(r'<img\s+src="([^"]+?\.png)"([^>]*)>', re.IGNORECASE)
 
 
@@ -94,7 +99,8 @@ def rewrite_comic_images(html: str) -> str:
 
     Only images inside our blob container are rewritten; anything else is left as is. The
     original PNG URL is kept in `data-full` so the click-to-zoom modal shows the absolute
-    original (lossless) on demand.
+    original (lossless) on demand. A srcset offers phones the small copy; a browser that
+    ignores it, and every wide screen, gets the full one.
     """
     if not html:
         return html
@@ -105,6 +111,9 @@ def rewrite_comic_images(html: str) -> str:
         if not url.startswith(prefix):
             return match.group(0)
         enc = quote(url, safe="")
-        return f'<img src="/cbimg?u={enc}" data-full="{url}" decoding="async"{rest}>'
+        small = f"/cbimg?u={enc}&amp;w={SMALL_PANEL_WIDTH}&amp;q={SMALL_PANEL_QUALITY}"
+        return (f'<img src="/cbimg?u={enc}" srcset="{small} {SMALL_PANEL_WIDTH}w, '
+                f'/cbimg?u={enc} 1536w" sizes="{_PANEL_SIZES}" data-full="{url}" '
+                f'decoding="async"{rest}>')
 
     return _IMG_RE.sub(repl, html)
