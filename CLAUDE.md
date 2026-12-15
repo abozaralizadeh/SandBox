@@ -359,6 +359,10 @@ words have to carry it. `worker/src/seo.ts` adds, on the same domain:
   in the sitemap (Mission Control's call for AIOPS, even though the landing page links it).
   `robots.txt` (written by `build_site.py`) allows everything on purpose: a `Disallow` would
   stop a crawler from ever reading that noindex.
+- **Search engines.** Google Search Console has the URL-prefix property `https://sandboxes.live/`,
+  verified through the Google Analytics tag (so removing GA from `index.html` would unverify
+  it), with `/sitemap.xml` submitted. Bing Webmaster Tools has the site added through the
+  `msvalidate.01` meta tag in `index.html`; keep that tag too.
 - **Text that must stay true.** The JSON-LD repeats what the page shows (the landing page's
   subtitle IS the description). Public copy is hobby tone, no dashes, and nothing about how the
   agents or prompts work.

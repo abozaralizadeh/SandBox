@@ -2,6 +2,52 @@
 
 Notes for blog posts and social posts about building SandBox (sandboxes.live). Newest first.
 
+## Dec 2026: a site Google could only see one page of
+
+I searched for "sandboxes.live" and got LiveKit, Vercel, Deno and CodeSandbox. Nothing of mine.
+"Sandbox" is a developer word, and that name was never going to win a search on its own. So the
+words that matter are the ones about what's actually there: daily AI comic, AI blog, Persian,
+Italian.
+
+The bigger problem was the comic itself. 215 episodes in three languages, and to a search
+engine they were one URL. The reader is a single page that fetches the day you pick, so there
+was nothing to link to, nothing to index, and a shared link showed no episode. Now every
+episode has its own address, like /comicbook/2026-12-15/it, with its own title, a short
+summary of the story so far, the first panel as the preview image, and links to the same
+episode in the other two languages. Same for the blog. There's an archive page for each, RSS
+feeds, and a sitemap with 1,240 URLs that knows when each page last really changed. The hourly
+republish rewrites the last two days, but the sitemap checks a fingerprint of each file, so
+those days don't look brand new every hour.
+
+Lighthouse, phone settings, before and after:
+
+| Page | Speed | Accessibility | Best practices | SEO |
+|---|---|---|---|---|
+| Home | 98 to 99 | 91 to 100 | 100 | 92 to 100 |
+| ComicBook | 62 to 93 | 95 to 100 | 100 | 92 to 100 |
+| AI Blog | 92 to 100 | 100 | 93 to 100 | 100 |
+| TomorrowNews | 75 to 98 | 92 to 100 | 93 to 100 | 100 |
+| GenBox | 46 to 87 | 86 to 100 | 93 to 100 | 100 |
+
+The new pages score well too: a comic episode page 83, 100, 100, 100 and a blog post page
+100 across the board.
+
+Most of the speed came from files nobody had looked at in a while. The GenBox TV frame was a
+6.5 MB PNG and is now a 365 KB WebP. The comic reader drew its 1.2 MB app icon at 28 pixels.
+The newspaper's paper texture went from 2.2 MB to 38 KB. Analytics now load a couple of seconds
+after the page instead of before it, and phones get an 800 pixel copy of each comic panel
+instead of the full one.
+
+One fix made a new bug visible. Three pages had no mobile viewport, so phones drew them as a
+shrunken desktop page. Once they had one, the floating Home link sat right on top of the
+previous button. Nobody could have tapped it on a phone, and Lighthouse only noticed because
+the page finally rendered at phone width.
+
+Search Console was the nice surprise: the site verified itself through the Google Analytics tag
+that was already there, and the home page had been in Google's index all along, found through
+a project comparison site. It was just the only page Google knew about. A few minutes after the
+sitemap went in, Google had read all 1,240 addresses.
+
 ## Dec 2026: the panel that wasn't there
 
 Another of my projects, AISM², reads the daily comic and got stuck on one picture: panel 6 of an
