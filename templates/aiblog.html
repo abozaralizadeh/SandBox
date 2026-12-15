@@ -123,6 +123,12 @@
             background-color: #646464;
         }
 
+        /* On a phone the corner links (Home, Archive) float over the arrows: start the
+           control line below them. */
+        @media (max-width: 600px) {
+            .control-line { margin-top: 52px; }
+        }
+
         .date-display {
             font-size: 18px;
             margin: 0 20px;
