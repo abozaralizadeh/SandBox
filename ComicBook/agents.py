@@ -689,6 +689,11 @@ For every panel in the script, call generate_panel_image with:
   * Background/environment details, and what the light in the scene is doing dramatically
     (dawn through a window, a lantern below the face) — the scene's FACTS, not its rendering
   * Camera angle as specified in the script
+  * When the panel has dialogue: stage the character who speaks FIRST on the LEFT of the
+    frame and the one who answers to their right, and keep the upper part of the frame
+    fairly empty (sky, wall, ceiling, open space) with faces below it. Speech balloons are
+    lettered into that space later and are read top-left to bottom-right, so this staging
+    lets them sit in speaking order without covering anyone or crossing tails.
   Do NOT describe the art style, medium, rendering technique, colour treatment, or image
   quality. The style block owns all of that and is added for you. Words like "cinematic",
   "highly detailed", "vibrant colors", "digital art", "4k" and "masterpiece" actively damage

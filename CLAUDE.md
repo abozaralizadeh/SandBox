@@ -371,6 +371,9 @@ words have to carry it. `worker/src/seo.ts` adds, on the same domain:
   published before. Favicons are 96/180px copies in `static/icons/`: the originals are
   1024px PNGs of up to 1.2 MB and the ComicBook reader drew one in its header. The social card
   `static/og-card.jpg` is real type next to a real comic panel, labelled as AI-generated.
+- **Fonts.** Episodes `@import` their Google Fonts with `display=swap`; the day pages rewrite
+  that to `optional` (`steadyFonts`), or the late font shifted the panels (CLS 0.11). The reader
+  keeps swap.
 - **Contrast.** The comic's episode line was the title colour at 70% opacity and the credit was
   `#888`, both under 4.5:1 on most themes. `_ensure_readable_theme` now derives both, and
   `fix_comic_contrast` patches stored pages as they are published.
@@ -439,6 +442,14 @@ Things that matter if you touch this:
   prints twice, once inside the picture and once in a CSS box. The panel objects themselves keep
   their text: the Reteller reads them to build the beat sheet, and a panel whose lettering failed
   still needs its overlay.
+- **Reading order is in the prompt.** Until 2026-12-17 the prompt listed the lines but never
+  said where they go, so two balloons often sat at the same height and the reader met the
+  answer before the question. `reading_order_rule` numbers the lines and orders them by HEIGHT
+  (each one clearly lower than the one before), left to right, mirrored for Persian, which is
+  read right to left. Height is the hard rule and side the soft one on purpose: a first version
+  that said "balloon 1 at the top right" made the model redraw the Persian panel with a copied
+  character on the right to aim it at. The Cartoonist is also told to stage the first speaker
+  on the left and leave headroom, which is how letterers expect the art to arrive.
 - **Failure is per panel and never fatal.** `letter_image` returns None on any error, including
   moderation, and unlike `create_image_with_reference` it does NOT fall back to a prompt-only
   generate: the prompt describes balloons, so a fallback would throw the artwork away and draw

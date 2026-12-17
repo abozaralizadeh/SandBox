@@ -1,6 +1,6 @@
 // The crawlable pages (seo.ts): what they read out of a published page, and the sitemap.
 import { describe, expect, it } from "vitest";
-import { blogFacts, clip, comicFacts, eagerFirstImage, seoRoute, sitemapXml } from "../src/seo";
+import { blogFacts, clip, comicFacts, eagerFirstImage, seoRoute, sitemapXml, steadyFonts } from "../src/seo";
 
 const COMIC = `<style>.comic-page{}</style>
 <div class="comic-page"> <div class="comic-header"> <h1 class="comic-title">The Hat That Took the Wind</h1>
@@ -92,5 +92,13 @@ describe("sitemapXml", () => {
   it("leaves out the private pages", () => {
     expect(xml).not.toContain("/traide");
     expect(xml).not.toContain("/ai-open-problem-solver");
+  });
+});
+
+describe("steadyFonts", () => {
+  it("turns the episode's font swap into optional", () => {
+    const css = "@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&display=swap');";
+    expect(steadyFonts(css)).toContain("display=optional");
+    expect(steadyFonts("display=swap elsewhere")).toBe("display=swap elsewhere");
   });
 });

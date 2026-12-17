@@ -26,6 +26,34 @@ LANG_RULES = {
 }
 
 
+# Persian is read right to left, so its balloons are too (the page grid flips with dir=rtl).
+RTL_LANGS = {"fa"}
+
+
+def reading_order_rule(count: int, lang: str = "en") -> str:
+    """The letterer's placement rule for several balloons in one panel.
+
+    Comics are read in a Z: the first balloon sits highest and on the reading side (top left,
+    or top right for Persian), each next one lower and toward the other side. A balloon placed
+    above and to the right of an earlier one is the classic lettering mistake: the reader meets
+    the answer before the question. When the first speaker stands on the "wrong" side, the
+    convention is to keep their balloon HIGHER rather than move it to their side.
+    """
+    start, end = ("right", "left") if lang in RTL_LANGS else ("left", "right")
+    return (
+        f"READING ORDER of the balloons, numbered 1 to {count} above. Readers go top to bottom, "
+        f"then {start} to {end}. Show the order mainly by HEIGHT: balloon 1 is the highest in "
+        f"the panel, and every next balloon sits clearly LOWER than the one before it, never "
+        f"level with it and never above it. Each balloon stays near its own speaker, roughly "
+        f"above their head, so its short tail points down at them without crossing anyone. "
+        f"When speakers stand on both sides, the {start}-hand balloon should come first if you "
+        f"can; if the first speaker stands on the {end}, keep their balloon higher anyway. If "
+        f"one character speaks twice in a row, stack the second balloon just below the first, "
+        f"joined by a short connector. Never move, add, copy or remove a person to make the "
+        f"balloons fit: the picture stays exactly as it is."
+    )
+
+
 def cast_block(characters: str, limit: int = 6) -> str:
     """Condense the arc's character roster into 'NAME: what they look like' lines.
 
@@ -97,16 +125,19 @@ def build_lettering_prompt(panel: Dict[str, Any], cast: str, lang: str = "en") -
                 "written in the local language, match it to this list):\n" + cast
             )
         parts.append("")
-        for raw in lines_in:
+        for n, raw in enumerate(lines_in, 1):
             speaker, text = _split_speaker(raw)
             who = f"the character called {speaker}" if speaker else "the character who is speaking"
-            parts.append(f"- A balloon for {who}, tail pointing at them, containing exactly this "
-                         f"and nothing else: {text}")
+            parts.append(f"{n}. A balloon for {who}, tail pointing at them, containing exactly "
+                         f"this and nothing else: {text}")
+        if len(lines_in) > 1:
+            parts.append("\n" + reading_order_rule(len(lines_in), lang))
     if caption:
         first = re.split(r"(?<=[.!?])\s", caption)[0].strip()
         parts.append(
-            f"\nDraw one rectangular narration box in a top corner, in the page's own caption "
-            f"colours, containing exactly this and nothing else: {first}"
+            f"\nDraw one rectangular narration box in the top {'right' if lang in RTL_LANGS else 'left'} "
+            f"corner, in the page's own caption colours, containing exactly this and nothing "
+            f"else: {first}\nThe narration box is read before any balloon, so no balloon sits above it."
         )
     if sfx:
         parts.append(f"\nDraw the sound effect {sfx} as big stylised comic lettering over the "
@@ -116,6 +147,7 @@ def build_lettering_prompt(panel: Dict[str, Any], cast: str, lang: str = "en") -
     parts.append(
         "Copy the wording exactly: nothing added, nothing dropped, nothing abbreviated and "
         "nothing paraphrased. No signature, no watermark, no page number, no extra text of any "
-        "kind. Balloons sit on empty background and must never cover a face."
+        "kind. Balloons sit on empty background and must never cover a face, and no tail "
+        "crosses another tail or a face."
     )
     return "\n".join(parts)

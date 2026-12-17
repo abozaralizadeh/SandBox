@@ -194,6 +194,7 @@ ${h.imageAlt ? `<meta name="twitter:image:alt" content="${esc(h.imageAlt)}">` : 
 <link rel="icon" type="image/png" sizes="96x96" href="${h.icon}">
 <link rel="apple-touch-icon" href="${h.icon.replace("-96.png", "-180.png")}">
 <link rel="preconnect" href="https://pkrstr.blob.core.windows.net">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 ${ldJson(h.jsonld)}
 ${analytics(h.clarity)}`;
 }
@@ -269,6 +270,15 @@ export function comicFacts(html: string): ComicEntry {
 /** The first panel is the page's largest paint: load it at once instead of lazily. */
 export function eagerFirstImage(html: string): string {
   return html.replace(/<img\b[^>]*>/, (tag) => tag.replace(/\sloading="lazy"/, "").replace(/<img\b/, '<img fetchpriority="high"'));
+}
+
+/**
+ * Each episode loads its own Google Fonts with display=swap, so its text is redrawn when they
+ * arrive and the panels below it jump (CLS 0.11 in Lighthouse). On the crawlable day page the
+ * font only shows if it is there in time; the comic reader keeps swap.
+ */
+export function steadyFonts(html: string): string {
+  return html.replace(/(fonts\.googleapis\.com\/css2\?[^"')]*?)display=swap/g, "$1display=optional");
 }
 
 function langsFor(flat: string, manifest: Manifest<unknown> | null, current?: Lang): Lang[] {
@@ -359,7 +369,7 @@ ${head({
 <div class="sbx-langs" aria-label="Language">${langLinks}</div>
 </div>
 <main>
-${eagerFirstImage(html)}
+${steadyFonts(eagerFirstImage(html))}
 <div class="sbx-pager" role="navigation" aria-label="Episodes">${link(eps[i - 1], "prev", t.prev)}<a href="${reader}">${t.reader}</a>${link(eps[i + 1], "next", t.next)}</div>
 <p class="sbx-about">${esc(t.about)}</p>
 </main>
