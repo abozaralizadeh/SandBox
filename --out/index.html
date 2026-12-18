@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Analytics: Microsoft Clarity (this page's own project) and Google Analytics. Both load
+       after the page has finished, so they never hold up the first paint. -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-4C6ZLXGB36');
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        (function(c,l,a,r,i,t,y){
+            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+        })(window, document, "clarity", "script", "t77h1h8sb7");
+        var g = document.createElement('script'); g.async = true;
+        g.src = 'https://www.googletagmanager.com/gtag/js?id=G-4C6ZLXGB36';
+        document.head.appendChild(g);
+      }, 2500);
+    });
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SandBoxes.live | Daily AI comic, AI blog and AI experiments</title>
+  <meta name="description" content="A hobby playground of AI projects that publish every day: a daily AI comic in English, Italian and Persian, an AI research blog, tomorrow's newspaper and more.">
+  <link rel="canonical" href="https://sandboxes.live/">
+  <meta property="og:site_name" content="SandBoxes.live">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SandBoxes.live | Daily AI comic, AI blog and AI experiments">
+  <meta property="og:description" content="A hobby playground of AI projects that publish every day: a daily AI comic in English, Italian and Persian, an AI research blog, tomorrow's newspaper and more.">
+  <meta property="og:url" content="https://sandboxes.live/">
+  <meta property="og:image" content="https://sandboxes.live/static/og-card.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SandBoxes.live, AI experiments shipped daily, next to a panel from the ComicBook comic">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SandBoxes.live | Daily AI comic, AI blog and AI experiments">
+  <meta name="twitter:description" content="A hobby playground of AI projects that publish every day: a daily AI comic in English, Italian and Persian, an AI research blog, tomorrow's newspaper and more.">
+  <meta name="twitter:image" content="https://sandboxes.live/static/og-card.jpg">
+  <meta name="twitter:image:alt" content="SandBoxes.live, AI experiments shipped daily, next to a panel from the ComicBook comic">
+  <link rel="icon" type="image/png" sizes="96x96" href="/static/icons/sandboxes-96.png">
+  <link rel="apple-touch-icon" href="/static/icons/sandboxes-180.png">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": "https://sandboxes.live/#website",
+  "name": "SandBoxes.live",
+  "url": "https://sandboxes.live/",
+  "description": "A hobby playground of AI projects that publish every day: a daily AI comic in English, Italian and Persian, an AI research blog, tomorrow's newspaper and more.",
+  "inLanguage": "en"
+}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Load fonts without blocking first paint; system-ui fallback shows immediately -->
+  <link rel="preload" as="style"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+        onload="this.onload=null;this.rel='stylesheet'">
+  <noscript>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  </noscript>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #08090d;
+      color: #e8eaed;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      z-index: 0;
+    }
+
+    .bg-glow {
+      position: fixed;
+      width: 600px;
+      height: 600px;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0.15;
+      z-index: 0;
+      pointer-events: none;
+      transition: transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.6s ease;
+      will-change: transform;
+    }
+    .bg-glow.g1 { top: -200px; left: -100px; background: #6366f1; }
+    .bg-glow.g2 { bottom: -200px; right: -100px; background: #ec4899; }
+    .bg-glow.g3 { top: 40%; left: 50%; transform: translateX(-50%); background: #06b6d4; opacity: 0.08; }
+
+    .bg-particles {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .bg-particle {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.18), rgba(255,255,255,0.03) 60%, transparent);
+      border: 1px solid rgba(255,255,255,0.2);
+      box-shadow: inset 0 0 4px rgba(255,255,255,0.06), 0 0 8px rgba(165,180,252,0.15);
+      animation: float-particle linear infinite;
+    }
+    @keyframes float-particle {
+      0% { transform: translateY(0) translateX(0); opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { transform: translateY(-100vh) translateX(50px); opacity: 0; }
+    }
+
+    .effect-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      display: none;
+      opacity: 0;
+      transition: opacity 2.5s ease;
+    }
+
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      display: none;
+      opacity: 0;
+      transition: opacity 2.5s ease;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.12) 2px,
+        rgba(0,0,0,0.12) 4px
+      );
+      mix-blend-mode: multiply;
+    }
+
+    .bg-particles {
+      transition: opacity 2.5s ease;
+    }
+
+    .page { position: relative; z-index: 1; }
+
+    header {
+      padding: 32px 24px 0;
+      text-align: center;
+    }
+
+    .logo {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      margin-bottom: 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .logo-sand {
+      background: linear-gradient(135deg, #e0e7ff, #a5b4fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .logo-boxes {
+      background: linear-gradient(135deg, #818cf8, #6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .logo-dot {
+      background: linear-gradient(135deg, #f472b6, #ec4899);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-size: 1.8rem;
+      line-height: 1;
+    }
+
+    .logo-live {
+      background: linear-gradient(135deg, #ec4899, #f43f5e);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      position: relative;
+    }
+
+    .logo-live::after {
+      content: '';
+      position: absolute;
+      top: 4px;
+      right: -14px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f43f5e;
+      animation: pulse-live 2s ease-in-out infinite;
+      box-shadow: 0 0 8px #f43f5e;
+    }
+
+    @keyframes pulse-live {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.7); }
+    }
+
+    h1 {
+      font-size: clamp(2.8rem, 6vw, 4.5rem);
+      font-weight: 800;
+      letter-spacing: -1px;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #fff 0%, #a5b4fc 50%, #818cf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      margin-top: 16px;
+      font-size: 1.1rem;
+      color: rgba(255,255,255,0.45);
+      font-weight: 400;
+      max-width: 480px;
+      margin-left: auto;
+      margin-right: auto;
+      line-height: 1.6;
+    }
+
+    .projects {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px;
+      max-width: 1080px;
+      margin: 40px auto 0;
+      padding: 0 24px 24px;
+    }
+
+    .card {
+      width: calc((100% - 40px) / 3);
+      min-width: 280px;
+      max-width: 340px;
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 18px;
+      padding: 28px 24px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06);
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.25s, background 0.25s, border-color 0.25s, box-shadow 0.25s;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      opacity: 0;
+      transition: opacity 0.3s;
+      z-index: 0;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      background: rgba(255,255,255,0.07);
+      border-color: rgba(255,255,255,0.12);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    }
+
+    .card:hover::before { opacity: 1; }
+
+    .card:nth-child(1)::before { background: linear-gradient(135deg, rgba(99,102,241,0.1), transparent 60%); }
+    .card:nth-child(2)::before { background: linear-gradient(135deg, rgba(236,72,153,0.1), transparent 60%); }
+    .card:nth-child(3)::before { background: linear-gradient(135deg, rgba(6,182,212,0.1), transparent 60%); }
+    .card:nth-child(4)::before { background: linear-gradient(135deg, rgba(245,158,11,0.1), transparent 60%); }
+    .card:nth-child(5)::before { background: linear-gradient(135deg, rgba(16,185,129,0.1), transparent 60%); }
+    .card:nth-child(6)::before { background: linear-gradient(135deg, rgba(0,230,168,0.12), transparent 60%); }
+
+    .card-icon {
+      flex-shrink: 0;
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .card-icon img {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+    }
+
+    .card:nth-child(1) .card-icon { background: rgba(99,102,241,0.15); }
+    .card:nth-child(2) .card-icon { background: rgba(236,72,153,0.15); }
+    .card:nth-child(3) .card-icon { background: rgba(6,182,212,0.15); }
+    .card:nth-child(4) .card-icon { background: rgba(245,158,11,0.15); }
+    .card:nth-child(5) .card-icon { background: rgba(16,185,129,0.15); }
+    .card:nth-child(6) .card-icon { background: rgba(0,230,168,0.15); }
+
+    .card-body { position: relative; z-index: 1; }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-arrow {
+      opacity: 0;
+      transform: translateX(-6px);
+      transition: opacity 0.25s, transform 0.25s;
+      font-size: 0.9em;
+      color: rgba(255,255,255,0.5);
+    }
+    .card:hover .card-arrow {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .card-desc {
+      font-size: 0.88rem;
+      color: rgba(255,255,255,0.4);
+      line-height: 1.5;
+    }
+
+    .card-tag {
+      display: inline-block;
+      margin-top: 10px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.06);
+      color: rgba(255,255,255,0.35);
+    }
+
+    .card:nth-child(1) .card-tag { color: #a5b4fc; background: rgba(99,102,241,0.12); }
+    .card:nth-child(2) .card-tag { color: #f9a8d4; background: rgba(236,72,153,0.12); }
+    .card:nth-child(3) .card-tag { color: #67e8f9; background: rgba(6,182,212,0.12); }
+    .card:nth-child(4) .card-tag { color: #fcd34d; background: rgba(245,158,11,0.12); }
+    .card:nth-child(5) .card-tag { color: #6ee7b7; background: rgba(16,185,129,0.12); }
+    .card:nth-child(6) .card-tag { color: #5eead4; background: rgba(0,230,168,0.12); }
+
+    footer {
+      text-align: center;
+      padding: 16px 24px 24px;
+      color: rgba(255,255,255,0.6);
+      font-size: 0.82rem;
+    }
+
+    footer a {
+      color: rgba(255,255,255,0.72);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    footer a:hover { color: rgba(255,255,255,0.92); }
+    .footer-links { flex-wrap: wrap; }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      margin-bottom: 12px;
+    }
+
+    .footer-sep {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.15);
+    }
+
+    @media (max-width: 640px) {
+      .projects {
+        padding: 0 16px 20px;
+      }
+      header { padding-top: 24px; }
+
+      /* On high-DPR phones a blur(120px) layer allocates a huge GPU buffer that
+         stalls first paint. Shrink the glows and drop the persistent will-change. */
+      .bg-glow {
+        width: 360px;
+        height: 360px;
+        filter: blur(80px);
+        will-change: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-glow g1"></div>
+  <div class="bg-glow g2"></div>
+  <div class="bg-glow g3"></div>
+  <div class="bg-particles" id="particles"></div>
+  <canvas id="effectCanvas" class="effect-canvas"></canvas>
+  <div id="scanlines" class="scanlines"></div>
+
+  <div class="page">
+    <header>
+      <div class="logo"><span class="logo-sand">Sand</span><span class="logo-boxes">Boxes</span><span class="logo-dot">.</span><span class="logo-live">live</span></div>
+      <h1>AI Experiments,<br>Shipped Daily</h1>
+      <p class="subtitle">A hobby playground of AI projects that publish every day: a daily AI comic in English, Italian and Persian, an AI research blog, tomorrow's newspaper and more.</p>
+    </header>
+
+    <div class="projects">
+      <a class="card" href="/tomorrownews">
+        <div class="card-icon"><img src="/static/card-tn.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></div>
+        <div class="card-body">
+          <div class="card-title">Tomorrow News <span class="card-arrow">&rarr;</span></div>
+          <div class="card-desc">AI-generated news from tomorrow. Speculative journalism powered by predictive models.</div>
+          <span class="card-tag">Generative Content</span>
+        </div>
+      </a>
+
+      <a class="card" href="/genbox">
+        <div class="card-icon"><img src="/static/card-gb.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></div>
+        <div class="card-body">
+          <div class="card-title">GenBox <span class="card-arrow">&rarr;</span></div>
+          <div class="card-desc">AI as an autonomous decision-maker for a virtual world — daily decisions on economy, society, environment, and politics.</div>
+          <span class="card-tag">AI Governance</span>
+        </div>
+      </a>
+
+      <a class="card" href="/aiblog">
+        <div class="card-icon"><img src="/static/card-ab.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></div>
+        <div class="card-body">
+          <div class="card-title">AI Blog <span class="card-arrow">&rarr;</span></div>
+          <div class="card-desc">A daily blog written entirely by AI agents. Fresh perspectives generated every day.</div>
+          <span class="card-tag">Daily Content</span>
+        </div>
+      </a>
+
+      <a class="card" href="/comicbook">
+        <div class="card-icon"><img src="/static/card-cb.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></div>
+        <div class="card-body">
+          <div class="card-title">ComicBook <span class="card-arrow">&rarr;</span></div>
+          <div class="card-desc">AI-generated daily comic strips with original stories, characters, and art across multi-episode arcs.</div>
+          <span class="card-tag">Visual Storytelling</span>
+        </div>
+      </a>
+
+      <a class="card" href="/ai-open-problem-solver">
+        <div class="card-icon"><img src="/static/card-ps.webp" alt="" width="40" height="40" loading="lazy" decoding="async"></div>
+        <div class="card-body">
+          <div class="card-title">Open Problem Solver <span class="card-arrow">&rarr;</span></div>
+          <div class="card-desc">Tackle unsolved problems in mathematics and computer science with AI-assisted reasoning.</div>
+          <span class="card-tag">Research</span>
+        </div>
+      </a>
+
+      
+    </div>
+
+    <footer>
+      <div class="footer-links">
+        <a href="/comicbook/archive">Every ComicBook episode</a>
+        <div class="footer-sep"></div>
+        <a href="/aiblog/archive">Every AI Blog post</a>
+        <div class="footer-sep"></div>
+        <a href="https://github.com/abozaralizadeh/SandBox" target="_blank" rel="noopener">GitHub</a>
+        <div class="footer-sep"></div>
+        <span>&copy; 2026 Abozar Alizadeh</span>
+      </div>
+    </footer>
+  </div>
+  <script>
+    function initEffects() {
+      var FADE = 2500;
+      var GAP  = 12000;
+
+      /* ── GLOW PARALLAX (always active) ── */
+      var g1 = document.querySelector('.bg-glow.g1');
+      var g2 = document.querySelector('.bg-glow.g2');
+      var g3 = document.querySelector('.bg-glow.g3');
+      var mx = window.innerWidth / 2, my = window.innerHeight / 2, scrollPos = 0;
+      var glowTick = false;
+      function updateGlow() {
+        var sx = (mx / window.innerWidth - 0.5) * 2;
+        var sy = (my / window.innerHeight - 0.5) * 2;
+        var sp = scrollPos * 0.3;
+        g1.style.transform = 'translate(' + (sx * 60 + 20) + 'px, ' + (sy * 40 + sp) + 'px)';
+        g2.style.transform = 'translate(' + (sx * -50 - 15) + 'px, ' + (sy * -35 - sp * 0.8) + 'px)';
+        g3.style.transform = 'translate(-50%, 0) translate(' + (sx * 30) + 'px, ' + (sy * 25 + sp * 0.5) + 'px)';
+        var dh = document.documentElement.scrollHeight - window.innerHeight || 1;
+        var sf = Math.min(scrollPos / dh, 1);
+        g1.style.opacity = 0.1 + 0.12 * (1 - sf);
+        g2.style.opacity = 0.1 + 0.12 * sf;
+        glowTick = false;
+      }
+      function reqGlow() { if (!glowTick) { glowTick = true; requestAnimationFrame(updateGlow); } }
+      document.addEventListener('mousemove', function(e) { mx = e.clientX; my = e.clientY; reqGlow(); });
+      window.addEventListener('scroll', function() { scrollPos = window.pageYOffset || 0; reqGlow(); }, { passive: true });
+      window.addEventListener('touchmove', function(e) { if (e.touches.length) { mx = e.touches[0].clientX; my = e.touches[0].clientY; reqGlow(); } }, { passive: true });
+
+      /* ── SHARED REFS ── */
+      var canvas = document.getElementById('effectCanvas');
+      var ctx = canvas.getContext('2d');
+      var particlesEl = document.getElementById('particles');
+      var scanlinesEl = document.getElementById('scanlines');
+      var titleEl = document.querySelector('h1');
+
+      function sizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+      window.addEventListener('resize', sizeCanvas);
+      sizeCanvas();
+
+      /* ── FADE HELPERS ── */
+      function fadeInCanvas() { canvas.style.display = 'block'; requestAnimationFrame(function() { canvas.style.opacity = '1'; }); }
+      function fadeOutCanvas(cb) {
+        canvas.style.opacity = '0';
+        setTimeout(function() { canvas.style.display = 'none'; if (cb) cb(); }, FADE);
+      }
+      function fadeInParticles() { particlesEl.style.opacity = '1'; }
+      function fadeOutParticles(cb) {
+        particlesEl.style.opacity = '0';
+        setTimeout(function() { if (cb) cb(); }, FADE);
+      }
+
+      /* ═══════════════════════════════════
+         EFFECT: BUBBLES
+         ═══════════════════════════════════ */
+      function startBubbles() {
+        particlesEl.innerHTML = '';
+        particlesEl.style.display = '';
+        particlesEl.style.opacity = '0';
+        var n = window.innerWidth < 640 ? 12 : 25;
+        for (var i = 0; i < n; i++) {
+          var p = document.createElement('div');
+          p.className = 'bg-particle';
+          p.style.left = Math.random() * 100 + '%';
+          p.style.top = (100 + Math.random() * 20) + '%';
+          p.style.animationDuration = (8 + Math.random() * 14) + 's';
+          p.style.animationDelay = (Math.random() * 8) + 's';
+          var sz = (6 + Math.random() * 14) + 'px';
+          p.style.width = p.style.height = sz;
+          p.style.opacity = 0.3 + Math.random() * 0.4;
+          particlesEl.appendChild(p);
+        }
+        requestAnimationFrame(fadeInParticles);
+      }
+      function stopBubbles(cb) {
+        fadeOutParticles(function() { particlesEl.innerHTML = ''; if (cb) cb(); });
+      }
+
+      /* ═══════════════════════════════════
+         EFFECT: MATRIX RAIN
+         ═══════════════════════════════════ */
+      var matrixAnim = null;
+      function startMatrix() {
+        sizeCanvas();
+        canvas.style.opacity = '0'; canvas.style.display = 'block';
+        ctx.fillStyle = 'rgba(8,9,13,1)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        var fs = 14, cols = Math.floor(canvas.width / fs);
+        var drops = [];
+        for (var i = 0; i < cols; i++) drops[i] = Math.random() * -30;
+        var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789αβγδεζηθλπΣΩ∫∂∇≈';
+        function draw() {
+          ctx.fillStyle = 'rgba(8,9,13,0.05)';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.font = fs + 'px monospace';
+          for (var i = 0; i < drops.length; i++) {
+            var ch = chars[Math.floor(Math.random() * chars.length)];
+            var b = 100 + Math.floor(Math.random() * 155);
+            ctx.fillStyle = 'rgba(0,' + b + ',0,0.45)';
+            ctx.fillText(ch, i * fs, drops[i] * fs);
+            if (drops[i] * fs > canvas.height && Math.random() > 0.975) drops[i] = 0;
+            drops[i]++;
+          }
+          matrixAnim = requestAnimationFrame(draw);
+        }
+        draw();
+        requestAnimationFrame(function() { canvas.style.opacity = '1'; });
+      }
+      function stopMatrix(cb) {
+        fadeOutCanvas(function() {
+          if (matrixAnim) cancelAnimationFrame(matrixAnim); matrixAnim = null;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          if (cb) cb();
+        });
+      }
+
+      /* ═══════════════════════════════════
+         EFFECT: TV STATIC + SCANLINES
+         ═══════════════════════════════════ */
+      var staticAnim = null;
+      var noiseOff = document.createElement('canvas');
+      noiseOff.width = 200; noiseOff.height = 150;
+      var noiseCtx = noiseOff.getContext('2d');
+      function startStatic() {
+        sizeCanvas();
+        canvas.style.opacity = '0'; canvas.style.display = 'block';
+        scanlinesEl.style.display = 'block';
+        scanlinesEl.style.opacity = '0';
+        function draw() {
+          var id = noiseCtx.createImageData(200, 150), d = id.data;
+          for (var i = 0; i < d.length; i += 4) {
+            var v = Math.random() * 60;
+            d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 18;
+          }
+          noiseCtx.putImageData(id, 0, 0);
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(noiseOff, 0, 0, canvas.width, canvas.height);
+          staticAnim = requestAnimationFrame(draw);
+        }
+        draw();
+        requestAnimationFrame(function() { canvas.style.opacity = '1'; scanlinesEl.style.opacity = '1'; });
+      }
+      function stopStatic(cb) {
+        scanlinesEl.style.opacity = '0';
+        fadeOutCanvas(function() {
+          if (staticAnim) cancelAnimationFrame(staticAnim); staticAnim = null;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          scanlinesEl.style.display = 'none';
+          if (cb) cb();
+        });
+      }
+
+      /* ═══════════════════════════════════
+         EFFECT: EXPLOSION + PENDULUM
+         ═══════════════════════════════════ */
+      var explosionAnim = null;
+      function startExplosion() {
+        sizeCanvas();
+        canvas.style.opacity = '0'; canvas.style.display = 'block';
+        var cx = canvas.width / 2, cy = canvas.height / 3;
+        var sparks = [];
+        for (var i = 0; i < 200; i++) {
+          var a = Math.random() * Math.PI * 2, spd = 5 + Math.random() * 20;
+          sparks.push({
+            x: cx, y: cy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 6,
+            life: 1, size: 4 + Math.random() * 12,
+            color: ['#6366f1','#ec4899','#f59e0b','#06b6d4','#10b981','#fff'][Math.floor(Math.random() * 6)]
+          });
+        }
+        function drawSparks() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          var alive = false;
+          for (var i = 0; i < sparks.length; i++) {
+            var s = sparks[i];
+            s.x += s.vx; s.y += s.vy; s.vy += 0.1; s.vx *= 0.995; s.life -= 0.009;
+            if (s.life <= 0) continue;
+            alive = true;
+            ctx.globalAlpha = Math.min(s.life * 1.4, 1);
+            ctx.fillStyle = s.color;
+            ctx.beginPath(); ctx.arc(s.x, s.y, s.size * s.life, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = s.life * 0.5;
+            ctx.beginPath(); ctx.arc(s.x - s.vx * 0.5, s.y - s.vy * 0.5, s.size * s.life * 0.5, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          if (alive) explosionAnim = requestAnimationFrame(drawSparks);
+        }
+        drawSparks();
+        requestAnimationFrame(function() { canvas.style.opacity = '1'; });
+
+        titleEl.style.transformOrigin = 'top center';
+        var swings = [10, -7, 5, -3.5, 2, -1.2, 0.6, -0.2, 0];
+        var si = 0;
+        function swing() {
+          if (si < swings.length) {
+            titleEl.style.transition = 'transform 0.4s ease-in-out';
+            titleEl.style.transform = 'rotate(' + swings[si] + 'deg)';
+            si++; setTimeout(swing, 400);
+          } else {
+            titleEl.style.transition = 'transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)';
+            titleEl.style.transform = 'rotate(0deg)';
+            setTimeout(function() {
+              titleEl.style.transform = ''; titleEl.style.transition = ''; titleEl.style.transformOrigin = '';
+            }, 700);
+          }
+        }
+        setTimeout(swing, 200);
+      }
+      function stopExplosion(cb) {
+        fadeOutCanvas(function() {
+          if (explosionAnim) cancelAnimationFrame(explosionAnim); explosionAnim = null;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          titleEl.style.transform = ''; titleEl.style.transition = ''; titleEl.style.transformOrigin = '';
+          if (cb) cb();
+        });
+      }
+
+      /* ═══════════════════════════════════
+         EFFECT: ELECTRIC ARCS
+         ═══════════════════════════════════ */
+      var elecAnim = null;
+      function makeBolt(w, h) {
+        var x1 = Math.random() * w, x2 = x1 + (Math.random() - 0.5) * w * 0.3;
+        var pts = [], steps = 12 + Math.floor(Math.random() * 12);
+        for (var i = 0; i <= steps; i++) {
+          var t = i / steps;
+          var jitter = (i > 0 && i < steps) ? (Math.random() - 0.5) * 140 : 0;
+          pts.push({ x: x1 + (x2 - x1) * t + jitter, y: t * h });
+        }
+        return { pts: pts, life: 1, hue: ['#6366f1','#818cf8','#a5b4fc','#06b6d4','#c4b5fd'][Math.floor(Math.random() * 5)] };
+      }
+      function startElectric() {
+        sizeCanvas();
+        canvas.style.opacity = '0'; canvas.style.display = 'block';
+        var bolts = [], frame = 0;
+        for (var i = 0; i < 3; i++) bolts.push(makeBolt(canvas.width, canvas.height));
+        function draw() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          frame++;
+          if (frame % 10 === 0 && bolts.length < 5) bolts.push(makeBolt(canvas.width, canvas.height));
+          for (var b = bolts.length - 1; b >= 0; b--) {
+            var bolt = bolts[b]; bolt.life -= 0.025;
+            if (bolt.life <= 0) { bolts.splice(b, 1); continue; }
+            ctx.save(); ctx.shadowColor = bolt.hue; ctx.shadowBlur = 20;
+            ctx.strokeStyle = bolt.hue; ctx.lineWidth = 2; ctx.globalAlpha = bolt.life;
+            ctx.beginPath(); ctx.moveTo(bolt.pts[0].x, bolt.pts[0].y);
+            for (var s = 1; s < bolt.pts.length; s++) ctx.lineTo(bolt.pts[s].x + (Math.random() - 0.5) * 4, bolt.pts[s].y);
+            ctx.stroke();
+            ctx.lineWidth = 8; ctx.globalAlpha = bolt.life * 0.2;
+            ctx.beginPath(); ctx.moveTo(bolt.pts[0].x, bolt.pts[0].y);
+            for (var s = 1; s < bolt.pts.length; s++) ctx.lineTo(bolt.pts[s].x + (Math.random() - 0.5) * 3, bolt.pts[s].y);
+            ctx.stroke(); ctx.restore();
+          }
+          if (bolts.length > 0) elecAnim = requestAnimationFrame(draw);
+        }
+        draw();
+        requestAnimationFrame(function() { canvas.style.opacity = '1'; });
+      }
+      function stopElectric(cb) {
+        fadeOutCanvas(function() {
+          if (elecAnim) cancelAnimationFrame(elecAnim); elecAnim = null;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          if (cb) cb();
+        });
+      }
+
+      /* ═══════════════════════════════════
+         EFFECT: CHEMICAL REACTION
+         ═══════════════════════════════════ */
+      var chemAnim = null;
+      function startChemical() {
+        sizeCanvas();
+        canvas.style.opacity = '0'; canvas.style.display = 'block';
+        var drops = [];
+        var palette = ['#6366f1','#ec4899','#06b6d4','#10b981','#f59e0b','#a78bfa'];
+        for (var i = 0; i < 60; i++) {
+          drops.push({
+            x: canvas.width * 0.2 + Math.random() * canvas.width * 0.6,
+            y: canvas.height + Math.random() * 40,
+            vy: -(1 + Math.random() * 3), vx: (Math.random() - 0.5) * 1.5,
+            size: 3 + Math.random() * 8,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            life: 0.6 + Math.random() * 0.4,
+            wobble: Math.random() * Math.PI * 2, wobbleSpeed: 0.02 + Math.random() * 0.04
+          });
+        }
+        function draw() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          for (var i = 0; i < drops.length; i++) {
+            var d = drops[i];
+            d.y += d.vy; d.x += d.vx + Math.sin(d.wobble) * 0.8; d.wobble += d.wobbleSpeed;
+            d.life -= 0.004; d.size *= 0.999;
+            if (d.life <= 0 || d.y < -20) {
+              d.y = canvas.height + 10; d.life = 0.6 + Math.random() * 0.4;
+              d.size = 3 + Math.random() * 8;
+              d.color = palette[Math.floor(Math.random() * palette.length)];
+            }
+            ctx.globalAlpha = d.life * 0.7;
+            ctx.fillStyle = d.color;
+            ctx.beginPath(); ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = d.life * 0.15;
+            ctx.beginPath(); ctx.arc(d.x, d.y, d.size * 2.5, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          chemAnim = requestAnimationFrame(draw);
+        }
+        draw();
+        requestAnimationFrame(function() { canvas.style.opacity = '1'; });
+      }
+      function stopChemical(cb) {
+        fadeOutCanvas(function() {
+          if (chemAnim) cancelAnimationFrame(chemAnim); chemAnim = null;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          if (cb) cb();
+        });
+      }
+
+      /* ═══════════════════════════════════
+         SCHEDULER — sequential, with gaps
+         ═══════════════════════════════════ */
+      var effects = [
+        { start: startBubbles,   stop: stopBubbles,    dur: 14000 },
+        { start: startMatrix,    stop: stopMatrix,     dur: 10000 },
+        { start: startExplosion, stop: stopExplosion,   dur: 8000  },
+        { start: startElectric,  stop: stopElectric,   dur: 8000  },
+        { start: startChemical,  stop: stopChemical,   dur: 10000 },
+        { start: startStatic,    stop: stopStatic,     dur: 8000  },
+      ];
+      var idx = 0;
+
+      function runCycle() {
+        var fx = effects[idx];
+        fx.start();
+        setTimeout(function() {
+          fx.stop(function() {
+            setTimeout(function() {
+              idx = (idx + 1) % effects.length;
+              runCycle();
+            }, GAP);
+          });
+        }, fx.dur);
+      }
+      setTimeout(runCycle, GAP);
+    }
+
+    /* Defer all decorative effects until the page is fully loaded and idle,
+       so they never compete with first paint or interactivity. */
+    function deferEffects() {
+      if (window.requestIdleCallback) {
+        requestIdleCallback(initEffects, { timeout: 2000 });
+      } else {
+        setTimeout(initEffects, 200);
+      }
+    }
+    if (document.readyState === 'complete') {
+      deferEffects();
+    } else {
+      window.addEventListener('load', deferEffects, { once: true });
+    }
+  </script>
+</body>
+</html>

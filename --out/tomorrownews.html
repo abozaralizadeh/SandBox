@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <!-- Analytics: Microsoft Clarity (this page's own project) and Google Analytics. Both load
+       after the page has finished, so they never hold up the first paint. -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-4C6ZLXGB36');
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        (function(c,l,a,r,i,t,y){
+            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+        })(window, document, "clarity", "script", "t77kco3f6q");
+        var g = document.createElement('script'); g.async = true;
+        g.src = 'https://www.googletagmanager.com/gtag/js?id=G-4C6ZLXGB36';
+        document.head.appendChild(g);
+      }, 2500);
+    });
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TomorrowNews | An AI newspaper that imagines tomorrow</title>
+  <meta name="description" content="Speculative fiction as a daily newspaper: AI agents read today's real news and imagine tomorrow's front page, in English, Persian and Italian. Not real news.">
+  <link rel="canonical" href="https://sandboxes.live/tomorrownews">
+  <meta property="og:site_name" content="SandBoxes.live">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="TomorrowNews | An AI newspaper that imagines tomorrow">
+  <meta property="og:description" content="Speculative fiction as a daily newspaper: AI agents read today's real news and imagine tomorrow's front page, in English, Persian and Italian. Not real news.">
+  <meta property="og:url" content="https://sandboxes.live/tomorrownews">
+  <meta property="og:image" content="https://sandboxes.live/static/og-card.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SandBoxes.live, AI experiments shipped daily, next to a panel from the ComicBook comic">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="TomorrowNews | An AI newspaper that imagines tomorrow">
+  <meta name="twitter:description" content="Speculative fiction as a daily newspaper: AI agents read today's real news and imagine tomorrow's front page, in English, Persian and Italian. Not real news.">
+  <meta name="twitter:image" content="https://sandboxes.live/static/og-card.jpg">
+  <meta name="twitter:image:alt" content="SandBoxes.live, AI experiments shipped daily, next to a panel from the ComicBook comic">
+  <link rel="icon" type="image/png" sizes="96x96" href="/static/icons/tomorrownews-96.png">
+  <link rel="apple-touch-icon" href="/static/icons/tomorrownews-180.png">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "TomorrowNews",
+  "url": "https://sandboxes.live/tomorrownews",
+  "description": "Speculative fiction as a daily newspaper: AI agents read today's real news and imagine tomorrow's front page, in English, Persian and Italian. Not real news.",
+  "inLanguage": "en",
+  "isPartOf": {
+    "@type": "WebSite",
+    "@id": "https://sandboxes.live/#website",
+    "name": "SandBoxes.live",
+    "url": "https://sandboxes.live/"
+  }
+}
+  </script>
+    <meta name="license" content="MIT License">
+    <meta name="author" content="Abozar Alizadeh">
+    <style>
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        iframe {
+            width: 100%;
+            height: 80%;
+            border: none;
+            background-image: url('static/crumpled_paper.webp');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        .spinner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border: 8px solid #000000;
+            border-top: 8px solid #3498db;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+        }
+
+        .control-line {
+            width: 100%;
+            height: 5%;
+            text-align: center;
+            margin: 10px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .control-line button {
+            background-color: #a7a7a7;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 0 10px;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+
+        .control-line button:hover {
+            background-color: #646464;
+        }
+
+        /* On a phone the corner links (Home, Archive) float over the arrows: start the
+           control line below them. */
+        @media (max-width: 600px) {
+            .control-line { margin-top: 52px; }
+        }
+
+        .date-display {
+            font-size: 18px;
+            margin: 0 20px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .date-display:hover {
+            text-decoration: underline;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: translate(-50%, -50%) rotate(0deg);
+            }
+
+            100% {
+                transform: translate(-50%, -50%) rotate(360deg);
+            }
+        }
+
+        .scrollable-paragraph {
+            height: 15%;
+            overflow-y: auto;
+            border: 1px solid #ccc;
+            padding: 20px;
+            padding-top: 0px;
+        }
+
+        .home-button {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background-color: #ffffff00;
+            color: rgb(0, 0, 0);
+            text-decoration: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            font-size: 16px;
+            z-index: 1000;
+        }
+
+        .home-button:hover {
+            color: rgb(52, 52, 52);
+        }
+
+        /* Date picker container */
+        .date-picker-container {
+            position: absolute;
+            top: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: white;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            z-index: 1001;
+            display: none;
+        }
+
+        /* Calendar header */
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .calendar-header button {
+            background-color: #a7a7a7;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            cursor: pointer;
+            border-radius: 3px;
+        }
+
+        .calendar-header button:hover {
+            background-color: #646464;
+        }
+
+        /* Calendar grid */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+        }
+
+        .calendar-grid .day-name {
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .calendar-grid .day {
+            text-align: center;
+            padding: 5px;
+            cursor: pointer;
+            border-radius: 3px;
+        }
+
+        .calendar-grid .day:hover {
+            background-color: #f0f0f0;
+        }
+
+        .calendar-grid .day.selected {
+            background-color: #3498db;
+            color: white;
+        }
+
+        .calendar-grid .day.other-month {
+            color: #ccc;
+        }
+
+        .calendar-grid .day.disabled {
+            color: #ddd;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .calendar-grid .day.disabled:hover {
+            background-color: transparent;
+        }
+
+        /* Time picker for dates before Jan 25, 2025 */
+        .time-picker {
+            margin-top: 15px;
+            display: none;
+        }
+
+        .time-picker select {
+            padding: 5px;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        /* Language selector */
+        .language-select {
+            padding: 8px 12px;
+            margin-left: 15px;
+            font-size: 14px;
+            border: 1px solid #a7a7a7;
+            border-radius: 5px;
+            background-color: white;
+            cursor: pointer;
+        }
+
+        .language-select:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* Action buttons */
+        .date-picker-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 15px;
+        }
+
+        .date-picker-actions button {
+            background-color: #a7a7a7;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            cursor: pointer;
+            border-radius: 3px;
+            margin-left: 10px;
+        }
+
+        .date-picker-actions button.apply {
+            background-color: #3498db;
+        }
+
+        .date-picker-actions button:hover {
+            background-color: #646464;
+        }
+
+        .date-picker-actions button.apply:hover {
+            background-color: #2980b9;
+        }
+    </style>
+</head>
+
+<body>
+
+    <a href="/" class="home-button">H⌂me</a>
+
+    <!-- Control Line -->
+    <div class="control-line">
+        <button id="previousBtn">◀</button>
+        <span class="date-display" id="currentDate">2025-01-01 00:00</span>
+        <button id="nextBtn">▶</button>
+        <select id="languageSelect" class="language-select" aria-label="Language">
+            <option value="en" selected>English</option>
+            <option value="fa">فارسی</option>
+            <option value="it">Italiano</option>
+        </select>
+    </div>
+
+    <!-- Date Picker Container -->
+    <div class="date-picker-container" id="datePicker">
+        <div class="calendar-header">
+            <button id="prevMonth">◀</button>
+            <div id="monthYearDisplay">January 2025</div>
+            <button id="nextMonth">▶</button>
+        </div>
+        <div class="calendar-grid" id="calendarGrid">
+            <!-- Days will be populated by JavaScript -->
+        </div>
+        <div class="time-picker" id="timePicker">
+            <select id="hourSelect" aria-label="Hour">
+                <!-- Hours will be populated by JavaScript -->
+            </select>
+        </div>
+        <div class="date-picker-actions">
+            <button id="cancelDatePicker">Cancel</button>
+            <button id="applyDatePicker" class="apply">Apply</button>
+        </div>
+    </div>
+
+    <!-- Spinner div -->
+    <div class="spinner" id="spinner"></div>
+
+    <!-- Iframe -->
+    <iframe id="newsIframe" title="Tomorrow News"></iframe>
+
+    <div class="scrollable-paragraph">
+        <p><b>Disclaimer:</b>
+            This project, is an experimental open-source initiative utilizing LangChain Agents and Azure OpenAI for
+            content generation. The source code for this project is available at
+            <a href="https://github.com/abozaralizadeh/SandBox">https://github.com/abozaralizadeh/SandBox</a>.
+
+            <b>Important Notice:</b>
+
+            While the project uses real news as a foundation to generate content, all predictions, articles, and
+            headlines produced are speculative and generated by AI. These are not based on actual future events and
+            should be considered fictional.
+            The generated content is intended for experimental, research, and entertainment purposes only. It does not
+            reflect real-world events, forecasts, or any factual information about the future.
+            Any resemblance to actual events, persons, or entities in the AI-generated content is coincidental and
+            should not be interpreted as accurate or reliable information.
+            Users are advised not to rely on the content for making decisions or forming opinions about current or
+            future events.
+            By accessing and using this project, you acknowledge that all generated content is speculative, fictional,
+            and for research and experimental exploration of AI-driven predictive content generation.
+        </p>
+    </div>
+
+    <script>
+        const SUPPORTED_LANGS = ['en', 'fa', 'it'];
+
+        // Function to get URL hash fragment
+        function getUrlHash() {
+            return window.location.hash.substring(1); // Remove the # symbol
+        }
+
+        // Function to read language from the URL query param (?lang=)
+        function getUrlLang() {
+            const lang = new URLSearchParams(window.location.search).get('lang');
+            return SUPPORTED_LANGS.includes(lang) ? lang : 'en';
+        }
+
+        // Function to update URL with current date (hash) and language (query param)
+        function updateUrlWithDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const dateOnly = `${year}-${month}-${day}`;
+            const params = new URLSearchParams(window.location.search);
+            params.set('lang', getSelectedLang());
+            history.replaceState(null, '', `${window.location.pathname}?${params.toString()}#${dateOnly}`);
+        }
+
+        // Initialize currentDate from URL hash or default to current date
+        let currentDate;
+        const urlDateTime = getUrlHash();
+        
+        if (urlDateTime) {
+            try {
+                // Parse date-only format (YYYY-MM-DD) and set time to T00:00:00.000
+                const dateOnly = urlDateTime.split('T')[0]; // Remove time part if present
+                currentDate = new Date(dateOnly + 'T00:00:00.000');
+                // Validate the date
+                if (isNaN(currentDate.getTime())) {
+                    throw new Error('Invalid date');
+                }
+            } catch (error) {
+                console.warn('Invalid date in URL hash, using current date:', error);
+                currentDate = new Date();
+            }
+        } else {
+            currentDate = new Date();
+        }
+
+        // Apply time constraints based on date
+        if (currentDate >= new Date("2025-01-25T00:00:00")) {
+            currentDate.setHours(0, 0, 0, 0);
+        } else {
+            currentDate.setMinutes(0, 0, 0);
+        }
+
+        // Multi-language support: entries before this date are English-only
+        const MULTI_LANG_START_DATE = new Date("2026-06-02T00:00:00");
+
+        // Latest selectable date: today (future days have no real news to base predictions on)
+        function getMaxSelectableDate() {
+            const d = new Date();
+            d.setHours(0, 0, 0, 0);
+            return d;
+        }
+
+        // Clamp the initial date so a future date (e.g. from a stale URL) can't trigger generation
+        if (currentDate > getMaxSelectableDate()) {
+            currentDate = getMaxSelectableDate();
+        }
+
+        // Global variables for date picker
+        let selectedDate = new Date(currentDate);
+        let displayedMonth = selectedDate.getMonth();
+        let displayedYear = selectedDate.getFullYear();
+
+        function getSelectedLang() {
+            return document.getElementById('languageSelect').value;
+        }
+
+        function updateLanguageDropdown() {
+            const langSelect = document.getElementById('languageSelect');
+            if (currentDate < MULTI_LANG_START_DATE) {
+                langSelect.disabled = true;
+                langSelect.value = 'en';
+            } else {
+                langSelect.disabled = false;
+            }
+        }
+
+        // ---- published editions (gap-aware navigation) ----
+        // The archive is not dense: a day the app was offline has no edition, and none can be
+        // written for it afterwards (an edition predicts tomorrow from THAT day's real news).
+        // So ◀/▶ step over the editions that EXIST (from /tomorrownewsindex) instead of over
+        // the calendar, and the calendar greys out the rest. The list is per language: fa/it
+        // only exist for recent dates, so switching language switches lists.
+        let editionsByLang = {};      // {lang: [ISO datetime, ...]} ascending
+        let editions = [];            // the active language's list
+        let editionDays = new Set();  // the same list as "YYYY-MM-DD"
+
+        function isoDay(date) {
+            return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0')
+                 + '-' + String(date.getDate()).padStart(2, '0');
+        }
+
+        function parseEdition(iso) {
+            // Parse as LOCAL time so an edition never lands on the neighbouring day. The hour
+            // is preserved for the early archive, which published several editions a day.
+            const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}))?/.exec(iso || '');
+            return m ? new Date(+m[1], +m[2] - 1, +m[3], m[4] ? +m[4] : 0) : null;
+        }
+
+        function applyLangEditions() {
+            editions = editionsByLang[getSelectedLang()] || editionsByLang['en'] || [];
+            editionDays = new Set(editions.map(iso => iso.slice(0, 10)));
+        }
+
+        async function loadEditions() {
+            try {
+                const res = await fetch('/tomorrownewsindex');
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
+                editionsByLang = data.editions || {};
+            } catch (e) {
+                // No index: fall back to plain ±1-day stepping (old behaviour).
+                console.error('Failed to load the edition index:', e);
+                editionsByLang = {};
+            }
+            applyLangEditions();
+            return editions;
+        }
+
+        // With no index loaded every day stays selectable, so the calendar degrades to its
+        // old behaviour instead of locking the reader out.
+        function hasEdition(date) {
+            if (editionDays.size === 0) return date <= getMaxSelectableDate();
+            return editionDays.has(isoDay(date));
+        }
+
+        // Editions are matched on the FULL stamp, not just the day: the early archive
+        // published several editions on the same day (hourly), so day-level matching would
+        // always find the first one and the arrows would oscillate inside that day.
+        function isoStamp(date) {
+            return isoDay(date) + 'T' + String(date.getHours()).padStart(2, '0') + ':00:00';
+        }
+
+        function editionIndexOf(date) {
+            return editions.indexOf(isoStamp(date));
+        }
+
+        // The closest edition at or before `date` (else the earliest) — where a link into a
+        // gap, or a language switch from a date that language never had, should land.
+        function nearestEdition(date) {
+            const stamp = isoStamp(date);
+            let best = null;
+            for (const iso of editions) {
+                if (iso <= stamp) best = iso;
+                else break;
+            }
+            return best || editions[0] || null;
+        }
+
+        function stepEdition(delta) {
+            if (!editions.length) {          // no index — step the calendar as before
+                const candidate = new Date(currentDate);
+                candidate.setHours(0, 0, 0, 0);
+                candidate.setHours(candidate.getHours() + 24 * delta);
+                if (candidate > getMaxSelectableDate()) return;
+                currentDate = candidate;
+                updateIframe();
+                return;
+            }
+            const stamp = isoStamp(currentDate);
+            const idx = editionIndexOf(currentDate);
+            let next;
+            if (idx >= 0) {
+                next = idx + delta;
+            } else if (delta < 0) {
+                // Sitting on a gap day (e.g. a shared link): step to the closest edition
+                // BEFORE it — not one further, which would skip a published day.
+                next = editions.filter(iso => iso < stamp).length - 1;
+            } else {
+                next = editions.findIndex(iso => iso > stamp);
+            }
+            // Nothing further in that direction: stay put (also keeps ▶ out of the future).
+            if (next < 0 || next >= editions.length || next === idx) return;
+            currentDate = parseEdition(editions[next]);
+            updateIframe();
+        }
+
+        function updateIframe() {
+            var tzoffset = (currentDate).getTimezoneOffset() * 60000;
+            var localISOTime = (new Date(currentDate - tzoffset)).toISOString().slice(0, -1);
+
+            updateUrlWithDate(currentDate);
+            updateLanguageDropdown();
+
+            const lang = getSelectedLang();
+            fetch(`/tomorrownewscontent?dt=${encodeURIComponent(localISOTime)}&lang=${lang}`)
+                .then(response => {
+                    const timestamp = response.headers.get('Timestamp');
+                    currentDate = new Date(timestamp);
+                    if (currentDate >= new Date("2025-01-25T00:00:00")) {
+                        currentDate.setHours(0, 0, 0, 0);
+                    } else {
+                        currentDate.setMinutes(0, 0, 0);
+                    }
+                    document.getElementById('currentDate').textContent = currentDate.toLocaleString();
+                    updateLanguageDropdown();
+                    return response.text();
+                })
+                .then(htmlContent => {
+                    const iframe = document.getElementById('newsIframe');
+                    iframe.contentWindow.document.open();
+                    iframe.contentWindow.document.write(htmlContent);
+                    iframe.contentWindow.document.close();
+                    setIframeTransparent();
+                    hideSpinner();
+                })
+                .catch(error => console.error('Error fetching content:', error));
+        }
+
+        function hideSpinner() {
+            document.getElementById('spinner').style.display = 'none';
+            document.getElementById('newsIframe').style.display = 'block';
+        }
+
+        function setIframeTransparent() {
+            const iframe = document.getElementById('newsIframe');
+            const iframeDocument = iframe.contentDocument || iframe.contentWindow.document;
+            iframeDocument.body.style.backgroundColor = "rgba(255, 255, 255, 0.5)";
+            iframeDocument.documentElement.style.backgroundColor = "rgba(255, 255, 255, 0.5)";
+        }
+
+        // Step to the neighbouring PUBLISHED edition, skipping the days that have none.
+        document.getElementById('previousBtn').addEventListener('click', () => stepEdition(-1));
+        document.getElementById('nextBtn').addEventListener('click', () => stepEdition(1));
+
+        // Language selector: switch to that language's edition list, then reload. If the
+        // current date has no edition in the new language (fa/it start much later than en),
+        // land on the closest one that exists rather than showing an empty page.
+        document.getElementById('languageSelect').addEventListener('change', () => {
+            document.getElementById('spinner').style.display = 'block';
+            document.getElementById('newsIframe').style.display = 'none';
+            applyLangEditions();
+            if (editions.length && !hasEdition(currentDate)) {
+                const near = nearestEdition(currentDate);
+                if (near) currentDate = parseEdition(near);
+            }
+            updateIframe();
+        });
+
+        // Date picker functionality
+        function initDatePicker() {
+            // Initialize the date picker components
+            const datePickerElement = document.getElementById('datePicker');
+            const currentDateElement = document.getElementById('currentDate');
+            const prevMonthBtn = document.getElementById('prevMonth');
+            const nextMonthBtn = document.getElementById('nextMonth');
+            const calendarGrid = document.getElementById('calendarGrid');
+            const monthYearDisplay = document.getElementById('monthYearDisplay');
+            const timePicker = document.getElementById('timePicker');
+            const hourSelect = document.getElementById('hourSelect');
+            const cancelBtn = document.getElementById('cancelDatePicker');
+            const applyBtn = document.getElementById('applyDatePicker');
+
+            // Populate hour select
+            for (let i = 0; i < 24; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `${i.toString().padStart(2, '0')}:00`;
+                hourSelect.appendChild(option);
+            }
+
+            // Show date picker when clicking on the date display
+            currentDateElement.addEventListener('click', () => {
+                selectedDate = new Date(currentDate);
+                displayedMonth = selectedDate.getMonth();
+                displayedYear = selectedDate.getFullYear();
+                updateCalendar();
+                datePickerElement.style.display = 'block';
+            });
+
+            // Update calendar when clicking on prev/next month buttons
+            prevMonthBtn.addEventListener('click', () => {
+                displayedMonth--;
+                if (displayedMonth < 0) {
+                    displayedMonth = 11;
+                    displayedYear--;
+                }
+                updateCalendar();
+            });
+
+            nextMonthBtn.addEventListener('click', () => {
+                displayedMonth++;
+                if (displayedMonth > 11) {
+                    displayedMonth = 0;
+                    displayedYear++;
+                }
+                updateCalendar();
+            });
+
+            // Cancel button closes the date picker
+            cancelBtn.addEventListener('click', () => {
+                datePickerElement.style.display = 'none';
+            });
+
+            // Apply button sets the selected date and closes the date picker
+            applyBtn.addEventListener('click', () => {
+                if (selectedDate < new Date("2025-01-25T00:00:00")) {
+                    // For dates before Jan 25, 2025, set the hour
+                    selectedDate.setHours(parseInt(hourSelect.value), 0, 0, 0);
+                } else {
+                    // For dates on or after Jan 25, 2025, set time to 00:00
+                    selectedDate.setHours(0, 0, 0, 0);
+                }
+                currentDate = new Date(selectedDate);
+                updateIframe();
+                datePickerElement.style.display = 'none';
+            });
+
+            // Function to update the calendar display
+            function updateCalendar() {
+                // Update month/year display
+                const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+                monthYearDisplay.textContent = `${months[displayedMonth]} ${displayedYear}`;
+
+                // Clear existing calendar grid
+                calendarGrid.innerHTML = '';
+
+                // Add day names
+                const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                dayNames.forEach(day => {
+                    const dayElement = document.createElement('div');
+                    dayElement.className = 'day-name';
+                    dayElement.textContent = day;
+                    calendarGrid.appendChild(dayElement);
+                });
+
+                // Get first day of the month and total days
+                const firstDay = new Date(displayedYear, displayedMonth, 1).getDay();
+                const daysInMonth = new Date(displayedYear, displayedMonth + 1, 0).getDate();
+                
+                // Get days from previous month to fill in the first row
+                const daysInPrevMonth = new Date(displayedYear, displayedMonth, 0).getDate();
+
+                // Latest selectable date (today) — future days are disabled
+                const maxDate = getMaxSelectableDate();
+
+                // Add days from previous month
+                for (let i = 0; i < firstDay; i++) {
+                    const dayElement = document.createElement('div');
+                    dayElement.className = 'day other-month';
+                    dayElement.textContent = daysInPrevMonth - firstDay + i + 1;
+                    // Set date for previous month days
+                    const prevMonthDate = new Date(displayedYear, displayedMonth - 1, daysInPrevMonth - firstDay + i + 1);
+                    if (prevMonthDate > maxDate || !hasEdition(prevMonthDate)) {
+                        dayElement.classList.add('disabled');
+                    } else {
+                        dayElement.addEventListener('click', () => selectDay(prevMonthDate));
+                    }
+                    calendarGrid.appendChild(dayElement);
+                }
+
+                // Add days of current month
+                for (let i = 1; i <= daysInMonth; i++) {
+                    const dayElement = document.createElement('div');
+                    dayElement.className = 'day';
+                    dayElement.textContent = i;
+                    
+                    // Check if this day is the selected day
+                    const currentMonthDate = new Date(displayedYear, displayedMonth, i);
+                    if (currentMonthDate.getDate() === selectedDate.getDate() &&
+                        currentMonthDate.getMonth() === selectedDate.getMonth() &&
+                        currentMonthDate.getFullYear() === selectedDate.getFullYear()) {
+                        dayElement.classList.add('selected');
+                    }
+
+                    if (currentMonthDate > maxDate || !hasEdition(currentMonthDate)) {
+                        dayElement.classList.add('disabled');
+                    } else {
+                        dayElement.addEventListener('click', () => selectDay(currentMonthDate));
+                    }
+                    calendarGrid.appendChild(dayElement);
+                }
+
+                // Fill in remaining grid with days from next month
+                const totalCells = 42; // 6 rows x 7 days
+                const remainingCells = totalCells - (firstDay + daysInMonth);
+                for (let i = 1; i <= remainingCells; i++) {
+                    const dayElement = document.createElement('div');
+                    dayElement.className = 'day other-month';
+                    dayElement.textContent = i;
+                    // Set date for next month days
+                    const nextMonthDate = new Date(displayedYear, displayedMonth + 1, i);
+                    if (nextMonthDate > maxDate || !hasEdition(nextMonthDate)) {
+                        dayElement.classList.add('disabled');
+                    } else {
+                        dayElement.addEventListener('click', () => selectDay(nextMonthDate));
+                    }
+                    calendarGrid.appendChild(dayElement);
+                }
+
+                // Show/hide time picker based on selected date
+                updateTimePicker();
+            }
+
+            // Function to select a day
+            function selectDay(date) {
+                selectedDate = new Date(date);
+                
+                // Maintain the hour if before Jan 25, 2025
+                if (selectedDate < new Date("2025-01-25T00:00:00") && currentDate < new Date("2025-01-25T00:00:00")) {
+                    selectedDate.setHours(currentDate.getHours());
+                }
+                
+                // Update the calendar to show the selected day
+                updateCalendar();
+                
+                // Update time picker visibility
+                updateTimePicker();
+            }
+
+            // Function to update time picker visibility
+            function updateTimePicker() {
+                if (selectedDate < new Date("2025-01-25T00:00:00")) {
+                    timePicker.style.display = 'block';
+                    hourSelect.value = selectedDate.getHours();
+                } else {
+                    timePicker.style.display = 'none';
+                }
+            }
+        }
+
+        // Initialize the date picker
+        document.addEventListener('DOMContentLoaded', initDatePicker);
+
+        // Restore language selection from the URL query param before the first load
+        document.getElementById('languageSelect').value = getUrlLang();
+
+        // Load the edition index BEFORE the first fetch, so a link pointing at a day with no
+        // edition (a shared URL from a gap) opens the closest edition that exists instead of a
+        // dead end. Today is always in the index, so a normal visit is unaffected.
+        (async () => {
+            await loadEditions();
+            if (editions.length && !hasEdition(currentDate)) {
+                const near = nearestEdition(currentDate);
+                if (near) currentDate = parseEdition(near);
+            }
+            updateIframe();
+        })();
+    </script>
+</body>
+
+</html>

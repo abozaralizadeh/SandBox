@@ -1,0 +1,2487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Analytics: Microsoft Clarity (this page's own project) and Google Analytics. Both load
+       after the page has finished, so they never hold up the first paint. -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-4C6ZLXGB36');
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        (function(c,l,a,r,i,t,y){
+            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+        })(window, document, "clarity", "script", "ylt5hlyngs");
+        var g = document.createElement('script'); g.async = true;
+        g.src = 'https://www.googletagmanager.com/gtag/js?id=G-4C6ZLXGB36';
+        document.head.appendChild(g);
+      }, 2500);
+    });
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>trAIde | Autonomous crypto agents</title>
+  <meta name="description" content="A live dashboard of autonomous AI trading agents.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" sizes="96x96" href="/static/icons/traide-96.png">
+  <link rel="apple-touch-icon" href="/static/icons/traide-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg:       #05070a;
+      --s0:       #0a0e14;
+      --s1:       #0e131b;
+      --s2:       #141b25;
+      --border:   rgba(120,160,200,0.10);
+      --border2:  rgba(120,160,200,0.20);
+
+      --up:       #00e6a8;
+      --up-glow:  rgba(0,230,168,0.35);
+      --down:     #ff3b5c;
+      --down-glow:rgba(255,59,92,0.35);
+      --cyan:     #2dd4ff;
+      --amber:    #ffb020;
+      --violet:   #a78bfa;
+      /* Dual-run trader identity (categorical slots 1-2, validated on --s1/--s2 for CVD + contrast). Status green/red
+         stay reserved for win/loss; the neon tokens above are too light for the categorical lightness band. */
+      --jev:      #3987e5;
+      --llm:      #d95926;
+
+      --text:   #e6edf3;
+      --text-2: #8aa0b4;
+      --text-3: #50637a;
+
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .bg-grid {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        linear-gradient(rgba(45,212,255,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(45,212,255,0.035) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(ellipse 100% 70% at 50% 0%, #000 40%, transparent 100%);
+    }
+    .bg-glow { position: fixed; border-radius: 50%; filter: blur(140px); opacity: 0.18; z-index: 0; pointer-events: none; }
+    .bg-glow.g1 { top: -240px; left: -120px; width: 560px; height: 560px; background: var(--up); }
+    .bg-glow.g2 { top: -180px; right: -140px; width: 520px; height: 520px; background: var(--cyan); opacity: 0.12; }
+
+    .wrap { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; padding: 22px 20px 60px; }
+
+    /* ── Home / back link ── */
+    .back-link {
+      display: inline-flex; align-items: center; gap: 7px; align-self: flex-start;
+      font-family: var(--mono); font-size: 0.74rem; font-weight: 500; letter-spacing: 0.3px;
+      color: var(--text-2); text-decoration: none; margin-bottom: 16px;
+      padding: 7px 12px; border-radius: 9px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.02);
+      transition: color 0.15s, border-color 0.15s, background 0.15s;
+    }
+    .back-link:hover { color: var(--up); border-color: var(--border2); background: var(--s2); }
+
+    /* ── Hero ── */
+    .hero { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 6px; }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-mark {
+      width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+      font-family: var(--mono); font-weight: 700; font-size: 1.1rem;
+      background: linear-gradient(135deg, rgba(0,230,168,0.18), rgba(45,212,255,0.12));
+      border: 1px solid var(--border2); color: var(--up); box-shadow: 0 0 22px var(--up-glow);
+      overflow: hidden;
+    }
+    .brand-mark img { width: 32px; height: 32px; border-radius: 8px; }
+    .brand h1 {
+      font-size: 1.6rem; font-weight: 700; letter-spacing: -0.5px; line-height: 1;
+      background: linear-gradient(120deg, #fff, #9fe9d4 60%, var(--cyan));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .brand p { color: var(--text-3); font-size: 0.8rem; margin-top: 4px; letter-spacing: 0.3px; }
+    .hero-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.5px;
+      padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border2);
+      background: rgba(255,255,255,0.02); color: var(--text-2); text-transform: uppercase;
+      display: inline-flex; align-items: center; gap: 7px;
+    }
+    .pill .dot { width: 7px; height: 7px; border-radius: 50%; }
+    .pill.live  { color: var(--down); border-color: rgba(255,59,92,0.4); }
+    .pill.live .dot  { background: var(--down); box-shadow: 0 0 8px var(--down); animation: blink 1.6s infinite; }
+    .pill.paper { color: var(--cyan); border-color: rgba(45,212,255,0.35); }
+    .pill.paper .dot { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); animation: blink 2.2s infinite; }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+    .pill.muted { color: var(--text-3); }
+
+    /* ── KPI row ── */
+    .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin: 22px 0; }
+    .kpi {
+      position: relative; background: linear-gradient(180deg, var(--s1), var(--s0));
+      border: 1px solid var(--border); border-radius: 14px; padding: 16px 16px 14px; overflow: hidden;
+    }
+    .kpi::after { content: ''; position: absolute; left: 0; top: 0; height: 2px; width: 100%; opacity: 0.7; }
+    .kpi.k-up::after   { background: linear-gradient(90deg, var(--up), transparent); }
+    .kpi.k-cyan::after { background: linear-gradient(90deg, var(--cyan), transparent); }
+    .kpi.k-amber::after{ background: linear-gradient(90deg, var(--amber), transparent); }
+    .kpi.k-violet::after{ background: linear-gradient(90deg, var(--violet), transparent); }
+    .kpi.k-down::after { background: linear-gradient(90deg, var(--down), transparent); }
+    .kpi .label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-3); }
+    .kpi .value { font-family: var(--mono); font-size: 1.85rem; font-weight: 700; margin-top: 8px; line-height: 1; }
+    .kpi .sub { font-family: var(--mono); font-size: 0.72rem; color: var(--text-2); margin-top: 7px; }
+    .up { color: var(--up); } .down { color: var(--down); } .flat { color: var(--text-2); }
+
+    /* ── Panels / grid ── */
+    /* `1fr` is really `minmax(auto, 1fr)`, and `auto` floors the track at the item's MIN-CONTENT
+       width — so one wide row (the decision feed: a 78px symbol + a nowrap action badge like
+       FUTURES_BUY_TRIGGERED + a nowrap timestamp) pushed the Agents column to 428px inside a 335px
+       phone, and that section alone rendered wider than every other panel on the page.
+       `minmax(0, …)` lets the track shrink; `min-width: 0` does the same for the panel as a grid
+       item. Without both, the page scrolls sideways and headings get cut off. */
+    .grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+    .panel {
+      min-width: 0;
+      background: linear-gradient(180deg, var(--s1), var(--s0));
+      border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px; margin-bottom: 14px;
+    }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .panel-title { font-size: 0.82rem; font-weight: 600; letter-spacing: 0.4px; color: var(--text); display: flex; align-items: center; gap: 9px; }
+    .panel-title .tick { width: 6px; height: 14px; border-radius: 2px; background: var(--up); box-shadow: 0 0 10px var(--up-glow); }
+    .panel-title.t-cyan .tick { background: var(--cyan); box-shadow: 0 0 10px rgba(45,212,255,0.4); }
+    .panel-title.t-violet .tick { background: var(--violet); box-shadow: 0 0 10px rgba(167,139,250,0.4); }
+    .panel-title.t-amber .tick { background: var(--amber); box-shadow: 0 0 10px rgba(255,176,32,0.4); }
+    .panel-title.t-green .tick { background: var(--up); box-shadow: 0 0 10px rgba(0,230,168,0.4); }
+    .section-label { font-family: var(--mono); font-size: 0.68rem; font-weight: 600; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--text-3); margin: 20px 2px 10px; display: flex; align-items: center; gap: 10px; }
+    .section-label::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+    /* segmented control */
+    .seg { display: inline-flex; background: var(--s2); border: 1px solid var(--border); border-radius: 9px; padding: 3px; gap: 2px; }
+    .seg button {
+      font-family: var(--mono); font-size: 0.72rem; font-weight: 500; color: var(--text-2);
+      background: transparent; border: 0; padding: 5px 11px; border-radius: 7px; cursor: pointer; transition: all 0.15s;
+    }
+    .seg button:hover { color: var(--text); }
+    .seg button.active { background: rgba(0,230,168,0.14); color: var(--up); box-shadow: inset 0 0 0 1px rgba(0,230,168,0.3); }
+
+    .chart { width: 100%; height: 300px; }
+    .chart.sm { height: 220px; }
+
+    /* tables */
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    thead th {
+      text-align: left; font-weight: 500; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.6px;
+      color: var(--text-3); padding: 6px 10px; border-bottom: 1px solid var(--border);
+    }
+    tbody td { padding: 9px 10px; border-bottom: 1px solid rgba(120,160,200,0.05); font-family: var(--mono); }
+    tbody tr:last-child td { border-bottom: 0; }
+    .sym { font-weight: 700; font-family: var(--mono); color: var(--text); }
+    .sym-cell { display: inline-flex; align-items: center; gap: 7px; }
+    .coin-ic { border-radius: 50%; flex-shrink: 0; vertical-align: middle; background: rgba(255,255,255,0.05); }
+    .tag {
+      font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase;
+      padding: 2px 7px; border-radius: 5px; display: inline-block;
+    }
+    .tag.long  { color: var(--up);   background: rgba(0,230,168,0.12); }
+    .tag.short { color: var(--down); background: rgba(255,59,92,0.12); }
+    .tag.spot  { color: var(--cyan); background: rgba(45,212,255,0.10); }
+    .tag.futures { color: var(--amber); background: rgba(255,176,32,0.10); }
+    /* leverage chip: a ratio (e.g. 2×) — never a size; lower-case so the × reads naturally */
+    .tag.lev { color: var(--violet); background: rgba(167,139,250,0.12); text-transform: none; }
+    .a-action + .tag.lev { margin-left: 4px; }
+    /* dual-run chip: a row opened by Jev (typesafe.ai), the second trader; LLM rows carry no chip */
+    .tag.jev { color: #8bb8f2; background: rgba(57,135,229,0.18); margin-left: 4px; }   /* Jev's identity hue (--jev), text lifted for contrast */
+    /* Head to head (dual run): identity = colored mark beside the name; values stay in text tokens. */
+    .h2h-sub { color: var(--text-3); font-weight: 400; font-family: var(--mono); font-size: 0.7rem; }
+    #h2hTitle { white-space: nowrap; }
+    .h2h-headline { font-size: 0.86rem; color: var(--text-2); line-height: 1.55; margin: 2px 0 10px; }
+    .h2h-headline b { color: var(--text); font-weight: 600; }
+    .h2h-headline .h2h-note { display: block; font-family: var(--mono); font-size: 0.68rem; color: var(--text-3); margin-top: 2px; }
+    /* Fixed counts per width (6 / 3+3 / 2+2+2) — auto-fit left the sixth tile orphaned on its own row at ~1000px. */
+    .h2h-score { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 10px 0 6px; }
+    @media (max-width: 1180px) { .h2h-score { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .h2h-tile { background: var(--s2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+    .h2h-tile .lbl { font-family: var(--mono); font-size: 0.6rem; color: var(--text-3); letter-spacing: 0.4px; text-transform: uppercase; margin-bottom: 6px; }
+    .h2h-tile .row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 8px; padding: 3px 0; }
+    .h2h-tile .who { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 0.68rem; color: var(--text-2); white-space: nowrap; }
+    .h2h-tile .who i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+    .h2h-tile .val { font-size: 1rem; font-weight: 600; color: var(--text); white-space: nowrap; text-align: right; }
+    .h2h-tile .val small { display: block; font-family: var(--mono); font-size: 0.6rem; color: var(--text-3); font-weight: 400; margin-top: 1px; }
+    .h2h-tile .val.word { font-size: 0.78rem; font-weight: 500; white-space: normal; line-height: 1.25; }
+    .h2h-tile .val.up { color: var(--up); } .h2h-tile .val.down { color: var(--down); }
+    .h2h-tile .ahead { font-family: var(--mono); font-size: 0.56rem; color: var(--text-3); border: 1px solid var(--border2); border-radius: 4px; padding: 0 4px; margin-left: 4px; }
+    .h2h-ct { font-family: var(--mono); font-size: 0.7rem; color: var(--text-2); margin: 14px 0 0; }
+    .h2h-ct span { color: var(--text-3); }
+    .h2h-pair { gap: 18px; }
+    .h2h-more { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 8px; }
+    .h2h-more > summary { cursor: pointer; font-family: var(--mono); font-size: 0.7rem; color: var(--text-2); list-style: none; padding: 4px 0; }
+    .h2h-more > summary::-webkit-details-marker { display: none; }
+    .h2h-more > summary::before { content: "▸ "; color: var(--text-3); }
+    .h2h-more[open] > summary::before { content: "▾ "; }
+    @media (max-width: 900px) {
+      #dualRunPanel .panel-title { flex-wrap: wrap; row-gap: 2px; }
+      .h2h-sub { flex-basis: 100%; padding-left: 15px; }
+      .h2h-score { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .h2h-tile { padding: 9px 10px; }
+      .h2h-tile .ahead .ahead-txt { display: none; }
+    }
+    .dr-status { font-family: var(--mono); font-size: 0.72rem; color: var(--text-2); margin-top: 10px;
+      padding: 8px 12px; border-radius: 8px; background: var(--s2); border: 1px solid var(--border); }
+    .dr-status.s-idle { color: var(--amber); } .dr-status.s-error { color: var(--down); }
+    /* An archived dual run: the experiment is over and its record is frozen. Muted, dashed, moved to the page end. */
+    #dualRunPanel.archived { border-style: dashed; }
+    .tag.archived { color: var(--text-2); background: var(--s2); border: 1px solid var(--border2); margin-left: 6px; letter-spacing: 1px; }
+    .dr-status b { color: var(--text); }
+    .dr-hz { width: 100%; border-collapse: collapse; margin-top: 12px; font-family: var(--mono); font-size: 0.72rem; }
+    .dr-hz th { color: var(--text-3); font-weight: 500; text-align: right; padding: 4px 8px; font-size: 0.64rem;
+      text-transform: uppercase; letter-spacing: 0.5px; }
+    .dr-hz th:first-child, .dr-hz td:first-child { text-align: left; }
+    .dr-hz td { text-align: right; padding: 5px 8px; border-top: 1px solid var(--border); color: var(--text-2); }
+    .dr-hz td.grp { border-left: 1px solid var(--border); }
+    .dr-hint { font-family: var(--mono); font-size: 0.64rem; color: var(--text-3); margin-top: 6px; line-height: 1.5; }
+    .dr-list { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; max-height: 60vh; overflow-y: auto; }
+    .dr-row { display: grid; grid-template-columns: 48px minmax(64px, 0.8fr) minmax(120px, 1.3fr) minmax(90px, 1fr) minmax(0, 2fr) minmax(150px, 1.2fr);
+      gap: 10px; align-items: center; font-family: var(--mono); font-size: 0.7rem; padding: 7px 10px;
+      background: var(--s2); border: 1px solid var(--border); border-radius: 8px; }
+    .dr-row.dr-head { background: none; border: 0; padding: 0 10px; color: var(--text-3); font-size: 0.6rem;
+      text-transform: uppercase; letter-spacing: 0.5px; }
+    .dr-row .dr-t { color: var(--text-3); }
+    .dr-row .dr-o { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dr-row .dr-sub { display: block; color: var(--text-3); font-size: 0.62rem; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dr-row .o-placed { color: var(--up); } .dr-row .o-refused { color: var(--amber); } .dr-row .o-error { color: var(--down); }
+    .dr-row .o-shadow { color: var(--cyan); } .dr-row .o-stand_aside { color: var(--text-3); }
+    .dr-row .o-closed, .dr-row .o-protected, .dr-row .o-extended { color: var(--up); } .dr-row .o-held { color: var(--text-2); }
+    .dr-probs { display: flex; height: 4px; border-radius: 2px; overflow: hidden; margin-top: 4px; background: rgba(255,255,255,0.06); }
+    .dr-probs i { display: block; height: 100%; } .dr-probs .pl { background: var(--up); } .dr-probs .ps { background: var(--down); } .dr-probs .pa { background: rgba(160,180,200,0.35); }
+    .dr-row .dr-lbl { display: none; color: var(--text-3); margin-right: 6px; }
+    .dr-fwd { display: flex; gap: 8px; } .dr-fwd span { min-width: 44px; text-align: right; } .dr-fwd .pend { color: var(--text-3); }
+    @media (max-width: 900px) {
+      .dr-row { grid-template-columns: 44px 1fr 1fr; }
+      .dr-row .dr-llm, .dr-row .dr-o, .dr-row .dr-fwd { grid-column: 1 / -1; }
+      .dr-row .dr-lbl { display: inline; }
+      .dr-row.dr-head { display: none; }
+      .dr-hz { font-size: 0.66rem; } .dr-hz th, .dr-hz td { padding: 4px 4px; }
+    }
+
+    /* decision feed (ticker) */
+    .feed { max-height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .feed::-webkit-scrollbar { width: 7px; } .feed::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 6px; }
+    /* Desktop: size the decisions panel to the (taller) research column and scroll the feed
+       inside it — no gap, never taller than the right side. The feed is absolutely positioned
+       so its content length doesn't grow the panel; the grid row is driven by the right column. */
+    @media (min-width: 901px) {
+      .feed-panel { display: flex; flex-direction: column; }
+      .feed-panel .feed-wrap { flex: 1; position: relative; min-height: 0; }
+      .feed-panel .feed-wrap .feed { position: absolute; inset: 0; max-height: none; }
+    }
+    .feed-item {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center;
+      background: var(--s2); border: 1px solid var(--border); border-left-width: 3px; border-radius: 10px; padding: 9px 11px;
+      animation: slidein 0.4s ease;
+    }
+    @keyframes slidein { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+    .feed-item .a-sym { font-family: var(--mono); font-weight: 700; font-size: 0.82rem; min-width: 78px; display: flex; align-items: center; gap: 7px; }
+    .feed-item .a-reason { color: var(--text-2); font-size: 0.76rem; line-height: 1.35; overflow: hidden; min-width: 0; overflow-wrap: anywhere; }
+    .feed-item .a-action {
+      font-family: var(--mono); font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+      padding: 2px 7px; border-radius: 5px; white-space: nowrap;
+    }
+    .feed-item .a-meta { text-align: right; font-family: var(--mono); font-size: 0.64rem; color: var(--text-3); white-space: nowrap; }
+    .conf { height: 3px; border-radius: 3px; background: rgba(255,255,255,0.06); margin-top: 5px; overflow: hidden; }
+    .conf > span { display: block; height: 100%; border-radius: 3px; }
+
+    .ac-buy   { color: var(--up);   background: rgba(0,230,168,0.14); } .b-buy   { border-left-color: var(--up); }
+    .ac-sell  { color: var(--down); background: rgba(255,59,92,0.14); } .b-sell  { border-left-color: var(--down); }
+    .ac-hold  { color: var(--cyan); background: rgba(45,212,255,0.12); } .b-hold  { border-left-color: var(--cyan); }
+    .ac-manage{ color: var(--amber);background: rgba(255,176,32,0.12); } .b-manage{ border-left-color: var(--amber); }
+    .ac-close { color: var(--violet);background: rgba(167,139,250,0.14);} .b-close { border-left-color: var(--violet); }
+    .ac-decline{color: var(--text-3);background: rgba(120,160,200,0.08);} .b-decline{ border-left-color: var(--text-3); }
+
+    /* notes */
+    .note { background: var(--s2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; margin-bottom: 9px; }
+    .note .who { font-family: var(--mono); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--cyan); margin-bottom: 5px; }
+    /* Agent prose carries unbreakable tokens (slash-joined coin lists, ids, URLs) that otherwise
+       set a min-content width wider than the phone and overflow the card. */
+    .note .body { font-size: 0.8rem; color: var(--text-2); line-height: 1.45; overflow-wrap: anywhere; }
+    .note .ttl { font-weight: 600; color: var(--text); font-size: 0.82rem; margin-bottom: 3px; overflow-wrap: anywhere; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .chip { font-family: var(--mono); font-size: 0.64rem; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border2); color: var(--text-2); display: inline-flex; align-items: center; gap: 5px; }
+
+    .empty { color: var(--text-3); font-size: 0.82rem; text-align: center; padding: 26px 10px; font-family: var(--mono); }
+
+    .vbreak { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }
+    .vstat { background: var(--s2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .vstat .vh { font-family: var(--mono); font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-3); margin-bottom: 7px; }
+    .vstat .vrow { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.76rem; color: var(--text-2); padding: 2px 0; }
+    .vstat .vrow b { color: var(--text); }
+
+    /* Which playbook a row came from. The strategyEdge panel scores families in aggregate; this
+       ties each individual position back to its bucket so a losing family is traceable to trades. */
+    .fam-tag { font-family: var(--mono); font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.5px;
+      padding: 2px 7px; border-radius: 999px; border: 1px solid var(--border2); color: var(--text-3); }
+    .fam-tag.f-continuation { color: var(--cyan);   border-color: rgba(45,212,255,0.35); }
+    .fam-tag.f-fade_extreme { color: var(--violet); border-color: rgba(167,139,250,0.35); }
+    .fam-tag.f-breakout     { color: var(--amber);  border-color: rgba(255,176,32,0.35); }
+    .fam-tag.f-range_edge   { color: var(--up);     border-color: rgba(0,230,168,0.35); }
+    .fam-tag.f-funding_carry{ color: var(--up);     border-color: rgba(0,230,168,0.35); }
+    .fam-tag.f-macro_event  { color: var(--amber);  border-color: rgba(255,176,32,0.35); }
+
+    /* ── macro calendar — scheduled releases (CPI/FOMC/NFP) ──
+       The one news input that needs no latency: these dates are published a year ahead, so the bot
+       reads a calendar rather than racing a headline. Code opens no NEW risk in the window before a
+       high-impact print; the window after is a tradeable playbook. Both states are shown here. */
+    .macro-state { display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      background: var(--s2); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+    .macro-state .badge { font-family: var(--mono); font-size: 0.78rem; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase; padding: 7px 13px; border-radius: 8px; border: 1px solid currentColor; white-space: nowrap; }
+    .macro-state .badge.m-block { color: var(--amber); box-shadow: 0 0 14px rgba(255,176,32,0.18); }
+    .macro-state .badge.m-live  { color: var(--cyan);  box-shadow: 0 0 14px rgba(45,212,255,0.18); }
+    .macro-state .badge.m-clear { color: var(--text-3); }
+    .macro-state .vtext { font-size: 0.8rem; color: var(--text-2); line-height: 1.45; flex: 1; min-width: 220px; }
+    .macro-state .vtext b { color: var(--text); }
+    .macro-list { margin-top: 12px; }
+    .macro-ev { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 9px;
+      background: var(--s2); border: 1px solid var(--border); margin-bottom: 7px; }
+    .macro-ev:last-child { margin-bottom: 0; }
+    .macro-ev.soon { border-color: rgba(255,176,32,0.4); }
+    .macro-ev .mdot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); flex: none; }
+    .macro-ev.soon .mdot { background: var(--amber); box-shadow: 0 0 8px rgba(255,176,32,0.6); }
+    .macro-ev .mname { font-family: var(--mono); font-size: 0.78rem; color: var(--text); flex: 1;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .macro-ev .mwhen { font-family: var(--mono); font-size: 0.72rem; color: var(--text-2); white-space: nowrap; }
+    .macro-ev.soon .mwhen { color: var(--amber); font-weight: 700; }
+    .macro-ev .mimp { font-family: var(--mono); font-size: 0.56rem; text-transform: uppercase; letter-spacing: 0.5px;
+      padding: 2px 6px; border-radius: 999px; border: 1px solid var(--border2); color: var(--text-3); }
+    .macro-stale { font-family: var(--mono); font-size: 0.68rem; color: var(--amber); margin-top: 10px; }
+
+    /* ── exit discipline — were the bot's own closes better than the brackets they overrode? ──
+       R-multiples only (a ratio to the trade's own risk), never dollars, so it is safe to publish. */
+    .xd-cmp { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+    .xd-cell { background: var(--s2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; text-align: center; }
+    .xd-cell .xl { font-family: var(--mono); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.6px;
+      color: var(--text-3); margin-bottom: 6px; }
+    .xd-cell .xv { font-family: var(--mono); font-size: 1.18rem; font-weight: 700; }
+    .xd-cell .xs { font-family: var(--mono); font-size: 0.68rem; color: var(--text-3); margin-top: 4px; }
+
+    /* ── strategy edge — does the DIRECTION CALL predict, and which playbook is paying? ──
+       Deliberately distinct from the win/loss panel: win rate conflates the direction call with fill
+       quality and exit management, so it cannot say whether the strategy has an edge at all. */
+    .edge-verdict { display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      background: var(--s2); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+    .edge-verdict .badge { font-family: var(--mono); font-size: 0.78rem; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase; padding: 7px 13px; border-radius: 8px; border: 1px solid currentColor; }
+    .edge-verdict .badge.v-edge { color: var(--up); box-shadow: 0 0 14px rgba(0,230,168,0.18); }
+    .edge-verdict .badge.v-none { color: var(--down); box-shadow: 0 0 14px rgba(255,59,92,0.18); }
+    .edge-verdict .badge.v-wait { color: var(--text-3); }
+    .edge-verdict .vtext { font-size: 0.8rem; color: var(--text-2); line-height: 1.45; flex: 1; min-width: 220px; }
+    .edge-verdict .vtext b { color: var(--text); }
+    .edge-meta { display: flex; gap: 16px; flex-wrap: wrap; font-family: var(--mono); font-size: 0.7rem;
+      color: var(--text-3); margin-top: 10px; }
+    .edge-meta b { color: var(--text-2); font-weight: 600; }
+    .fam-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 12px; }
+    .fam { background: var(--s2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .fam .fh { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .fam .fname { font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text); }
+    .fam .fv { font-family: var(--mono); font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.5px;
+      padding: 2px 7px; border-radius: 999px; border: 1px solid currentColor; }
+    .fam .fv.v-edge { color: var(--up); } .fam .fv.v-none { color: var(--down); } .fam .fv.v-wait { color: var(--text-3); }
+    .fam .frow { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.74rem;
+      color: var(--text-2); padding: 2px 0; }
+    .fam .frow b { color: var(--text); }
+    .fam .risk { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--border); }
+    .fam .risk .rl { display: flex; justify-content: space-between; font-family: var(--mono);
+      font-size: 0.64rem; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.5px; }
+    .fam .rbar { height: 5px; border-radius: 3px; background: rgba(255,255,255,0.07); margin-top: 5px; overflow: hidden; }
+    .fam .rbar i { display: block; height: 100%; border-radius: 3px; background: var(--up); }
+    .fam .rbar i.dim { background: var(--amber); }
+
+    /* ── taker flow — WHO is pushing price, from the public trade tape ──
+       Every other panel here reads closed candles: what price DID. This reads the aggressor side of
+       each trade — who made it move — sampled every poll, so it changes between agent runs. It is an
+       experiment in progress: the reading is stamped onto each direction call and scored forward,
+       and nothing in the trading path acts on the result either way. */
+    .flow-sub { font-family: var(--mono); font-size: 0.62rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.9px; color: var(--text-3); margin: 16px 0 -2px;
+      display: flex; align-items: center; gap: 10px; }
+    /* The live tape is COLLAPSED by default. It is sorted most-lopsided-first, so the few cards on
+       show are the reading itself; the full dozen ran the whole length of a phone screen and put
+       everything below this panel out of reach. */
+    .flow-more { font-family: var(--mono); font-size: 0.6rem; font-weight: 600; letter-spacing: 0.4px;
+      text-transform: uppercase; cursor: pointer; margin-left: auto; padding: 3px 9px; border-radius: 7px;
+      white-space: nowrap;
+      color: var(--text-2); background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+      transition: color 0.15s, border-color 0.15s, background 0.15s; }
+    .flow-more:hover { color: var(--cyan); border-color: var(--border2); background: var(--s2); }
+    .flow-more.open { color: var(--cyan); border-color: rgba(45,212,255,0.35); background: rgba(45,212,255,0.08); }
+    .flow-note { font-family: var(--mono); font-size: 0.66rem; color: var(--text-3); line-height: 1.55; margin-top: 10px; }
+    .flow-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 12px; }
+    .flow { background: var(--s2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .flow .fh { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+    .flow .fsym { font-family: var(--mono); font-size: 0.76rem; font-weight: 700; color: var(--text); flex: 1; }
+    .flow .fage { font-family: var(--mono); font-size: 0.6rem; color: var(--text-3); white-space: nowrap; }
+    .flow .fage.stale { color: var(--amber); }
+    .flow .fbig { font-family: var(--mono); font-size: 1.14rem; font-weight: 700; }
+    .flow .fbig u { font-size: 0.6rem; font-weight: 400; text-decoration: none; text-transform: uppercase;
+      letter-spacing: 0.5px; color: var(--text-3); margin-left: 6px; }
+    /* Split bar: buy share left, sell share right. The tick is the smoothed level across polls, so a
+       bar running ahead of its own tick is a push that is building rather than one already spent. */
+    .flow .fbar { position: relative; display: flex; height: 6px; border-radius: 3px;
+      background: rgba(255,255,255,0.07); margin: 9px 0 6px; }
+    .flow .fbar i { display: block; height: 100%; }
+    .flow .fbar i.buy { background: var(--up); border-radius: 3px 0 0 3px; }
+    .flow .fbar i.sell { background: var(--down); border-radius: 0 3px 3px 0; }
+    .flow .fbar u { position: absolute; top: -3px; width: 2px; height: 12px; margin-left: -1px;
+      background: var(--text); opacity: 0.7; border-radius: 1px; }
+    .flow .frow { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono);
+      font-size: 0.7rem; color: var(--text-3); padding: 2px 0; }
+    .flow .frow b { color: var(--text-2); font-weight: 600; white-space: nowrap; }
+    /* "informative" is a third state the other panels do not have: real signal that does not pay for
+       itself. It must not read as a green light, hence its own colour rather than v-edge. */
+    .edge-verdict .badge.v-info { color: var(--cyan); box-shadow: 0 0 14px rgba(45,212,255,0.18); }
+    .fam .fv.v-info { color: var(--cyan); }
+    .fam .fse { color: var(--text-3); font-weight: 400; }
+
+    /* ── open positions — live TP/SL bracket ── */
+    .pos { background: var(--s2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+    .pos:last-child { margin-bottom: 0; }
+    .pos-top { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; row-gap: 8px; }
+    .pos-top .sym-cell { font-weight: 700; font-family: var(--mono); font-size: 0.9rem; }
+    .pos-top .tags { display: inline-flex; gap: 5px; }
+    .pos-ret { margin-left: auto; font-family: var(--mono); font-weight: 700; font-size: 1.06rem; }
+    .pos-px { font-family: var(--mono); font-size: 0.7rem; color: var(--text-3); margin-top: 6px; display: flex; gap: 9px; flex-wrap: wrap; }
+    .pos-px b { color: var(--text-2); font-weight: 600; }
+    .bracket { position: relative; height: 8px; margin: 17px 3px 7px; border-radius: 6px;
+      background: linear-gradient(90deg, rgba(255,59,92,0.55), rgba(255,176,32,0.30) 50%, rgba(0,230,168,0.6)); }
+    .bracket .entry-tick { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--text); opacity: 0.5; transform: translateX(-1px); }
+    .bracket .mark-dot { position: absolute; top: 50%; width: 13px; height: 13px; border-radius: 50%; transform: translate(-50%, -50%);
+      border: 2px solid var(--s0); box-shadow: 0 0 10px currentColor; animation: pulse 1.8s infinite; }
+    .bracket .mark-dot.up { background: var(--up); color: var(--up); }
+    .bracket .mark-dot.down { background: var(--down); color: var(--down); }
+    .bracket .mark-dot.flat { background: var(--text-2); color: var(--text-2); }
+    @keyframes pulse { 0%,100% { box-shadow: 0 0 5px currentColor; } 50% { box-shadow: 0 0 14px currentColor; } }
+    .bracket-lbl { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.66rem; }
+    .bracket-lbl .sl { color: var(--down); } .bracket-lbl .tp { color: var(--up); }
+    .pos-stops1 { font-family: var(--mono); font-size: 0.7rem; color: var(--text-2); margin-top: 9px; display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
+    .pos-stops1 .sl { color: var(--down); } .pos-stops1 .tp { color: var(--up); } .pos-stops1 .mono-x { color: var(--text-3); }
+
+    /* expandable candlestick per position — real price action with entry / TP / SL / mark overlaid */
+    .pos-chart-btn {
+      font-family: var(--mono); font-size: 0.6rem; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase;
+      display: inline-flex; align-items: center; gap: 5px; cursor: pointer; margin-left: 10px;
+      padding: 4px 9px; border-radius: 7px; color: var(--text-2);
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+      transition: color 0.15s, border-color 0.15s, background 0.15s;
+    }
+    .pos-chart-btn:hover { color: var(--cyan); border-color: var(--border2); background: var(--s2); }
+    .pos-chart-btn.open { color: var(--cyan); border-color: rgba(45,212,255,0.35); background: rgba(45,212,255,0.08); }
+    .pos-chart-btn svg { width: 12px; height: 12px; }
+    .pos-chart-wrap { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); animation: slidein 0.3s ease; }
+    .pos-chart-wrap .seg { margin-bottom: 8px; }
+    .pos-chart-slot { width: 100%; }
+    .pos-chart { width: 100%; height: 240px; }
+
+    /* recently-closed: explicit entry→exit prices + entry/exit-quality feedback line */
+    .pos-exline { align-items: baseline; }
+    .pos-exline .arrow { color: var(--text-3); }
+    .pos-fb { font-family: var(--mono); font-size: 0.68rem; color: var(--text-2); margin-top: 6px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .pos-fb .up { color: var(--up); } .pos-fb .down { color: var(--down); }
+    .pos-fb .fb-warn { color: var(--amber, #f5b83d); }
+
+    /* ── research / notes — only plan messages scroll; sentiment/watch-list pinned below ── */
+    #researchPlans { max-height: 320px; overflow-y: auto; padding-right: 4px; }
+    #researchPinned { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+    #researchPinned:empty { margin-top: 0; padding-top: 0; border-top: 0; }
+    #researchPinned .note { margin-bottom: 8px; } #researchPinned .note:last-child { margin-bottom: 0; }
+    #notesBox { max-height: 200px; overflow-y: auto; padding-right: 4px; }
+    /* Recently closed can list up to 12 trades (each with a chart), so cap its height and scroll it
+       in place — same pattern as the decision feed — instead of stretching the whole page. */
+    #closedBox { max-height: 560px; overflow-y: auto; padding-right: 4px; }
+    #researchPlans::-webkit-scrollbar, #notesBox::-webkit-scrollbar, #closedBox::-webkit-scrollbar { width: 7px; }
+    #researchPlans::-webkit-scrollbar-thumb, #notesBox::-webkit-scrollbar-thumb, #closedBox::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 6px; }
+    .note .acts { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+    .note .acts li { font-family: var(--mono); font-size: 0.68rem; color: var(--text-2); line-height: 1.34; padding-left: 14px; position: relative; overflow-wrap: anywhere; }
+    .note .acts li::before { content: '▸'; position: absolute; left: 0; color: var(--up); opacity: 0.7; }
+
+    footer { text-align: center; margin-top: 30px; color: var(--text-3); font-size: 0.74rem; }
+    footer a { color: var(--text-2); text-decoration: none; } footer a:hover { color: var(--up); }
+    footer .gh-link { display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; }
+    footer .copyright { margin-top: 8px; color: var(--text-3); font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.2px; }
+
+    @media (max-width: 900px) {
+      .kpis { grid-template-columns: repeat(2, 1fr); }
+      .grid, .grid-2 { grid-template-columns: minmax(0, 1fr); }
+
+      /* Mobile repaint fix. A position:fixed layer carrying a large blur() filter (the glows) or a
+         mask (the grid) makes iOS/Android browsers drop or clip page content when scrolling back on
+         a long page — the reported "parts get cut off / disappear". Render the glows as plain radial
+         gradients (identical look, but no blur buffer or fragile compositing layer) and drop the
+         grid's mask, so there's nothing for the compositor to lose. */
+      .bg-glow { filter: none; will-change: auto; opacity: 1; }
+      .bg-glow.g1 { background: radial-gradient(circle, rgba(0,230,168,0.16), rgba(0,230,168,0) 70%); }
+      .bg-glow.g2 { background: radial-gradient(circle, rgba(45,212,255,0.13), rgba(45,212,255,0) 70%); }
+      .bg-grid { -webkit-mask-image: none; mask-image: none; }
+
+      /* Keep the long lists (decision feed, recently closed, research, notes) SCROLLABLE on mobile
+         instead of expanding them — otherwise each grows to its full length and the page becomes
+         enormous. Viewport-relative caps adapt to the phone; momentum scrolling keeps it smooth. The
+         compositing/"content disappears" bug that once motivated expanding them is fixed above by
+         dropping the fixed-layer blur/mask, so a nested scroller is safe here. */
+      /* Reflow the decision row on phones. Three columns (78px symbol | reason | timestamp) left
+         the reason ~123px wide — about fifteen characters a line. Symbol and timestamp share the
+         first row, the reason gets the full width of the second, which roughly doubles the text
+         column without making the row taller. */
+      .feed-item { grid-template-columns: auto 1fr; row-gap: 7px; align-items: start; }
+      .feed-item > :first-child { grid-column: 1; grid-row: 1; }
+      .feed-item .a-meta { grid-column: 2; grid-row: 1; justify-self: end; align-self: start; }
+      .feed-item .a-reason { grid-column: 1 / -1; grid-row: 2; }
+
+      .feed { max-height: 55vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+      #closedBox { max-height: 60vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+      #researchPlans { max-height: 45vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+      #notesBox { max-height: 40vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+      /* Same rule for the live tape once it is EXPANDED: one card per row here, so a full list is
+         as long as the decision feed. Collapsed it is short enough to need no cap. */
+      .flow-grid.open { max-height: 60vh; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 2px; }
+
+      .pos-chart { height: 200px; }
+      /* Icon-only chart toggle on phones so the position header never overflows; the cyan
+         "open" state already signals expanded, so the text label is redundant here. */
+      .pos-chart-btn span { display: none; }
+      .pos-chart-btn { margin-left: 8px; padding: 4px 7px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-glow g1"></div>
+  <div class="bg-glow g2"></div>
+
+  <div class="wrap">
+    <!-- Home -->
+    <a class="back-link" href="/">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Home
+    </a>
+
+    <!-- Hero -->
+    <div class="hero">
+      <div class="brand">
+        <div class="brand-mark"><img src="/static/faviconTRD.png" alt="trAIde"></div>
+        <div>
+          <h1>trAIde</h1>
+          <p>Autonomous crypto trading agents — live decisions &amp; performance</p>
+        </div>
+      </div>
+      <div class="hero-meta" id="heroMeta">
+        <span class="pill muted" id="modePill"><span class="dot" style="background:var(--text-3)"></span> connecting…</span>
+        <span class="pill muted" id="disclosurePill">normalized %</span>
+        <span class="pill muted" id="updatedPill">—</span>
+      </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpis" id="kpis">
+      <div class="kpi k-up"><div class="label">Win Rate</div><div class="value" id="kWin">—</div><div class="sub" id="kWinSub">&nbsp;</div></div>
+      <div class="kpi k-cyan"><div class="label">Return (indexed)</div><div class="value" id="kRet">—</div><div class="sub" id="kRetSub">base 100</div></div>
+      <div class="kpi k-violet"><div class="label">Closed Trades</div><div class="value" id="kClosed">—</div><div class="sub" id="kClosedSub">&nbsp;</div></div>
+      <div class="kpi k-amber"><div class="label">Open Positions</div><div class="value" id="kOpen">—</div><div class="sub" id="kOpenSub">&nbsp;</div></div>
+      <div class="kpi k-down"><div class="label">Drawdown (today)</div><div class="value" id="kDD">—</div><div class="sub">from day open</div></div>
+      <div class="kpi k-violet" id="kLevCard" title="Open futures position value ÷ futures account value (a ratio — no amounts are published)."><div class="label">Leverage (exposure)</div><div class="value" id="kLev">—</div><div class="sub" id="kLevSub">&nbsp;</div></div>
+    </div>
+
+    <!-- ═══════════ PERFORMANCE ═══════════ -->
+    <div class="section-label">Performance</div>
+    <div class="grid">
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title"><span class="tick"></span> Equity curve <span style="color:var(--text-3);font-weight:400;font-family:var(--mono);font-size:0.7rem">· indexed return, UTC</span></div>
+          <div class="seg" id="periodSeg">
+            <button data-p="day">1D</button>
+            <button data-p="week">1W</button>
+            <button data-p="month">1M</button>
+            <button data-p="all" class="active">ALL</button>
+          </div>
+        </div>
+        <div class="chart" id="equityChart"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title t-cyan"><span class="tick"></span> Win / Loss</div></div>
+        <div class="chart sm" id="donutChart"></div>
+        <div class="vbreak" id="venueBreak"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title t-violet"><span class="tick"></span> Recent trade outcomes <span style="color:var(--text-3);font-weight:400;font-family:var(--mono);font-size:0.7rem">· effect on the account per closed trade</span></div></div>
+      <div class="chart sm" id="tradesChart"></div>
+    </div>
+
+    <!-- ═══════════ HEAD TO HEAD — Jev vs the LLM agent: two traders, one account, same gates, each judged on its own
+         record (dualRun = jev.dual_run_report). Named by model, so a model switch renames it. Hidden until it runs. ═══════════ -->
+    <div id="h2hSection" style="display:none">
+      <div class="section-label" id="h2hLabel">Head to head</div>
+      <div class="panel" id="dualRunPanel">
+        <div class="panel-head">
+          <div class="panel-title t-cyan"><span class="tick"></span> <span id="h2hTitle">Dual run</span>
+            <span class="h2h-sub" id="h2hSub">· two traders, one account, same gates, each scored only on its own calls</span></div>
+        </div>
+        <div class="h2h-headline" id="h2hHeadline"></div>
+        <div class="h2h-score" id="h2hScore"></div>
+        <div class="h2h-ct">Real money <span>· what each trader's own closed trades did to the account (% of equity at entry)</span></div>
+        <div class="chart" id="h2hRace"></div>
+        <div class="grid-2 h2h-pair">
+          <div>
+            <div class="h2h-ct">Call quality <span>· average move in the call's direction, after round-trip cost</span></div>
+            <div class="chart sm" id="h2hCalls"></div>
+          </div>
+          <div>
+            <div class="h2h-ct">Does stated confidence mean anything? <span>· calls that went the right way within 1h</span></div>
+            <div class="chart sm" id="h2hCal"></div>
+          </div>
+        </div>
+        <div id="dualRunBox"></div>
+      </div>
+    </div>
+
+    <!-- ═══════════ STRATEGY EDGE — does the direction call actually predict? ═══════════ -->
+    <div class="section-label">Strategy edge</div>
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title t-cyan"><span class="tick"></span> Signal quality
+          <span style="color:var(--text-3);font-weight:400;font-family:var(--mono);font-size:0.7rem">· forward return from the price at signal time, vs cost</span></div>
+      </div>
+      <div id="edgeBox"><div class="empty">Measuring…</div></div>
+    </div>
+
+    <!-- Taker flow — the aggressor side of the tape, and whether it has ever predicted anything. -->
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title t-green"><span class="tick"></span> Taker flow
+          <span style="color:var(--text-3);font-weight:400;font-family:var(--mono);font-size:0.7rem">· who is hitting the tape, and does it predict?</span></div>
+      </div>
+      <div id="takerFlowBox"><div class="empty">Measuring…</div></div>
+    </div>
+
+    <!-- Exit discipline — the bot's own closes vs the brackets they overrode. -->
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title t-violet"><span class="tick"></span> Exit discipline
+          <span style="color:var(--text-3);font-weight:400;font-family:var(--mono);font-size:0.7rem">· closing early vs letting the bracket run</span></div>
+      </div>
+      <div id="exitDiscBox"><div class="empty">Measuring…</div></div>
+    </div>
+
+    <!-- The judge: a decision model that gives Luna's calls a blind second opinion and triages runs (judge = judge.judge_report). -->
+    <div class="panel" id="judgePanel" style="display:none">
+      <div class="panel-head">
+        <div class="panel-title t-cyan"><span class="tick"></span> Second opinion
+          <span style="color:var(--text-3);font-weight:400;font-family:var(--mono);font-size:0.7rem">· decision models read each of Luna's calls blind and get scored on what the market did. A helper, never a trader</span></div>
+      </div>
+      <div id="judgeBox"><div class="empty">Measuring…</div></div>
+    </div>
+
+    <!-- ═══════════ MACRO CALENDAR — scheduled releases, known a year ahead ═══════════ -->
+    <div class="section-label">Macro calendar</div>
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title t-amber"><span class="tick"></span> Scheduled releases
+          <span style="color:var(--text-3);font-weight:400;font-family:var(--mono);font-size:0.7rem">· no new risk opened into a high-impact print</span></div>
+      </div>
+      <div id="macroBox"><div class="empty">No calendar published yet</div></div>
+    </div>
+
+    <!-- ═══════════ LIVE BOOK — what the bot has working right now ═══════════ -->
+    <div class="section-label">Live book</div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title t-amber"><span class="tick"></span> Open positions</div></div>
+        <div id="positionsBox"><div class="empty">No open positions</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title t-cyan"><span class="tick"></span> Pending orders</div></div>
+        <div id="pendingBox"><div class="empty">No resting orders</div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title t-green"><span class="tick"></span> Coin universe</div></div>
+      <div id="coinsBox"><div class="empty">No coins yet</div></div>
+    </div>
+
+    <!-- ═══════════ TRADE HISTORY ═══════════ -->
+    <div class="section-label">Trade history</div>
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title t-violet"><span class="tick"></span> Recently closed <span style="color:var(--text-3);font-weight:400;font-family:var(--mono);font-size:0.7rem">· entry/exit vs the best exit on offer</span></div></div>
+      <div id="closedBox"><div class="empty">No closed positions yet</div></div>
+    </div>
+
+    <!-- ═══════════ AGENTS ═══════════ -->
+    <div class="section-label">Agents</div>
+    <!-- Decision feed + Research/Supervisor -->
+    <div class="grid">
+      <div class="panel feed-panel">
+        <div class="panel-head"><div class="panel-title"><span class="tick"></span> Live agent decisions</div></div>
+        <div class="feed-wrap">
+          <div class="feed" id="feedBox"><div class="empty">Waiting for decisions…</div></div>
+        </div>
+      </div>
+      <div>
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title t-cyan"><span class="tick"></span> Research agent</div></div>
+          <div id="researchPlans"><div class="empty">No research notes yet</div></div>
+          <div id="researchPinned"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title t-violet"><span class="tick"></span> Supervisor notes</div></div>
+          <div id="notesBox"><div class="empty">No supervisor notes</div></div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      Read-only spectator view · No account balances, sizes, or identities are ever shown ·
+      <a href="/">SandBoxes.live</a> ·
+      <a href="https://github.com/abozaralizadeh/trAIde" target="_blank" rel="noopener noreferrer" class="gh-link">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 012-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+      <div class="copyright">© 2026 Abozar Alizadeh · trAIde. All rights reserved.</div>
+    </footer>
+  </div>
+
+  <script>
+    const INDEX_BASE = 100;
+    let equityChart, donutChart, tradesChart;
+    let currentPeriod = 'all';
+
+    function el(id) { return document.getElementById(id); }
+    function esc(s) { return (s == null ? '' : String(s)).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+    function relTime(ts) {
+      if (!ts) return '—';
+      const d = Math.floor(Date.now() / 1000) - ts;
+      if (d < 60) return d + 's ago';
+      if (d < 3600) return Math.floor(d / 60) + 'm ago';
+      if (d < 86400) return Math.floor(d / 3600) + 'h ago';
+      return Math.floor(d / 86400) + 'd ago';
+    }
+    function dayToLabel(day) {
+      const dt = new Date(day * 86400 * 1000);
+      const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+      const dd = String(dt.getUTCDate()).padStart(2, '0');
+      return mm + '-' + dd;
+    }
+    function fmtPct(v, digits = 2) {
+      if (v == null || isNaN(v)) return '—';
+      return (v >= 0 ? '+' : '') + Number(v).toFixed(digits) + '%';
+    }
+    function cls(v) { return v > 0 ? 'up' : (v < 0 ? 'down' : 'flat'); }
+    // R-multiples: a ratio to the trade's own risk, always signed so +/- reads at a glance.
+    function fmtR(v) {
+      if (v == null) return '—';      // Number(null) is 0: a missing value must not read as +0.00R
+      const n = Number(v);
+      return Number.isFinite(n) ? `${n >= 0 ? '+' : ''}${n.toFixed(2)}R` : '—';
+    }
+
+    /* Coin icons — free, CDN-hosted set (spothq/cryptocurrency-icons via jsDelivr).
+       No API key or rate limit; unknown tickers fall back to a generic coin glyph. */
+    const COIN_ICON_BASE = 'https://cdn.jsdelivr.net/npm/cryptocurrency-icons@0.18.1/svg/color/';
+    function coinIcon(symbol, size = 16) {
+      const t = (symbol || '').replace(/-?USDT$/i, '').trim().toLowerCase();
+      const gen = COIN_ICON_BASE + 'generic.svg';
+      const src = t ? COIN_ICON_BASE + encodeURIComponent(t) + '.svg' : gen;
+      return `<img class="coin-ic" src="${src}" alt="" width="${size}" height="${size}" loading="lazy" onerror="this.onerror=null;this.src='${gen}'">`;
+    }
+
+    function actionKind(action) {
+      const a = (action || '').toLowerCase();
+      if (a.includes('decline')) return 'decline';
+      if (a.includes('triggered') || a.includes('close') || a.includes('reduce') || a.includes('cut')) return 'close';
+      if (a.includes('manage') || a.includes('protect')) return 'manage';
+      if (a.includes('hold')) return 'hold';
+      if (a.includes('sell') || a.includes('short')) return 'sell';
+      if (a.includes('buy') || a.includes('long')) return 'buy';
+      return 'hold';
+    }
+
+    /* ---------- ECharts ---------- */
+    const AXIS = { axisLine: { lineStyle: { color: 'rgba(120,160,200,0.18)' } }, axisLabel: { color: '#50637a', fontFamily: 'JetBrains Mono', fontSize: 10 }, splitLine: { lineStyle: { color: 'rgba(120,160,200,0.06)' } } };
+
+    function initCharts() {
+      equityChart = echarts.init(el('equityChart'), null, { renderer: 'canvas' });
+      donutChart = echarts.init(el('donutChart'), null, { renderer: 'canvas' });
+      tradesChart = echarts.init(el('tradesChart'), null, { renderer: 'canvas' });
+      window.addEventListener('resize', () => { equityChart.resize(); donutChart.resize(); tradesChart.resize(); Object.values(posExpanded).forEach(s => s.chart && s.chart.resize()); Object.values(pendExpanded).forEach(s => s.chart && s.chart.resize()); });
+    }
+
+    function renderEquity(points) {
+      points = (points || []).slice();   // copy — we may splice today's point without mutating the caller
+      // The chart loads from the durable equity table, but the headline drawdown comes from the
+      // live snapshot. A concurrent publish can leave today's table row stale, so reconcile the
+      // last point with the live `equityToday` (same day) to keep the curve and the KPIs in sync.
+      const lt = window._liveToday;
+      if (lt && lt.indexClose != null && lt.day != null) {
+        const lastDay = points.length ? Number(points[points.length - 1].day) : null;
+        const tp = { day: Number(lt.day), indexClose: lt.indexClose, drawdownPct: lt.drawdownPct };
+        if (lastDay === Number(lt.day)) points[points.length - 1] = tp;
+        else if (lastDay == null || Number(lt.day) > lastDay) points.push(tp);
+      }
+      const x = points.map(p => dayToLabel(p.day));
+      const idx = points.map(p => p.indexClose == null ? null : Number(p.indexClose));
+      const dd = points.map(p => p.drawdownPct == null ? 0 : -Number(p.drawdownPct));
+      const real = idx.filter(v => v != null);
+      const last = real.length ? real[real.length - 1] : INDEX_BASE;
+      const first = real.length ? real[0] : INDEX_BASE;
+      // Colour and headline follow the range being VIEWED. Comparing to the all-time base painted a
+      // +12.6% week red just because the account is still below where it started months ago.
+      const periodRet = first ? (last / first - 1) * 100 : 0;
+      const up = periodRet >= 0;
+      const upColor = up ? '#00e6a8' : '#ff3b5c';
+      const realCount = real.length;
+      const sparse = realCount < 2;   // a line needs >= 2 points — show the lone dot + a hint instead of a blank chart
+      // Vertical scale: never let the axis span less than 2% of the index. Autoscaling alone stretched a
+      // -0.35% day (the only two points in 1D, which is "yesterday's close -> now") across the whole
+      // chart so a wobble read as a crash. Display-only; the data is untouched.
+      const lo = real.length ? Math.min(...real) : INDEX_BASE, hi = real.length ? Math.max(...real) : INDEX_BASE;
+      const mid = (lo + hi) / 2, half = Math.max((hi - lo) / 2 * 1.12, mid * 0.01);
+      const yMin = mid - half, yMax = mid + half;
+      const yDec = (yMax - yMin) < 1 ? 2 : (yMax - yMin) < 8 ? 1 : 0;
+      const ddMin = Math.min(-1, ...dd.filter(v => v != null)) * 1.12;
+      const ddDec = ddMin > -5 ? 1 : 0;
+      const periodName = { day: '1D', week: '1W', month: '1M', all: 'ALL' }[currentPeriod] || '';
+      const badge = sparse ? [] : [{
+        type: 'text', left: 52, top: 22, silent: true, z: 10,
+        style: { text: `${periodName} ${up ? '+' : ''}${periodRet.toFixed(2)}%`, fill: upColor,
+                 fontFamily: 'JetBrains Mono', fontSize: 13, fontWeight: 700 }
+      }];
+      equityChart.setOption({
+        backgroundColor: 'transparent',
+        graphic: sparse ? [{
+          type: 'text', left: 'center', top: 4, silent: true,
+          style: { text: realCount === 0 ? 'No equity history yet — appears after the first daily close'
+                                          : 'Building history — the curve appears after the next daily close',
+                   fill: 'rgba(138,160,180,0.6)', fontFamily: 'JetBrains Mono', fontSize: 11 }
+        }] : badge,
+        grid: { left: 44, right: 50, top: 18, bottom: 26 },
+        tooltip: { trigger: 'axis', backgroundColor: 'rgba(10,14,20,0.95)', borderColor: 'rgba(120,160,200,0.2)',
+          textStyle: { color: '#e6edf3', fontFamily: 'JetBrains Mono', fontSize: 11 },
+          formatter: p => { const a = p[0]; const ret = (a.value - INDEX_BASE); return `${a.axisValue}<br/>index <b>${a.value == null ? '—' : a.value.toFixed(2)}</b><br/>since start <b style="color:${ret>=0?'#00e6a8':'#ff3b5c'}">${ret>=0?'+':''}${ret.toFixed(2)}%</b>`; } },
+        xAxis: { type: 'category', data: x, boundaryGap: false, ...AXIS },
+        yAxis: [
+          { type: 'value', min: yMin, max: yMax, ...AXIS, axisLabel: { ...AXIS.axisLabel, showMinLabel: false, showMaxLabel: false, formatter: v => v.toFixed(yDec) } },
+          { type: 'value', position: 'right', min: ddMin, max: 0, ...AXIS, splitLine: { show: false }, axisLabel: { ...AXIS.axisLabel, formatter: v => (v === 0 ? '0' : v.toFixed(ddDec)) + '%' } }
+        ],
+        series: [
+          { name: 'drawdown', type: 'line', yAxisIndex: 1, data: dd, smooth: true, symbol: 'none',
+            lineStyle: { width: 0 }, areaStyle: { color: 'rgba(255,59,92,0.10)' }, z: 1 },
+          { name: 'index', type: 'line', data: idx, smooth: true, symbol: sparse ? 'circle' : 'none',
+            symbolSize: sparse ? 7 : 0, showSymbol: sparse, itemStyle: { color: upColor, shadowColor: upColor, shadowBlur: 10 },
+            connectNulls: true, z: 3,
+            lineStyle: { width: 2.4, color: upColor, shadowColor: upColor, shadowBlur: 14 },
+            areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: up ? 'rgba(0,230,168,0.34)' : 'rgba(255,59,92,0.34)' },
+              { offset: 1, color: 'rgba(0,230,168,0.0)' }]) },
+            markLine: { silent: true, symbol: 'none', data: (INDEX_BASE >= yMin && INDEX_BASE <= yMax) ? [{ yAxis: INDEX_BASE }] : [],
+              lineStyle: { color: 'rgba(120,160,200,0.35)', type: 'dashed', width: 1 },
+              label: { color: '#50637a', fontFamily: 'JetBrains Mono', fontSize: 9, formatter: 'base ' + INDEX_BASE } } }
+        ]
+      }, { replaceMerge: ['graphic'] });   // replace, not merge: a stale badge/hint must not survive a range switch
+    }
+
+    function renderDonut(kpis) {
+      const wins = (kpis && kpis.wins) || 0;
+      const losses = (kpis && kpis.losses) || 0;
+      const total = wins + losses;
+      const wr = total ? (wins / total * 100) : 0;
+      donutChart.setOption({
+        backgroundColor: 'transparent',
+        tooltip: { trigger: 'item', backgroundColor: 'rgba(10,14,20,0.95)', borderColor: 'rgba(120,160,200,0.2)', textStyle: { color: '#e6edf3', fontFamily: 'JetBrains Mono', fontSize: 11 } },
+        series: [{
+          type: 'pie', radius: ['62%', '82%'], center: ['50%', '50%'], avoidLabelOverlap: false,
+          label: { show: true, position: 'center', formatter: () => total ? `${wr.toFixed(0)}%\nwin` : 'no\ndata',
+            color: wr >= 50 ? '#00e6a8' : '#ff3b5c', fontFamily: 'JetBrains Mono', fontSize: 22, fontWeight: 700, lineHeight: 22 },
+          labelLine: { show: false },
+          data: total ? [
+            { value: wins, name: 'Wins', itemStyle: { color: '#00e6a8', shadowColor: 'rgba(0,230,168,0.5)', shadowBlur: 12 } },
+            { value: losses, name: 'Losses', itemStyle: { color: '#ff3b5c' } }
+          ] : [{ value: 1, name: 'No data', itemStyle: { color: 'rgba(120,160,200,0.12)' } }]
+        }]
+      });
+    }
+
+    function renderTrades(trades) {
+      trades = (trades || []).slice().reverse(); // oldest→newest left→right
+      // TP/SL triggers carry no model confidence (it's always 0), so bar height comes from the
+      // realized return: $ PnL when disclosed, else the ROE % parsed from the close, else a unit
+      // block so the win/loss sequence is still readable.
+      const hasUsd = trades.some(t => typeof t.pnl === 'number');
+      const hasAcct = trades.some(t => typeof t.accountPct === 'number');
+      const hasRoe = trades.some(t => typeof t.roePct === 'number');
+      const isWin = t => t.win === true || (typeof t.pnl === 'number' && t.pnl > 0);
+      // Bars show what a trade did to the ACCOUNT. ROE is the return on that position's own margin (price move
+      // × leverage): +35% ROE was +0.24% of the account on Oct 7. Never mix the two units in one chart, and never
+      // invent a size: a close with no account figure (before Sep 25 the bot did not record its sizing) is a
+      // small faded stub marked "size not recorded". Oct 7: a "typical bar" placeholder drew ~38 trades at ±0.40%.
+      const acctMax = Math.max(0, ...trades.filter(t => typeof t.accountPct === 'number').map(t => Math.abs(t.accountPct)));
+      const stub = t => hasAcct && !(hasUsd && typeof t.pnl === 'number') && typeof t.accountPct !== 'number';
+      const magOf = t => {
+        if (hasUsd && typeof t.pnl === 'number') return Math.abs(t.pnl);
+        if (hasAcct) return typeof t.accountPct === 'number' ? Math.abs(t.accountPct) : (acctMax || 1) * 0.12;
+        if (typeof t.roePct === 'number') return Math.abs(t.roePct);
+        return 1;   // no magnitude on this row (e.g. pre-roePct close) — unit block keeps win/loss readable
+      };
+      const x = trades.map((t, i) => t.symbol ? t.symbol.replace('-USDT', '') : ('#' + i));
+      const data = trades.map(t => {
+        const win = isWin(t), v = magOf(t);
+        if (stub(t)) return { value: win ? v : -v, itemStyle: { color: win ? 'rgba(0,230,168,0.25)' : 'rgba(255,59,92,0.25)',
+          borderRadius: win ? [3, 3, 0, 0] : [0, 0, 3, 3] } };
+        return { value: win ? v : -v, itemStyle: { color: win ? '#00e6a8' : '#ff3b5c',
+          shadowColor: win ? 'rgba(0,230,168,0.4)' : 'rgba(255,59,92,0.4)', shadowBlur: 8, borderRadius: win ? [3, 3, 0, 0] : [0, 0, 3, 3] } };
+      });
+      const sgnTick = v => (v < 0 ? '−' : '');   // losses sit below zero: their ticks carry the sign
+      const fmtMag = v => hasUsd ? sgnTick(v) + Math.abs(v).toFixed(0) : (hasAcct ? sgnTick(v) + Math.abs(v).toFixed(2) + '%' : (hasRoe ? sgnTick(v) + Math.abs(v).toFixed(1) + '%' : ''));
+      tradesChart.setOption({
+        backgroundColor: 'transparent',
+        grid: { left: 40, right: 14, top: 14, bottom: 36 },
+        tooltip: { trigger: 'axis', backgroundColor: 'rgba(10,14,20,0.95)', borderColor: 'rgba(120,160,200,0.2)',
+          textStyle: { color: '#e6edf3', fontFamily: 'JetBrains Mono', fontSize: 11 },
+          formatter: p => {
+            const t = trades[p[0].dataIndex], win = isWin(t);
+            let s = `${esc(t.symbol||'')}<br/>${win ? '<b style="color:#00e6a8">WIN</b>' : '<b style="color:#ff3b5c">LOSS</b>'}`;
+            if (hasUsd && typeof t.pnl === 'number') s += ` · ${Number(t.pnl).toFixed(2)}`;
+            if (typeof t.accountPct === 'number') s += ` · <b>${t.accountPct >= 0 ? '+' : ''}${Number(t.accountPct).toFixed(2)}%</b> of the account`;
+            else if (stub(t)) s += ` · <span style="color:#8aa0b4">size not recorded (closed before Sep 25)</span>`;
+            // ROE is price return × leverage on that position's margin, so show the leverage it was earned at.
+            if (typeof t.roePct === 'number') s += `<br/><span style="color:#8aa0b4">ROE ${t.roePct >= 0 ? '+' : ''}${Number(t.roePct).toFixed(2)}% on its margin</span>`;
+            if (fmtLev(t.leverage)) s += ` <span style="color:#a78bfa">@ ${fmtLev(t.leverage)}</span>`;
+            if (t.closeType) s += `<br/><span style="color:#8aa0b4">${esc(String(t.closeType).replace(/_/g,' ').toLowerCase())}</span>`;
+            s += `<br/><span style="color:#50637a">${relTime(t.ts)}</span>`;
+            return s;
+          } },
+        xAxis: { type: 'category', data: x, ...AXIS, axisLabel: { ...AXIS.axisLabel, interval: 0, rotate: x.length > 10 ? 40 : 0, fontSize: 9 } },
+        yAxis: { type: 'value', ...AXIS, axisLabel: { ...AXIS.axisLabel, formatter: fmtMag } },
+        series: [{ type: 'bar', data, barMaxWidth: 22 }]
+      });
+    }
+
+    /* ---------- open-position candlestick (expandable) ---------- */
+    const posExpanded = {};    // posKey -> { el, chart, iv }  (presence === expanded)
+    const pendExpanded = {};   // pendKey -> { el, chart, iv }  (resting-order candle charts)
+    const _candleCache = {};   // "SYMBOL|iv" -> { ts, candles }
+    const CHART_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7"/><rect x="14" y="6" width="3" height="11"/></svg>';
+
+    function posKey(p) { return (p.symbol || '') + '|' + (p.venue || ''); }
+    function fnum(v) { return (v == null || v === '' || isNaN(v)) ? null : Number(v); }
+    function pxF(v) { return (v == null || isNaN(v)) ? '—' : Number(v).toPrecision(6); }
+    function axPx(v) { const n = Math.abs(v); return n >= 1000 ? v.toFixed(0) : (n >= 1 ? v.toFixed(2) : (n >= 0.01 ? v.toFixed(4) : v.toPrecision(3))); }
+    function fmtCandleTime(t) {
+      const d = new Date(t * 1000), p = n => String(n).padStart(2, '0');
+      return `${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+    }
+
+    async function getCandles(symbol, iv) {
+      const ck = symbol + '|' + iv, hit = _candleCache[ck];
+      if (hit && (Date.now() - hit.ts) < 45000) return hit.candles;   // matches the server-side TTL
+      try {
+        const r = await fetch(`/traide/candles?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(iv)}`, { headers: { 'X-Requested-With': 'fetch' } });
+        const candles = (await r.json()).candles || [];
+        _candleCache[ck] = { ts: Date.now(), candles };
+        return candles;
+      } catch (e) { console.warn('candles load failed', e); return (hit && hit.candles) || []; }
+    }
+
+    function buildCandleOption(candles, p) {
+      const up = '#00e6a8', down = '#ff3b5c';
+      const x = candles.map(c => fmtCandleTime(c.t));
+      const k = candles.map(c => [c.o, c.c, c.l, c.h]);   // ECharts candlestick wants [open, close, low, high]
+      const entry = fnum(p.avgEntry), tp = fnum(p.tpPrice), sl = fnum(p.slPrice), mark = fnum(p.currentPrice);
+      // Fit the y-axis to candles AND every reference line, so entry/TP/SL are never clipped off-chart.
+      const ys = [];
+      candles.forEach(c => { ys.push(c.l, c.h); });
+      [entry, tp, sl, mark].forEach(v => { if (v != null) ys.push(v); });
+      const lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * 0.06 || (hi ? hi * 0.01 : 1);
+      const mkLine = (v, color, text, dashed) => ({
+        yAxis: v, lineStyle: { color, width: 1.3, type: dashed ? 'dashed' : 'solid' },
+        label: { formatter: text, color, fontFamily: 'JetBrains Mono', fontSize: 9, position: 'insideEndTop', backgroundColor: 'rgba(5,7,10,0.72)', padding: [1, 3], borderRadius: 3 }
+      });
+      const lines = [];
+      if (entry != null) lines.push(mkLine(entry, '#e6edf3', 'Entry ' + pxF(entry)));
+      if (sl != null) lines.push(mkLine(sl, down, 'SL ' + pxF(sl)));
+      if (tp != null) lines.push(mkLine(tp, up, 'TP ' + pxF(tp)));
+      if (mark != null) lines.push(mkLine(mark, '#2dd4ff', 'Mark ' + pxF(mark), true));
+      return {
+        backgroundColor: 'transparent', animation: false,
+        grid: { left: 8, right: 72, top: 12, bottom: 24, containLabel: true },
+        tooltip: { trigger: 'axis', axisPointer: { type: 'cross' }, backgroundColor: 'rgba(10,14,20,0.95)', borderColor: 'rgba(120,160,200,0.2)',
+          textStyle: { color: '#e6edf3', fontFamily: 'JetBrains Mono', fontSize: 11 },
+          formatter: ps => { const i = ps[0].dataIndex, c = candles[i]; return c ? `${x[i]}<br/>O <b>${pxF(c.o)}</b>　H <b>${pxF(c.h)}</b><br/>L <b>${pxF(c.l)}</b>　C <b>${pxF(c.c)}</b>` : ''; } },
+        xAxis: { type: 'category', data: x, boundaryGap: true, axisLine: { lineStyle: { color: 'rgba(120,160,200,0.18)' } }, axisLabel: { color: '#50637a', fontFamily: 'JetBrains Mono', fontSize: 9, hideOverlap: true }, splitLine: { show: false } },
+        yAxis: { scale: true, min: lo - pad, max: hi + pad, position: 'right', axisLine: { lineStyle: { color: 'rgba(120,160,200,0.18)' } }, axisLabel: { color: '#50637a', fontFamily: 'JetBrains Mono', fontSize: 9, formatter: axPx }, splitLine: { lineStyle: { color: 'rgba(120,160,200,0.06)' } } },
+        series: [{ type: 'candlestick', data: k, barMaxWidth: 14,
+          itemStyle: { color: up, color0: down, borderColor: up, borderColor0: down, borderWidth: 1 },
+          markLine: { silent: true, symbol: 'none', data: lines } }]
+      };
+    }
+
+    async function drawPosChart(key, p) {
+      const st = posExpanded[key];
+      if (!st || !st.el.isConnected) return;
+      if (!st.chart) st.chart = echarts.init(st.el, null, { renderer: 'canvas' });
+      const candles = await getCandles(p.symbol, st.iv);
+      if (!posExpanded[key]) return;        // collapsed while the fetch was in flight
+      if (!candles.length) {
+        st.chart.setOption({ backgroundColor: 'transparent', xAxis: { show: false }, yAxis: { show: false }, series: [],
+          graphic: [{ type: 'text', left: 'center', top: 'middle', silent: true,
+            style: { text: 'price chart unavailable for ' + (p.symbol || ''), fill: 'rgba(138,160,180,0.6)', fontFamily: 'JetBrains Mono', fontSize: 11 } }] }, true);
+      } else {
+        st.chart.setOption(buildCandleOption(candles, p), true);
+      }
+      st.chart.resize();
+    }
+
+    function togglePosChart(idx) {
+      const p = (window._lastPositions || [])[idx]; if (!p) return;
+      const key = posKey(p);
+      if (posExpanded[key]) { if (posExpanded[key].chart) posExpanded[key].chart.dispose(); delete posExpanded[key]; }
+      else { const d = document.createElement('div'); d.className = 'pos-chart'; posExpanded[key] = { el: d, chart: null, iv: '1hour' }; }
+      renderPositions(window._lastPositions);
+    }
+
+    function setPosChartIv(idx, iv) {
+      const p = (window._lastPositions || [])[idx]; if (!p) return;
+      const key = posKey(p); if (!posExpanded[key] || posExpanded[key].iv === iv) return;
+      posExpanded[key].iv = iv;
+      renderPositions(window._lastPositions);
+    }
+
+    // ── Pending (resting) orders: same expandable candlestick as open positions, with the resting
+    //    limit price overlaid so you can see how far price must travel to fill it. ──
+    function pendKey(o) { return (o.symbol || '') + '|' + (o.venue || '') + '|' + (o.price || ''); }
+
+    function buildPendingOption(candles, o) {
+      // Reuse the position chart option, mapping the resting order's limit price onto the entry line
+      // and drawing the latest close as "mark" so the gap to fill is obvious. No TP/SL for a resting order.
+      const last = candles.length ? candles[candles.length - 1].c : null;
+      const opt = buildCandleOption(candles, { avgEntry: o.price, currentPrice: last, tpPrice: null, slPrice: null });
+      const line = (opt.series[0].markLine.data || []).find(l => Math.abs(l.yAxis - Number(o.price)) < 1e-12);
+      if (line) line.label.formatter = ((o.side || '') === 'buy' ? 'Buy @ ' : 'Sell @ ') + pxF(o.price);  // relabel Entry→order
+      return opt;
+    }
+
+    async function drawPendChart(key, o) {
+      const st = pendExpanded[key];
+      if (!st || !st.el.isConnected) return;
+      if (!st.chart) st.chart = echarts.init(st.el, null, { renderer: 'canvas' });
+      const candles = await getCandles(o.symbol, st.iv);
+      if (!pendExpanded[key]) return;
+      if (!candles.length) {
+        st.chart.setOption({ backgroundColor: 'transparent', xAxis: { show: false }, yAxis: { show: false }, series: [],
+          graphic: [{ type: 'text', left: 'center', top: 'middle', silent: true,
+            style: { text: 'price chart unavailable for ' + (o.symbol || ''), fill: 'rgba(138,160,180,0.6)', fontFamily: 'JetBrains Mono', fontSize: 11 } }] }, true);
+      } else {
+        st.chart.setOption(buildPendingOption(candles, o), true);
+      }
+      st.chart.resize();
+    }
+
+    function togglePendChart(idx) {
+      const o = (window._lastPending || [])[idx]; if (!o) return;
+      const key = pendKey(o);
+      if (pendExpanded[key]) { if (pendExpanded[key].chart) pendExpanded[key].chart.dispose(); delete pendExpanded[key]; }
+      else { const d = document.createElement('div'); d.className = 'pos-chart'; pendExpanded[key] = { el: d, chart: null, iv: '1hour' }; }
+      renderPending(window._lastPending);
+    }
+
+    function setPendChartIv(idx, iv) {
+      const o = (window._lastPending || [])[idx]; if (!o) return;
+      const key = pendKey(o); if (!pendExpanded[key] || pendExpanded[key].iv === iv) return;
+      pendExpanded[key].iv = iv;
+      renderPending(window._lastPending);
+    }
+
+    // ── Recently closed positions: entry/exit on candles + the best exit that was on offer ──
+    const _closedCharts = {};   // cidx -> ECharts instance
+    let _closedSig = '';
+
+    function pickClosedIv(c) {
+      const d = (c.openTs && c.closeTs) ? (c.closeTs - c.openTs) : 3600;
+      return d <= 6 * 3600 ? '15min' : (d <= 36 * 3600 ? '1hour' : '4hour');
+    }
+
+    function buildClosedOption(candles, c) {
+      const up = '#00e6a8', down = '#ff3b5c';
+      const x = candles.map(k => fmtCandleTime(k.t));
+      const kd = candles.map(k => [k.o, k.c, k.l, k.h]);
+      const nearest = ts => { if (ts == null) return -1; let bi = -1, bd = Infinity; candles.forEach((cc, ii) => { const d = Math.abs(cc.t - ts); if (d < bd) { bd = d; bi = ii; } }); return bi; };
+      const oi = nearest(c.openTs), ci = nearest(c.closeTs);
+      const entry = fnum(c.entryPrice), exit = fnum(c.exitPrice);
+      const isLong = (c.side || '') !== 'short';
+      // Best exit that was actually available while the trade was open: highest high (long) / lowest
+      // low (short) between open and close. Shows profit left on the table vs where it actually closed.
+      let best = null, bestIdx = -1;
+      candles.forEach((cc, ii) => {
+        if (c.openTs && c.closeTs && (cc.t < c.openTs || cc.t > c.closeTs)) return;
+        const v = isLong ? cc.h : cc.l;
+        if (best == null || (isLong ? v > best : v < best)) { best = v; bestIdx = ii; }
+      });
+      const ys = []; candles.forEach(cc => ys.push(cc.l, cc.h)); [entry, exit, best].forEach(v => { if (v != null) ys.push(v); });
+      const lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * 0.06 || (hi ? hi * 0.01 : 1);
+      const hLine = (v, color, text) => ({ yAxis: v, lineStyle: { color, width: 1.2, type: 'dashed' }, label: { formatter: text, color, fontFamily: 'JetBrains Mono', fontSize: 9, position: 'insideEndTop', backgroundColor: 'rgba(5,7,10,0.72)', padding: [1, 3], borderRadius: 3 } });
+      const vLine = (idx, color, text) => ({ xAxis: idx, lineStyle: { color, width: 1, type: 'dotted' }, label: { formatter: text, color, fontFamily: 'JetBrains Mono', fontSize: 9, position: 'insideEndTop' } });
+      const lines = [];
+      if (entry != null) lines.push(hLine(entry, '#e6edf3', 'Entry ' + pxF(entry)));
+      if (exit != null) lines.push(hLine(exit, '#2dd4ff', 'Exit ' + pxF(exit)));
+      if (best != null && exit != null && Math.abs(best - exit) / (exit || 1) > 0.0005) lines.push(hLine(best, up, 'Best ' + pxF(best)));
+      if (oi >= 0) lines.push(vLine(oi, 'rgba(230,237,243,0.35)', 'open'));
+      if (ci >= 0) lines.push(vLine(ci, 'rgba(45,212,255,0.55)', 'close'));
+      const points = [];
+      if (bestIdx >= 0 && best != null) points.push({ coord: [bestIdx, best], symbol: 'pin', symbolSize: 24, itemStyle: { color: up }, label: { show: false } });
+      return {
+        backgroundColor: 'transparent', animation: false,
+        grid: { left: 8, right: 72, top: 12, bottom: 24, containLabel: true },
+        tooltip: { trigger: 'axis', axisPointer: { type: 'cross' }, backgroundColor: 'rgba(10,14,20,0.95)', borderColor: 'rgba(120,160,200,0.2)', textStyle: { color: '#e6edf3', fontFamily: 'JetBrains Mono', fontSize: 11 },
+          formatter: ps => { const i = ps[0].dataIndex, cc = candles[i]; return cc ? `${x[i]}<br/>O <b>${pxF(cc.o)}</b>　H <b>${pxF(cc.h)}</b><br/>L <b>${pxF(cc.l)}</b>　C <b>${pxF(cc.c)}</b>` : ''; } },
+        xAxis: { type: 'category', data: x, boundaryGap: true, axisLine: { lineStyle: { color: 'rgba(120,160,200,0.18)' } }, axisLabel: { color: '#50637a', fontFamily: 'JetBrains Mono', fontSize: 9, hideOverlap: true }, splitLine: { show: false } },
+        yAxis: { scale: true, min: lo - pad, max: hi + pad, position: 'right', axisLine: { lineStyle: { color: 'rgba(120,160,200,0.18)' } }, axisLabel: { color: '#50637a', fontFamily: 'JetBrains Mono', fontSize: 9, formatter: axPx }, splitLine: { lineStyle: { color: 'rgba(120,160,200,0.06)' } } },
+        series: [{ type: 'candlestick', data: kd, barMaxWidth: 14,
+          itemStyle: { color: up, color0: down, borderColor: up, borderColor0: down, borderWidth: 1 },
+          markLine: { silent: true, symbol: 'none', data: lines }, markPoint: { silent: true, data: points } }]
+      };
+    }
+
+    async function renderClosed(closed) {
+      const box = el('closedBox'); if (!box) return;
+      closed = (closed || []).filter(c => c && c.symbol && c.closeTs).slice(0, 12);
+      if (!closed.length) {
+        box.innerHTML = '<div class="empty">No closed positions yet</div>';
+        Object.values(_closedCharts).forEach(ch => ch.dispose && ch.dispose());
+        for (const k in _closedCharts) delete _closedCharts[k];
+        _closedSig = '';
+        return;
+      }
+      const sig = closed.map(c => c.symbol + '|' + c.closeTs).join(',');
+      if (sig !== _closedSig) {
+        _closedSig = sig;
+        Object.values(_closedCharts).forEach(ch => ch.dispose && ch.dispose());
+        for (const k in _closedCharts) delete _closedCharts[k];
+        const cpx = v => (v == null || isNaN(v)) ? '—' : Number(v).toPrecision(6);
+        const sgn = v => (v >= 0 ? '+' : '') + v;
+        box.innerHTML = closed.map((c, i) => {
+          const sym = esc((c.symbol || '').replace('-USDT', ''));
+          const dur = (c.openTs && c.closeTs) ? Math.max(0, c.closeTs - c.openTs) : null;
+          const durTxt = dur != null ? (dur >= 3600 ? (dur / 3600).toFixed(1) + 'h' : Math.round(dur / 60) + 'm') : '';
+          // Headline = what the trade did to the ACCOUNT; ROE (margin return = price move × leverage) is a detail chip.
+          const head = c.accountPct != null ? c.accountPct : c.roePct;
+          const headTip = c.accountPct != null ? 'effect on the account (% of equity at entry)' : 'return on this position\'s margin (price move × leverage)';
+          const roe = head != null ? `<span class="pos-ret ${c.win ? 'up' : 'down'}" title="${headTip}">${fmtPct(head)}</span>` : `<span class="pos-ret ${c.win ? 'up' : 'down'}">${c.win ? 'win' : 'loss'}</span>`;
+          const when = c.openTs ? `${fmtCandleTime(c.openTs)} → ${fmtCandleTime(c.closeTs)}` : `closed ${relTime(c.closeTs)}`;
+          const eNum = fnum(c.entryPrice), xNum = fnum(c.exitPrice);
+          // Explicit entry → exit prices as text (the chart labels alone were hard to read).
+          const exLine = (eNum != null || xNum != null)
+            ? `<div class="pos-px pos-exline"><span>entry <b>${cpx(eNum)}</b></span><span class="arrow">→</span><span>exit <b>${cpx(xNum)}</b></span></div>` : '';
+          // Entry/exit-quality feedback (unitless R + ATR): outcome, how far it went against the entry
+          // before working (MAE), and how stretched the entry was — so a spectator sees WHY it worked.
+          const fb = [];
+          if (c.realizedR != null) fb.push(`<span class="${c.realizedR >= 0 ? 'up' : 'down'}">${sgn(c.realizedR)}R</span>`);
+          if (c.accountPct != null && c.roePct != null) fb.push(`<span title="return on this position's margin: price move × leverage">ROE ${fmtPct(c.roePct)}</span>`);
+          if (c.maeR != null) fb.push(`<span title="max adverse excursion before it worked">MAE ${c.maeR}R</span>`);
+          if (c.entryExtensionAtr != null) fb.push(`<span title="how stretched the entry was vs the 15m VWAP">entry ${sgn(c.entryExtensionAtr)} ATR</span>`);
+          const fbLine = fb.length
+            ? `<div class="pos-fb">${fb.join('')}${c.betterEntryAvailable ? '<span class="fb-warn">· better entry was available</span>' : ''}</div>` : '';
+          return `<div class="pos">
+            <div class="pos-top">
+              <span class="sym-cell">${coinIcon(c.symbol, 18)}${sym}</span>${famTag(c.setupFamily)}
+              <span class="tags"><span class="tag ${c.side === 'long' ? 'long' : 'short'}">${esc(c.side || '')}</span>${levTag(c.leverage)}${jevTag(c.trader)}</span>
+              ${roe}
+            </div>
+            ${exLine}
+            <div class="pos-px"><span>${when}</span>${durTxt ? `<span>· held ${durTxt}</span>` : ''}</div>
+            ${fbLine}
+            <div class="pos-chart" data-cidx="${i}"></div>
+          </div>`;
+        }).join('');
+      }
+      for (let i = 0; i < closed.length; i++) {
+        const c = closed[i];
+        const slot = box.querySelector(`.pos-chart[data-cidx="${i}"]`);
+        if (!slot) continue;
+        const key = 'c' + i;
+        if (!_closedCharts[key]) _closedCharts[key] = echarts.init(slot, null, { renderer: 'canvas' });
+        const chart = _closedCharts[key];
+        const candles = await getCandles(c.symbol, pickClosedIv(c));
+        if (!candles.length) {
+          chart.setOption({ backgroundColor: 'transparent', xAxis: { show: false }, yAxis: { show: false }, series: [],
+            graphic: [{ type: 'text', left: 'center', top: 'middle', silent: true, style: { text: 'price chart unavailable for ' + (c.symbol || ''), fill: 'rgba(138,160,180,0.6)', fontFamily: 'JetBrains Mono', fontSize: 11 } }] }, true);
+        } else {
+          chart.setOption(buildClosedOption(candles, c), true);
+        }
+        chart.resize();
+      }
+    }
+
+    function renderPositions(positions) {
+      const box = el('positionsBox');
+      window._lastPositions = positions || [];
+      // Drop charts for positions that have since closed, freeing their ECharts instance.
+      const liveKeys = new Set((positions || []).map(posKey));
+      Object.keys(posExpanded).forEach(k => {
+        if (!liveKeys.has(k)) { if (posExpanded[k].chart) posExpanded[k].chart.dispose(); delete posExpanded[k]; }
+      });
+
+      if (!positions || !positions.length) { box.innerHTML = '<div class="empty">No open positions</div>'; return; }
+      const px = v => (v == null || isNaN(v)) ? '—' : Number(v).toPrecision(6);
+      box.innerHTML = positions.map((p, i) => {
+        const sym = esc((p.symbol || '').replace('-USDT', ''));
+        const mark = Number(p.currentPrice), entry = Number(p.avgEntry);
+        const tp = p.tpPrice != null ? Number(p.tpPrice) : null;
+        const sl = p.slPrice != null ? Number(p.slPrice) : null;
+        const moveTo = v => (v != null && mark) ? ((v / mark - 1) * 100) : null;  // signed % the price must move to hit the trigger
+
+        let brk;
+        if (tp != null && sl != null && tp !== sl && mark) {
+          // Map SL→0% (left) and TP→100% (right); works for both long (sl<tp) and short (tp<sl).
+          const span = tp - sl, clamp = x => Math.max(0, Math.min(100, x));
+          const prog = clamp((mark - sl) / span * 100);
+          const entryProg = (entry && !isNaN(entry)) ? clamp((entry - sl) / span * 100) : null;
+          brk = `<div class="bracket">
+              ${entryProg != null ? `<div class="entry-tick" style="left:${entryProg}%" title="entry ${px(entry)}"></div>` : ''}
+              <div class="mark-dot ${cls(p.returnPct)}" style="left:${prog}%" title="mark ${px(mark)}"></div>
+            </div>
+            <div class="bracket-lbl">
+              <span class="sl">SL ${px(sl)} · ${fmtPct(moveTo(sl))}</span>
+              <span class="tp">TP ${px(tp)} · ${fmtPct(moveTo(tp))}</span>
+            </div>`;
+        } else if (tp != null || sl != null) {
+          const parts = [];
+          if (sl != null) parts.push(`<span class="sl">SL ${px(sl)} · ${fmtPct(moveTo(sl))}</span>`);
+          if (tp != null) parts.push(`<span class="tp">TP ${px(tp)} · ${fmtPct(moveTo(tp))}</span>`);
+          brk = `<div class="pos-stops1">${parts.join('<span class="mono-x">·</span>')}</div>`;
+        } else {
+          brk = `<div class="pos-stops1"><span class="mono-x">no active TP/SL</span></div>`;
+        }
+
+        const open = !!posExpanded[posKey(p)];
+        const iv = open ? posExpanded[posKey(p)].iv : '1hour';
+        const ivBtns = ['15min', '1hour', '4hour'].map(v =>
+          `<button class="pos-iv-btn${v === iv ? ' active' : ''}" data-idx="${i}" data-iv="${v}">${v.replace('min', 'm').replace('hour', 'h')}</button>`).join('');
+
+        return `<div class="pos" data-idx="${i}">
+          <div class="pos-top">
+            <span class="sym-cell">${coinIcon(p.symbol, 18)}${sym}</span>${famTag(p.setupFamily)}
+            <span class="tags"><span class="tag ${p.side === 'long' ? 'long' : 'short'}">${esc(p.side || '')}</span><span class="tag ${p.venue === 'futures' ? 'futures' : 'spot'}">${esc(p.venue || '')}</span>${levTag(p.leverage, p.marginMode)}${jevTag(p.trader)}</span>
+            <span class="pos-ret ${cls(p.returnPct)}">${fmtPct(p.returnPct)}</span>
+            <button class="pos-chart-btn${open ? ' open' : ''}" data-idx="${i}" aria-expanded="${open}" title="Toggle price chart">${CHART_ICON}<span>${open ? 'Hide' : 'Chart'}</span></button>
+          </div>
+          <div class="pos-px"><span>entry <b>${px(entry)}</b></span><span>mark <b>${px(mark)}</b></span>${p.lastTs ? `<span>· ${relTime(p.lastTs)}</span>` : ''}</div>
+          ${brk}
+          <div class="pos-chart-wrap" data-idx="${i}"${open ? '' : ' style="display:none"'}>
+            <div class="seg pos-iv">${ivBtns}</div>
+            <div class="pos-chart-slot" data-idx="${i}"></div>
+          </div>
+        </div>`;
+      }).join('');
+
+      // Re-attach each expanded position's persistent chart element into its fresh slot, then redraw.
+      // Moving the node (appendChild) preserves the live ECharts canvas, so the 30s refresh updates
+      // the overlay lines (entry/mark/TP/SL) in place rather than tearing the chart down and back up.
+      positions.forEach((p, i) => {
+        const key = posKey(p);
+        if (!posExpanded[key]) return;
+        const slot = box.querySelector(`.pos-chart-slot[data-idx="${i}"]`);
+        if (slot) { slot.appendChild(posExpanded[key].el); drawPosChart(key, p); }
+      });
+    }
+
+    function renderFeed(feed) {
+      const box = el('feedBox');
+      if (!feed || !feed.length) { box.innerHTML = '<div class="empty">Waiting for decisions…</div>'; return; }
+      box.innerHTML = feed.map(d => {
+        const k = actionKind(d.action);
+        const conf = Math.max(0, Math.min(1, Number(d.confidence || 0)));
+        const confColor = k === 'decline' ? '#50637a' : (k === 'sell' ? '#ff3b5c' : '#00e6a8');
+        return `<div class="feed-item b-${k}">
+          <div>
+            <div class="a-sym">${coinIcon(d.symbol, 18)}${esc((d.symbol||'').replace('-USDT',''))}</div>
+            <div class="conf"><span style="width:${(conf*100).toFixed(0)}%;background:${confColor}"></span></div>
+          </div>
+          <div class="a-reason">
+            <span class="a-action ac-${k}">${esc(d.action||'')}</span>${levTag(d.leverage)}${jevTag(d.trader)}
+            ${d.paper ? '<span class="a-action" style="color:var(--cyan);background:rgba(45,212,255,0.1)">paper</span>' : ''}
+            <div style="margin-top:5px">${esc(d.reason||'')}</div>
+          </div>
+          <div class="a-meta">${(conf*100).toFixed(0)}%<br/>${relTime(d.ts)}</div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderResearch(research) {
+      research = research || {};
+      renderResearchPinned(research);   // watch-list + sentiment — always visible, outside the scroll
+      // Plan messages come from the durable /traide/plans endpoint (several days). Seed from the
+      // snapshot's tail on first paint so the panel isn't empty before that fetch resolves.
+      if (!window._plansLoaded) { renderResearchPlans(research.plans || []); }
+    }
+
+    function renderResearchPlans(plans) {
+      const box = el('researchPlans');
+      if (!plans || !plans.length) { box.innerHTML = '<div class="empty">No research notes yet</div>'; return; }
+      box.innerHTML = plans.map(p => {
+        const who = esc(p.author || 'Research Agent');
+        const when = p.ts ? ` · ${relTime(p.ts)}` : '';
+        const acts = (p.actions || []).filter(Boolean);
+        return `<div class="note">
+          <div class="who">${who}${when}</div>
+          <div class="ttl">${esc(p.title||'Research note')}</div>
+          <div class="body">${esc(p.summary||'')}</div>
+          ${acts.length ? `<ul class="acts">${acts.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
+        </div>`;
+      }).join('');
+    }
+
+    function renderResearchPinned(research) {
+      const triggers = research.triggers || [], sentiments = research.sentiments || [];
+      let html = '';
+      if (triggers.length) {
+        html += `<div class="note"><div class="who">Watching</div><div class="chips">` +
+          triggers.map(t => { const tip = [t.rationale, t.targetPrice != null ? 'target ' + t.targetPrice : '', t.stopPrice != null ? 'stop ' + t.stopPrice : ''].filter(Boolean).join(' · ');
+            return `<span class="chip"${tip ? ` title="${esc(tip)}"` : ''}>${coinIcon(t.symbol, 13)}${esc((t.symbol||'').replace('-USDT',''))} · ${esc(t.direction||'')}</span>`; }).join('') + `</div></div>`;
+      }
+      if (sentiments.length) {
+        html += `<div class="note"><div class="who">Sentiment</div><div class="chips">` +
+          sentiments.map(s => { const sc = Number(s.score || 0); const c = sc > 0 ? 'var(--up)' : (sc < 0 ? 'var(--down)' : 'var(--text-2)');
+            return `<span class="chip" style="color:${c}">${coinIcon(s.symbol, 13)}${esc((s.symbol||'').replace('-USDT',''))} ${sc>0?'+':''}${sc.toFixed(2)}</span>`; }).join('') + `</div></div>`;
+      }
+      el('researchPinned').innerHTML = html;
+    }
+
+    function renderCoins(coins) {
+      const box = el('coinsBox');
+      if (!box) return;
+      if (!coins || !coins.length) { box.innerHTML = '<div class="empty">No coins yet</div>'; return; }
+      const active = coins.filter(c => (c.status || 'active') === 'active');
+      const removed = coins.filter(c => (c.status || 'active') !== 'active');
+      const chip = (c, on) => {
+        const sym = esc((c.symbol || '').replace('-USDT', ''));
+        const tip = [c.reason, c.ts ? relTime(c.ts) : ''].filter(Boolean).join(' · ');
+        const style = on ? 'color:var(--up)' : 'color:var(--text-2);opacity:.65';
+        return `<span class="chip"${tip ? ` title="${esc(tip)}"` : ''} style="${style}">${coinIcon(c.symbol, 13)}${sym}</span>`;
+      };
+      let html = '';
+      if (active.length) html += `<div class="note"><div class="who">Active · trading now</div><div class="chips">${active.map(c => chip(c, true)).join('')}</div></div>`;
+      if (removed.length) html += `<div class="note"><div class="who">Recently removed</div><div class="chips">${removed.map(c => chip(c, false)).join('')}</div></div>`;
+      box.innerHTML = html || '<div class="empty">No coins yet</div>';
+    }
+
+    function renderPending(orders) {
+      const box = el('pendingBox');
+      if (!box) return;
+      orders = (orders || []).filter(o => o && o.symbol);
+      window._lastPending = orders;
+      // Drop charts for orders that are no longer resting (filled/cancelled), freeing their ECharts instance.
+      const liveKeys = new Set(orders.map(pendKey));
+      Object.keys(pendExpanded).forEach(k => {
+        if (!liveKeys.has(k)) { if (pendExpanded[k].chart) pendExpanded[k].chart.dispose(); delete pendExpanded[k]; }
+      });
+      if (!orders.length) { box.innerHTML = '<div class="empty">No resting orders</div>'; return; }
+      const px = v => (v == null || isNaN(v)) ? '—' : Number(v).toPrecision(6);
+      box.innerHTML = orders.map((o, i) => {
+        const sym = esc((o.symbol || '').replace('-USDT', ''));
+        const buy = (o.side || '') === 'buy';
+        const sideTag = `<span class="tag ${buy ? 'long' : 'short'}">${esc(o.side || '')}</span>`;
+        const venueTag = `<span class="tag ${o.venue === 'futures' ? 'futures' : 'spot'}">${esc(o.venue || '')}</span>`;
+        const kindTag = o.kind === 'reduce'
+          ? '<span class="tag" style="color:var(--cyan);background:rgba(45,212,255,0.1)">reduce-only</span>'
+          : '<span class="tag" style="color:var(--amber);background:rgba(255,176,32,0.1)">entry</span>';
+        const waitFor = o.price != null ? `${esc((o.type || 'limit'))} @ <b>${px(o.price)}</b>` : esc(o.type || 'limit');
+        const open = !!pendExpanded[pendKey(o)];
+        const iv = open ? pendExpanded[pendKey(o)].iv : '1hour';
+        const ivBtns = ['15min', '1hour', '4hour'].map(v =>
+          `<button class="pos-iv-btn${v === iv ? ' active' : ''}" data-idx="${i}" data-iv="${v}">${v.replace('min', 'm').replace('hour', 'h')}</button>`).join('');
+        return `<div class="pos" data-idx="${i}">
+          <div class="pos-top">
+            <span class="sym-cell">${coinIcon(o.symbol, 18)}${sym}</span>
+            <span class="tags">${sideTag}${venueTag}${kindTag}${levTag(o.leverage)}${jevTag(o.trader)}</span>
+            ${o.ts ? `<span class="a-meta" style="margin-left:auto">${relTime(o.ts)}</span>` : ''}
+            <button class="pos-chart-btn${open ? ' open' : ''}" data-idx="${i}" aria-expanded="${open}" title="Toggle price chart">${CHART_ICON}<span>${open ? 'Hide' : 'Chart'}</span></button>
+          </div>
+          <div class="pos-px"><span>waiting: ${waitFor}</span>${o.botEntry ? '<span>· bot entry</span>' : ''}${o.setupFamily ? `<span>· ${esc(FAM_LABEL[o.setupFamily] || o.setupFamily)}</span>` : ''}</div>
+          <div class="pos-chart-wrap pend-chart-wrap" data-idx="${i}"${open ? '' : ' style="display:none"'}>
+            <div class="seg pos-iv">${ivBtns}</div>
+            <div class="pos-chart-slot pend-chart-slot" data-idx="${i}"></div>
+          </div>
+        </div>`;
+      }).join('');
+      // Re-attach each expanded order's persistent chart element into its fresh slot, then redraw
+      // (same pattern as open positions, so the 30s refresh updates in place instead of tearing down).
+      orders.forEach((o, i) => {
+        const key = pendKey(o);
+        if (!pendExpanded[key]) return;
+        const slot = box.querySelector(`.pend-chart-slot[data-idx="${i}"]`);
+        if (slot) { slot.appendChild(pendExpanded[key].el); drawPendChart(key, o); }
+      });
+    }
+
+    function renderNotes(notes) {
+      const box = el('notesBox');
+      notes = notes || {};
+      const all = [...(notes.permanent || []).map(n => ({ ...n, kind: 'permanent' })), ...(notes.temporary || []).map(n => ({ ...n, kind: 'temporary' }))];
+      if (!all.length) { box.innerHTML = '<div class="empty">No supervisor notes</div>'; return; }
+      all.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+      box.innerHTML = all.map(n => `<div class="note"><div class="who">${esc(n.author || 'Supervisor')} · ${n.kind}${n.ts ? ` · ${relTime(n.ts)}` : ''}</div><div class="body">${esc(n.content||'')}</div></div>`).join('');
+    }
+
+    function renderVenue(kpis) {
+      const box = el('venueBreak');
+      if (!kpis) { box.innerHTML = ''; return; }
+      function block(name, b) {
+        b = b || {};
+        const wr = b.winRate != null ? (b.winRate * 100).toFixed(0) + '%' : '—';
+        return `<div class="vstat"><div class="vh">${name}</div>
+          <div class="vrow"><span>Win rate</span><b>${wr}</b></div>
+          <div class="vrow"><span>Wins / Losses</span><b>${b.wins||0} / ${b.losses||0}</b></div>
+          <div class="vrow"><span>Trades</span><b>${b.totalTrades||0}</b></div></div>`;
+      }
+      box.innerHTML = block('Spot', kpis.spot) + block('Futures', kpis.futures);
+    }
+
+    // Strategy edge. This answers a different question from the win/loss panel: win rate mixes the
+    // direction call together with fill quality and exit management, so a bot can show a healthy win
+    // rate while its signal predicts nothing. This measures the signal ALONE — forward return from the
+    // market price at the moment of the call, signed by the traded direction — against the round-trip
+    // cost it has to clear. Each setup family is scored separately, and risk follows whichever pays.
+    const FAM_LABEL = {
+      continuation: 'Continuation', fade_extreme: 'Fade extreme',
+      breakout: 'Breakout', range_edge: 'Range edge',
+      funding_carry: 'Funding carry', macro_event: 'Macro event', other: 'Other',
+    };
+    // Leverage chip (a ratio such as 2× — the payload never carries a size). Empty when unknown, so a
+    // payload from before the publisher sent leverage renders exactly as it did.
+    const fmtLev = v => { const n = Number(v); return (v == null || !isFinite(n) || n <= 0) ? null : ((Math.abs(n - Math.round(n)) < 0.05 ? n.toFixed(0) : n.toFixed(1)) + '×'); };
+    function levTag(v, mode) {
+      const t = fmtLev(v); if (!t) return '';
+      const m = mode ? `${esc(mode)} margin, ` : '';
+      return `<span class="tag lev" title="${m}${t} leverage">${t}</span>`;
+    }
+
+    // Dual-run chip: only rows the second trader (Jev) opened carry one, so a pre-dual-run payload is unchanged.
+    function jevTag(t) {
+      return t === 'jev'
+        ? '<span class="tag jev" title="Opened by Jev (typesafe.ai), the dual run\'s second trader — exits are code-managed (bracket + trail)">JEV</span>'
+        : '';
+    }
+
+    // Family chip shown on individual positions/orders (aggregate scores live in the edge panel).
+    function famTag(f) {
+      if (!f) return '';
+      const label = (FAM_LABEL[f] || f);
+      return `<span class="fam-tag f-${esc(f)}" title="setup family — scored in Strategy edge">${esc(label)}</span>`;
+    }
+    function verdictClass(v) {
+      return v === 'edge' ? 'v-edge' : (v === 'no edge' ? 'v-none' : 'v-wait');
+    }
+    function renderStrategyEdge(s) {
+      const box = el('edgeBox');
+      if (!box) return;
+      const e = s && s.strategyEdge;
+      if (!e) { box.innerHTML = '<div class="empty">Not published yet</div>'; return; }
+
+      const v = e.verdict || 'insufficient data';
+      const n = e.n || 0;
+      const best = e.bestHorizon ? (e.byHorizon || {})[e.bestHorizon] : null;
+      const cost = e.costPct;
+      const headline = {
+        'edge': 'The direction calls <b>predict</b> — mean forward return clears the cost of trading.',
+        'no edge': 'The direction calls do <b>not</b> clear trading costs. Exits and sizing cannot fix a signal that does not predict; setup selection is the lever.',
+        'insufficient data': 'Not enough settled signals yet to judge. Each entry is scored once its measurement horizon elapses.',
+      }[v] || '';
+
+      let meta = [];
+      if (best) {
+        meta.push(`<span>horizon <b>${esc(e.bestHorizon)}</b></span>`);
+        meta.push(`<span>mean <b class="${cls(best.mean_pct)}">${fmtPct(best.mean_pct)}</b></span>`);
+        meta.push(`<span>hit <b>${best.hit_rate != null ? (best.hit_rate * 100).toFixed(0) + '%' : '—'}</b></span>`);
+        meta.push(`<span>net of cost <b class="${cls(best.net_of_cost_pct)}">${fmtPct(best.net_of_cost_pct)}</b></span>`);
+      }
+      if (cost != null) meta.push(`<span>cost hurdle <b>${fmtPct(cost)}</b></span>`);
+      meta.push(`<span>samples <b>${n}</b></span>`);
+
+      let html = `<div class="edge-verdict">
+          <span class="badge ${verdictClass(v)}">${esc(v)}</span>
+          <span class="vtext">${headline}</span>
+        </div>
+        <div class="edge-meta">${meta.join('')}</div>`;
+
+      const fams = e.byFamily || {};
+      const riskBy = e.familyRiskFactor || {};
+      const names = Object.keys(fams);
+      if (names.length) {
+        // Worst-performing family first: the one costing money is the one worth looking at.
+        names.sort((a, b) => (fams[a].mean_pct ?? 0) - (fams[b].mean_pct ?? 0));
+        html += '<div class="fam-grid">' + names.map(name => {
+          const f = fams[name] || {};
+          const fv = f.verdict || 'insufficient data';
+          const risk = riskBy[name] != null ? Number(riskBy[name]) : 1;
+          const pct = Math.max(0, Math.min(1, risk)) * 100;
+          return `<div class="fam">
+            <div class="fh">
+              <span class="fname">${esc(FAM_LABEL[name] || name)}</span>
+              <span class="fv ${verdictClass(fv)}">${esc(fv === 'insufficient data' ? 'untested' : fv)}</span>
+            </div>
+            <div class="frow"><span>Forward return</span><b class="${cls(f.mean_pct)}">${fmtPct(f.mean_pct)}</b></div>
+            <div class="frow"><span>Hit rate</span><b>${f.hit_rate != null ? (f.hit_rate * 100).toFixed(0) + '%' : '—'}</b></div>
+            <div class="frow"><span>Net of cost</span><b class="${cls(f.net_of_cost_pct)}">${fmtPct(f.net_of_cost_pct)}</b></div>
+            <div class="frow"><span>Samples</span><b>${f.n || 0}</b></div>
+            <div class="risk">
+              <div class="rl"><span>Risk allocated</span><span>×${risk.toFixed(2)}</span></div>
+              <div class="rbar"><i class="${risk < 1 ? 'dim' : ''}" style="width:${pct}%"></i></div>
+            </div>
+          </div>`;
+        }).join('') + '</div>';
+      }
+      box.innerHTML = html;
+    }
+
+    // ── Taker flow ───────────────────────────────────────────────────────────────────────────────
+    // Every other panel here reads closed candles: what price DID. This one reads WHO was pushing it
+    // — the share of taker volume lifting the offer, sampled from the public trade tape each poll.
+    //
+    // Two halves, answering different questions. The live readings are the current state of the
+    // market and move between agent runs. The horizon table is the experiment: that reading is
+    // stamped onto every direction call, and what is shown is the forward return of calls made WITH
+    // the flow minus those made AGAINST it. The spread form matters — "with-flow calls returned
+    // +0.1%" says nothing if every call returned +0.1%, so subtracting the against group cancels the
+    // book's own directional bias.
+    //
+    // Verdicts are staged deliberately: `informative` means the spread clears its own error bar,
+    // `tradable` means it also clears the round trip. Only the second would be worth acting on, and
+    // at a ~0.2% round trip against a few basis points of short-horizon drift it is expected to fail.
+    // Nothing in the trading path reads any of this — it is published so the experiment can be
+    // watched while it runs rather than graded once in private.
+    const HZ_LABEL = { '5m': '5 minutes', '15m': '15 minutes', '60m': '1 hour', '240m': '4 hours' };
+    function flowVerdictClass(v) {
+      return v === 'tradable' ? 'v-edge'
+        : (v === 'informative' ? 'v-info'
+        : (v === 'no information' ? 'v-none' : 'v-wait'));
+    }
+    // Seconds-since, not a timestamp — the publisher sends an age so the reading dates itself.
+    function fmtAge(sec) {
+      if (sec == null || isNaN(sec)) return '—';
+      const s = Math.max(0, Math.round(Number(sec)));
+      if (s < 60) return s + 's ago';
+      if (s < 3600) return Math.floor(s / 60) + 'm ago';
+      return Math.floor(s / 3600) + 'h ago';
+    }
+
+    // Expanded state and the snapshot to re-render from, kept outside the function because the panel
+    // is rebuilt from scratch every 30s poll and the toggle has to survive that.
+    let flowExpanded = false;
+    let lastTakerFlowSnapshot = null;
+    // How many tape cards the collapsed state shows. On a phone the grid is one card per row, so the
+    // count is what bounds the page — two is a comparison and still leaves the panel under a
+    // screenful; on a desktop four is a single row of the auto-fit grid.
+    function flowPreviewCount() {
+      return window.matchMedia('(max-width: 900px)').matches ? 2 : 4;
+    }
+
+    function renderTakerFlow(s) {
+      const box = el('takerFlowBox');
+      if (!box) return;
+      lastTakerFlowSnapshot = s;
+      const t = s && s.takerFlow;
+      if (!t) { box.innerHTML = '<div class="empty">Not published yet</div>'; return; }
+
+      const v = t.verdict || 'insufficient data';
+      const band = t.neutralBand != null ? Number(t.neutralBand) : 0.05;
+      const headline = {
+        'tradable': 'Calls taken <b>with</b> the tape are beating calls taken against it by more than a round trip costs — the bar this was not expected to clear. Worth reading against coverage and sample count before believing it.',
+        'informative': 'The tape <b>separates</b> the calls that worked from the ones that did not, but the gap does not cover the round trip. Information, not yet a trade.',
+        'no information': 'The tape at signal time does <b>not</b> separate the calls that worked from the ones that did not — the expected result. Order-flow imbalance is largely contemporaneous, and the forecastable part decays inside a minute.',
+        'insufficient data': 'Collecting. Every direction call is stamped with the tape reading that was current when it was made, then scored once its horizon elapses.',
+      }[v] || '';
+
+      let html = `<div class="edge-verdict">
+          <span class="badge ${flowVerdictClass(v)}">${esc(v === 'insufficient data' ? 'measuring' : v)}</span>
+          <span class="vtext">${headline}</span>
+        </div>`;
+
+      const live = t.live || {};
+      // Most lopsided tape first: a book split 50/50 is the absence of the thing this panel measures.
+      const syms = Object.keys(live).sort((a, b) =>
+        Math.abs((live[b].buyShare != null ? live[b].buyShare : 0.5) - 0.5)
+        - Math.abs((live[a].buyShare != null ? live[a].buyShare : 0.5) - 0.5));
+      if (syms.length) {
+        const hiddenCount = Math.max(0, syms.length - flowPreviewCount());
+        const open = flowExpanded || !hiddenCount;
+        const shown = open ? syms : syms.slice(0, flowPreviewCount());
+        html += '<div class="flow-sub">Live tape · share of taker volume lifting the offer'
+          + (hiddenCount
+              ? `<button type="button" class="flow-more${flowExpanded ? ' open' : ''}"
+                   aria-expanded="${flowExpanded}" aria-controls="flowGrid"
+                   title="${flowExpanded ? 'Show only the most lopsided' : 'Show every symbol being sampled'}"
+                 >${flowExpanded ? 'Show fewer' : '+' + hiddenCount + ' more'}</button>`
+              : '')
+          + '</div>';
+        html += `<div class="flow-grid${open ? ' open' : ''}" id="flowGrid">` + shown.map(sym => {
+          const r = live[sym] || {};
+          const share = Number(r.buyShare);
+          const pct = Math.max(0, Math.min(1, share)) * 100;
+          const ew = r.buyShareEwma != null ? Math.max(0, Math.min(1, Number(r.buyShareEwma))) * 100 : null;
+          const tone = share > 0.5 + band ? 'up' : (share < 0.5 - band ? 'down' : 'flat');
+          // The producer samples the tape every poll (~60s) and stops publishing a symbol entirely
+          // once it is ~10 min old, so anything that arrives here is at most that. Flag well below
+          // the drop point instead: several missed polls is a stalling sampler, and a stale tape
+          // looks exactly like a calm one unless it is labelled.
+          const stale = r.ageSec != null && r.ageSec > 300;
+          const span = r.spanSec != null ? Math.round(Number(r.spanSec)) + 's' : '—';
+          return `<div class="flow" title="Volume-weighted against one-vote-per-trade: a buy share well above the by-trade share is a few large buyers among many small sellers.">
+            <div class="fh">
+              ${coinIcon(sym, 15)}
+              <span class="fsym">${esc(sym.replace(/-?USDT$/i, ''))}</span>
+              <span class="fage${stale ? ' stale' : ''}">${fmtAge(r.ageSec)}</span>
+            </div>
+            <div class="fbig ${tone}">${isFinite(share) ? (share * 100).toFixed(0) + '%' : '—'}<u>buy</u></div>
+            <div class="fbar">
+              <i class="buy" style="width:${pct.toFixed(1)}%"></i><i class="sell" style="width:${(100 - pct).toFixed(1)}%"></i>
+              ${ew != null ? `<u style="left:${ew.toFixed(1)}%" title="smoothed across polls: ${ew.toFixed(0)}%"></u>` : ''}
+            </div>
+            <div class="frow"><span>Smoothed</span><b>${ew != null ? ew.toFixed(0) + '%' : '—'}</b></div>
+            <div class="frow"><span>By trade count</span><b>${r.buyTradeShare != null ? (Number(r.buyTradeShare) * 100).toFixed(0) + '%' : '—'}</b></div>
+            <div class="frow"><span>Tape</span><b>${r.trades || 0} fills · ${span}</b></div>
+          </div>`;
+        }).join('') + '</div>';
+      } else if (t.enabled === false) {
+        html += '<div class="empty" style="margin-top:12px">Tape sampling is switched off — '
+              + 'the measurement below reports what it already collected.</div>';
+      } else {
+        html += '<div class="empty" style="margin-top:12px">No tape reading from the last poll yet.</div>';
+      }
+
+      const hz = t.byHorizon || {};
+      const keys = Object.keys(hz).sort((a, b) => parseFloat(a) - parseFloat(b));
+      if (keys.length) {
+        html += '<div class="flow-sub">Does it predict? · calls with the flow, minus calls against it</div>';
+        html += '<div class="fam-grid">' + keys.map(k => {
+          const r = hz[k] || {};
+          const w = r.with || {}, a = r.against || {};
+          const fv = r.verdict || 'insufficient data';
+          // The error bar belongs beside the spread: at these sample sizes it is usually the larger
+          // of the two numbers, and a spread quoted without it invites reading noise as a result.
+          const se = r.spread_stderr_pct != null
+            ? ` <span class="fse">± ${Math.abs(Number(r.spread_stderr_pct)).toFixed(2)}</span>` : '';
+          return `<div class="fam">
+            <div class="fh">
+              <span class="fname">${esc(HZ_LABEL[k] || k)}</span>
+              <span class="fv ${flowVerdictClass(fv)}">${esc(fv === 'insufficient data' ? 'untested' : fv)}</span>
+            </div>
+            <div class="frow"><span>With flow</span><b class="${cls(w.mean_pct)}">${fmtPct(w.mean_pct)}</b></div>
+            <div class="frow"><span>Against flow</span><b class="${cls(a.mean_pct)}">${fmtPct(a.mean_pct)}</b></div>
+            <div class="frow"><span>Spread</span><b class="${cls(r.spread_pct)}">${fmtPct(r.spread_pct)}${se}</b></div>
+            <div class="frow"><span>Samples</span><b>${w.n || 0} with / ${a.n || 0} against</b></div>
+          </div>`;
+        }).join('') + '</div>';
+      }
+
+      const meta = [];
+      if (t.coverage != null) meta.push(`<span>coverage <b>${(Number(t.coverage) * 100).toFixed(0)}%</b> of calls</span>`);
+      if (t.costPct != null) meta.push(`<span>cost hurdle <b>${fmtPct(t.costPct)}</b></span>`);
+      meta.push(`<span>neutral band <b>±${(band * 100).toFixed(0)}%</b></span>`);
+      meta.push(`<span>scored <b>${t.n || 0}</b></span>`);
+      html += `<div class="edge-meta">${meta.join('')}</div>`;
+      html += '<div class="flow-note">Read the verdict against coverage — a spread measured over a fraction of '
+            + 'the calls is a claim about that fraction. Nothing in the trading path acts on this panel: the tape '
+            + 'is recorded and scored, never obeyed.</div>';
+      box.innerHTML = html;
+    }
+
+    // Minutes -> a human gap ("in 22m", "in 3h 05m", "in 2d 4h").
+    function fmtIn(mins) {
+      const m = Math.max(0, Math.round(Number(mins) || 0));
+      if (m < 60) return `in ${m}m`;
+      if (m < 1440) return `in ${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
+      return `in ${Math.floor(m / 1440)}d ${Math.floor((m % 1440) / 60)}h`;
+    }
+
+    function renderMacroEvents(s) {
+      const box = el('macroBox');
+      if (!box) return;
+      const mx = s && s.macroEvents;
+      if (!mx) { box.innerHTML = '<div class="empty">Not published yet</div>'; return; }
+
+      const w = mx.activeWindow;
+      const blocked = !!mx.entriesBlockedNow;
+      const before = mx.windowBeforeMin != null ? mx.windowBeforeMin : 60;
+      const after = mx.windowAfterMin != null ? mx.windowAfterMin : 60;
+
+      let badge, cls_, text;
+      if (blocked && w) {
+        badge = 'blackout'; cls_ = 'm-block';
+        text = `<b>${esc(w.name)}</b> lands in <b>${Math.round(w.minutesTo)} min</b> — no <b>new</b> risk is being opened. `
+             + 'Open positions are untouched and keep their brackets.';
+      } else if (w && w.phase === 'after') {
+        badge = 'event window'; cls_ = 'm-live';
+        text = `<b>${esc(w.name)}</b> was <b>${Math.round(w.minutesSince)} min</b> ago — the resolution window is live, `
+             + 'so a <b>macro event</b> setup can be taken and is scored like any other playbook.';
+      } else if (mx.enabled === false) {
+        badge = 'disabled'; cls_ = 'm-clear';
+        text = 'The macro guard is switched off. The calendar below is shown for information only.';
+      } else {
+        badge = 'clear'; cls_ = 'm-clear';
+        text = `No high-impact release within ${before} min, so trading is unrestricted. `
+             + 'These dates are published a year ahead — the bot reads a calendar, it does not race headlines.';
+      }
+
+      let html = `<div class="macro-state">
+          <span class="badge ${cls_}">${badge}</span>
+          <span class="vtext">${text}</span>
+        </div>`;
+
+      const ups = mx.upcoming || [];
+      if (ups.length) {
+        html += '<div class="macro-list">' + ups.map(e => {
+          const soon = (e.inMinutes != null) && e.inMinutes <= before;
+          return `<div class="macro-ev${soon ? ' soon' : ''}">
+            <span class="mdot"></span>
+            <span class="mname" title="${esc(e.name)}">${esc(e.name)}</span>
+            <span class="mimp">${esc(e.impact || 'high')}</span>
+            <span class="mwhen">${fmtIn(e.inMinutes)}</span>
+          </div>`;
+        }).join('') + '</div>';
+      } else {
+        html += '<div class="empty" style="margin-top:12px">No upcoming releases on the calendar — '
+              + 'nothing is blocked. The research agent refreshes this.</div>';
+      }
+
+      // A stale calendar means NO blackout is in force. Say so rather than let an empty list imply calm.
+      const age = mx.calendarAgeHours;
+      if (age == null) {
+        html += '<div class="macro-stale">Calendar has never been fetched — no blackout can be in force.</div>';
+      } else if (age > 48) {
+        html += `<div class="macro-stale">Calendar last refreshed ${Math.round(age)}h ago — it may be missing recent events.</div>`;
+      }
+      html += `<div class="edge-meta"><span>blackout <b>${before}m</b> before</span>`
+            + `<span>event window <b>${after}m</b> after</span></div>`;
+      box.innerHTML = html;
+    }
+
+    function renderExitDiscipline(s) {
+      const box = el('exitDiscBox');
+      if (!box) return;
+      const x = s && s.exitDiscipline;
+      if (!x) { box.innerHTML = '<div class="empty">Not published yet</div>'; return; }
+
+      const v = x.verdict || 'insufficient data';
+      const n = x.n || 0;
+      // deltaR is positive when closing early HELPED — this panel must be able to say either.
+      const d = x.deltaR;
+      const badgeCls = v === 'closes add value' ? 'v-edge' : (v === 'closes destroy value' ? 'v-none' : 'v-wait');
+      const headline = {
+        'closes add value': 'Closing early is <b>beating</b> the brackets — mostly by stepping out before a stop.',
+        'closes destroy value': 'Closing early is <b>costing</b> more than it saves. A bracket already states the thesis and its invalidation level; leaving before either is reached only helps when something genuinely changed.',
+        'neutral': 'Closing early and letting the bracket run are coming out about level.',
+        'insufficient data': 'Not enough closes scored yet. Each discretionary exit is compared with what its own bracket would have returned.',
+      }[v] || '';
+
+      let html = `<div class="edge-verdict">
+          <span class="badge ${badgeCls}">${esc(v === 'insufficient data' ? 'measuring' : v.replace('closes ', ''))}</span>
+          <span class="vtext">${headline}</span>
+        </div>`;
+
+      if (n) {
+        html += `<div class="xd-cmp">
+          <div class="xd-cell"><div class="xl">Taken by closing</div><div class="xv ${cls(x.takenR)}">${fmtR(x.takenR)}</div></div>
+          <div class="xd-cell"><div class="xl">If brackets ran</div><div class="xv ${cls(x.bracketR)}">${fmtR(x.bracketR)}</div></div>
+          <div class="xd-cell"><div class="xl">Difference</div><div class="xv ${cls(d)}">${fmtR(d)}</div></div>
+          <div class="xd-cell"><div class="xl">Beat their bracket</div><div class="xv">${x.beatBracket || 0}<span style="color:var(--text-3);font-size:0.8rem">/${n}</span></div></div>
+        </div>`;
+
+        const fams = x.byFamily || {};
+        const names = Object.keys(fams);
+        if (names.length) {
+          names.sort((a, b) => (fams[a].deltaR ?? 0) - (fams[b].deltaR ?? 0));
+          html += '<div class="fam-grid">' + names.map(name => {
+            const f = fams[name] || {};
+            return `<div class="fam">
+              <div class="fh"><span class="fname">${esc(FAM_LABEL[name] || name)}</span></div>
+              <div class="frow"><span>Closes scored</span><b>${f.n || 0}</b></div>
+              <div class="frow"><span>Difference</span><b class="${cls(f.deltaR)}">${fmtR(f.deltaR)}</b></div>
+            </div>`;
+          }).join('') + '</div>';
+        }
+        html += `<div class="edge-meta"><span>your closes scored <b>${n}</b></span>`
+              + (x.deltaRPerTrade != null ? `<span>per trade <b class="${cls(x.deltaRPerTrade)}">${fmtR(x.deltaRPerTrade)}</b></span>` : '')
+              + '</div>';
+      }
+      const pr = (x.otherExits || {}).protection;
+      if (pr && pr.n) {
+        html += `<div class="edge-meta" style="margin-top:6px"><span>trailing-stop exits <b>${pr.n}</b></span>`
+              + `<span>vs letting the bracket run <b class="${cls(pr.deltaR)}">${fmtR(pr.deltaR)}</b></span>`
+              + `<span style="color:var(--text-3)">(the code's trail, not the model — not in the verdict)</span></div>`;
+        // Same record split by the entry's regime: the trail is expected to be negative in a trend and
+        // positive in chop. Only once both rows exist is a regime-adaptive trail justified.
+        const tbr = x.trailByRegime || {};
+        const keys = Object.keys(tbr);
+        if (keys.length) {
+          keys.sort((a, b) => (tbr[a].deltaR ?? 0) - (tbr[b].deltaR ?? 0));
+          html += `<div class="edge-meta" style="margin-top:4px"><span style="color:var(--text-3)">by regime at entry</span>`
+                + keys.map(k => `<span>${esc(k)} <b>${tbr[k].n}</b> <b class="${cls(tbr[k].deltaR)}">${fmtR(tbr[k].deltaR)}</b></span>`).join('')
+                + `</div>`;
+        }
+      }
+      box.innerHTML = html;
+    }
+
+    // ── The judge: helps Luna instead of trading. Calls are judged blind to their side and scored on the settled
+    // return next to Luna's own stated confidence; run triage predicts whether a flat-book review makes a call.
+    function renderJudge(s) {
+      const panel = el('judgePanel'), box = el('judgeBox');
+      if (!panel || !box) return;
+      const j = s && s.judge;
+      if (!j || j.mode === 'off') { panel.style.display = 'none'; return; }
+      panel.style.display = '';
+      const c = j.calls || {};
+      const v = c.verdict || 'insufficient data';
+      const live = j.mode === 'live';
+      const badge = { 'informative': ['ranks calls', 'v-edge'], 'inverted': ['backwards', 'v-none'],
+                      'not demonstrated': ['no edge yet', 'v-wait'] }[v] || ['measuring', 'v-wait'];
+      const headline = {
+        'informative': 'Its blind read <b>ranks</b> Luna\'s calls: the ones it rated low did worse than the ones it rated high.'
+          + (c.shrinkLowBand ? (live ? ' Calls in its low band now trade at the explore size.' : ' In live mode, calls in its low band would trade at the explore size.') : ''),
+        'inverted': 'Its read runs <b>backwards</b> on Luna\'s calls, so nothing acts on it (Jev\'s confidence did the same).',
+        'not demonstrated': 'Not shown to rank Luna\'s calls yet, so it changes nothing. It is scored on every call until it does.',
+      }[v] || `Collecting judged calls (${c.n || 0} of the ${j.minSamples || 20} it needs before it is scored). Each direction call gets a second opinion that cannot see Luna's side, scored once the market settles.`;
+      let html = `<div class="edge-verdict"><span class="badge ${badge[1]}">${esc(badge[0])}</span><span class="vtext">${headline}</span></div>`;
+      // who is judging: the judge and the optional control, each with its own health since the bot's last start
+      const health = st => !st || !st.state || st.state === 'idle' ? 'waiting for its first call'
+        : st.state === 'error' ? `<span class="down">error</span> ${esc(st.reason || '')}`
+        : `<span class="up">ok</span>${st.latencyMsP50 != null ? ' · ' + st.latencyMsP50 + ' ms' : ''}`;
+      const stAll = j.status || {};
+      const who = [[`Judge · ${j.backend === 'openai' ? 'Decisions API' : 'Microsoft'}`,
+                    j.model || (j.backend === 'openai' ? 'gpt-6-luna' : 'Decision-1'),
+                    (j.backend === 'openai' ? 'reads the state + 3 charts' : 'reads the state as text'), stAll.primary]];
+      if (j.control) who.push([`Control · ${j.control === 'microsoft' ? 'Microsoft' : 'Decisions API'}`,
+                               j.controlModel || (j.control === 'microsoft' ? 'Decision-1' : 'gpt-6-luna'),
+                               'same questions, as text', stAll.control]);
+      html += '<div class="xd-cmp">' + who.map(([label, model, what, st]) => `<div class="xd-cell">
+          <div class="xl">${esc(label)}</div><div class="xv" style="font-size:1rem">${esc(model)}</div>
+          <div class="xs">${esc(what)}</div><div class="xs">${health(st)}</div></div>`).join('') + '</div>';
+      const rk = c.ranking || {}, lc = c.lunaConfidence || {};
+      const rho = r => (r && r.rho != null) ? `${r.rho >= 0 ? '+' : ''}${Number(r.rho).toFixed(2)}` : '—';
+      const tTxt = r => (r && r.t != null) ? ` <span style="color:var(--text-3);font-size:0.75rem">t ${Number(r.t).toFixed(1)}</span>` : '';
+      if (c.n) {
+        html += `<div class="xd-cmp">
+          <div class="xd-cell"><div class="xl">Calls judged</div><div class="xv">${c.n}</div></div>
+          <div class="xd-cell"><div class="xl">Judge ranks them</div><div class="xv ${cls(rk.rho)}">${rho(rk)}${tTxt(rk)}</div></div>
+          <div class="xd-cell"><div class="xl">Luna's confidence</div><div class="xv ${cls(lc.rho)}">${rho(lc)}${tTxt(lc)}</div></div>
+          <div class="xd-cell"><div class="xl">Agrees with Luna</div><div class="xv">${c.agreeShare != null ? Math.round(c.agreeShare * 100) + '%' : '—'}</div></div>
+        </div>`;
+        const bands = c.bands || {};
+        const names = [['low', 'Rated low'], ['mid', 'Rated middle'], ['high', 'Rated high']].filter(([k]) => bands[k]);
+        if (names.length) {
+          html += '<div class="fam-grid">' + names.map(([k, label]) => {
+            const b = bands[k] || {};
+            return `<div class="fam">
+              <div class="fh"><span class="fname">${label}</span></div>
+              <div class="frow"><span>Calls</span><b>${b.n || 0}</b></div>
+              <div class="frow"><span>Net after cost</span><b class="${cls(b.netPct)}">${fmtPct(b.netPct)}</b></div>
+              <div class="frow"><span>t</span><b>${b.t != null ? Number(b.t).toFixed(1) : '—'}</b></div>
+            </div>`;
+          }).join('') + '</div>';
+        }
+        const ag = c.agree || {}, dis = c.disagree || {}, bench = c.onBenchedSides || {};
+        html += `<div class="edge-meta">`
+              + (ag.n ? `<span>when it agreed <b class="${cls(ag.netPct)}">${fmtPct(ag.netPct)}</b> (${ag.n})</span>` : '')
+              + (dis.n ? `<span>when it disagreed <b class="${cls(dis.netPct)}">${fmtPct(dis.netPct)}</b> (${dis.n})</span>` : '')
+              + (bench.n ? `<span>rated high on a benched side <b class="${cls(bench.netPct)}">${fmtPct(bench.netPct)}</b> (${bench.n})</span>` : '')
+              + (c.orderSpreadP50 != null ? `<span>option-order spread <b>${Number(c.orderSpreadP50).toFixed(2)}</b></span>` : '')
+              + `</div>`;
+      }
+      const cc = j.controlCalls || {};
+      if (cc.n) {
+        const crk = cc.ranking || {};
+        html += `<div class="edge-meta" style="margin-top:8px"><span style="color:var(--text-3)">control on the same calls</span>`
+              + `<span>${esc(j.controlModel || 'control')} ranks them <b class="${cls(crk.rho)}">${rho(crk)}</b>${tTxt(crk)}</span>`
+              + `<span>${esc(cc.verdict || 'insufficient data')}</span><span>${cc.n} calls</span></div>`;
+      }
+      const t = j.triage || {}, day = t.last24h || {}, pol = t.policy || {};
+      if (day.asked || (t.all || {}).asked) {
+        const useful = day.usefulShare != null ? Math.round(day.usefulShare * 100) + '%' : '—';
+        html += `<div class="edge-meta" style="margin-top:8px"><span style="color:var(--text-3)">run triage, 24h</span>`
+              + `<span>runs asked <b>${day.asked || 0}</b></span><span>made a call <b>${useful}</b></span>`
+              + `<span>${live ? 'skipped' : 'would skip'} <b>${live ? (day.skipped || 0) : (day.wouldSkip || 0)}</b></span>`
+              + (pol.auc != null ? `<span>AUC <b>${Number(pol.auc).toFixed(2)}</b></span>` : '')
+              + `<span>${pol.armed ? `threshold <b>${Number(pol.threshold).toFixed(2)}</b>, misses ${Math.round((pol.missShare || 0) * 100)}%` : esc(pol.reason || 'measuring')}</span>`
+              + `</div>`;
+      }
+      html += `<div class="edge-meta" style="margin-top:6px;color:var(--text-3)"><span>${esc(j.mode)}</span>`
+            + `<span>${live ? 'acts only once its own record proves it (shrink-only)' : 'records and scores only, never touches a trade'}</span></div>`;
+      box.innerHTML = html;
+    }
+
+    // ── Head to head: Jev vs the LLM agent, each judged only on its own record (dualRun = jev.dual_run_report) ──
+    // Identity is a colored MARK beside the name (--jev / --llm, validated categorical slots); values stay in text
+    // tokens, signed values in the page's up/down colors. Every chart has a table twin under "Numbers behind the charts".
+    const h2hCharts = {};
+    function h2hChart(id) {
+      if (!h2hCharts[id]) h2hCharts[id] = echarts.init(el(id), null, { renderer: 'canvas' });
+      return h2hCharts[id];
+    }
+    window.addEventListener('resize', () => Object.values(h2hCharts).forEach(c => c.resize()));
+    const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+    const H2H_HZ = { '15m': '15m', '60m': '1h', '240m': '4h' };
+    const H2H_TIP = { backgroundColor: 'rgba(10,14,20,0.95)', borderColor: 'rgba(120,160,200,0.2)',
+                      textStyle: { color: '#e6edf3', fontFamily: 'JetBrains Mono', fontSize: 11 } };
+    const H2H_LEGEND = { top: 0, right: 0, itemGap: 16, textStyle: { color: '#8aa0b4', fontFamily: 'JetBrains Mono', fontSize: 10 } };
+    const H2H_ZERO = { silent: true, symbol: 'none', label: { show: false },
+                       lineStyle: { color: 'rgba(120,160,200,0.32)', width: 1, type: 'solid' }, data: [{ yAxis: 0 }] };
+    const lineKey = c => `<span style="display:inline-block;width:12px;height:2px;border-radius:1px;background:${c};vertical-align:middle;margin-right:6px"></span>`;
+    const boxKey = c => `<span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${c};vertical-align:middle;margin-right:6px"></span>`;
+    const utcStamp = ts => new Date(ts * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+    const pctRate = v => (v == null || !isFinite(v)) ? '—' : (Number(v) * 100).toFixed(0) + '%';
+    // The LLM is named by its model ("gpt-6-luna" → "Luna"), so a model switch renames it without a code change.
+    function traderName(key, model) {
+      if (key === 'jev') return 'Jev';
+      const last = String(model || '').split(/[-_\s]/).pop() || '';
+      return /^[a-z]{3,}$/i.test(last) ? last[0].toUpperCase() + last.slice(1).toLowerCase() : (model || 'LLM agent');
+    }
+    function verdictWords(t) {
+      if (!t || !t.verdict || t.verdict === 'insufficient data') return 'measuring';
+      if (t.verdict === 'no edge') return 'no edge';
+      return (t.tStat != null && t.tStat >= 1) ? 'edge' : 'positive, unproven';
+    }
+    // Like for like: the longest horizon BOTH traders have scored calls at.
+    function commonHorizon(tr) {
+      for (const h of ['240m', '60m', '15m']) {
+        if (['jev', 'llm'].every(k => ((((tr[k] || {}).byHorizon || {})[h]) || {}).n)) return h;
+      }
+      return null;
+    }
+
+    // Real money: cumulative % of the account from each trader's own closed trades, as a step line per trader.
+    function renderH2hRace(dr, tr, C, N) {
+      const chart = h2hChart('h2hRace');
+      const surface = cssVar('--s1') || '#0e131b';
+      const since = (dr.since || 0) * 1000;
+      // An archived run's race ends where the experiment did, not at today.
+      const stopMs = dr.mode === 'archived' && dr.archived && dr.archived.until ? dr.archived.until * 1000 : null;
+      const endMs = Math.max(stopMs || Date.now(), since + 1);
+      const totals = {};
+      const series = ['jev', 'llm'].map(k => {
+        let cum = 0;
+        const data = since ? [{ value: [since, 0], symbol: 'none' }] : [];
+        ((tr[k] || {}).curve || []).forEach(p => {
+          if (p.accountPct == null || !isFinite(p.accountPct)) return;
+          cum += Number(p.accountPct);
+          data.push({ value: [p.ts * 1000, +cum.toFixed(4)], trade: p });
+        });
+        data.push({ value: [endMs, +cum.toFixed(4)], symbol: 'none' });
+        totals[k] = cum;
+        return {
+          name: N[k], type: 'line', step: 'end', data, symbol: 'circle', symbolSize: 8, showAllSymbol: true, z: 3,
+          lineStyle: { width: 2, color: C[k], cap: 'round', join: 'round' },
+          itemStyle: { color: C[k], borderColor: surface, borderWidth: 2 },
+          emphasis: { focus: 'series' },
+          endLabel: { show: true, formatter: () => `${N[k]} ${fmtPct(cum, 2)}`, color: '#8aa0b4',
+                      fontFamily: 'JetBrains Mono', fontSize: 10, distance: 8 },
+          markLine: k === 'jev' ? H2H_ZERO : undefined,
+        };
+      });
+      // End labels only when they cannot collide; the legend + tooltip carry identity otherwise.
+      const vals = Object.values(totals), span = Math.max(0.05, ...vals.map(Math.abs)) * 2;
+      if (Math.abs(vals[0] - vals[1]) < span * 0.12) series.forEach(sr => { sr.endLabel.show = false; });
+      const asOf = (k, x) => {
+        const d = series[k === 'jev' ? 0 : 1].data;
+        let v = 0;
+        for (const p of d) { if (p.value[0] <= x) v = p.value[1]; else break; }
+        return v;
+      };
+      chart.setOption({
+        backgroundColor: 'transparent', animationDuration: 400,
+        legend: { ...H2H_LEGEND, icon: 'rect', itemWidth: 14, itemHeight: 2, data: series.map(sr => sr.name) },
+        grid: { left: 54, right: series.some(sr => sr.endLabel.show) ? 112 : 18, top: 30, bottom: 28 },
+        tooltip: {
+          trigger: 'axis', ...H2H_TIP,
+          axisPointer: { type: 'line', snap: true, lineStyle: { color: 'rgba(120,160,200,0.35)', width: 1, type: 'solid' } },
+          formatter: params => {
+            const x = params[0].axisValue;
+            let out = `<span style="color:#8aa0b4">${esc(utcStamp(x / 1000))}</span>`;
+            ['jev', 'llm'].forEach(k => { out += `<br/>${lineKey(C[k])}<b>${fmtPct(asOf(k, x), 2)}</b> <span style="color:#8aa0b4">${esc(N[k])} so far</span>`; });
+            params.filter(p => p.data && p.data.trade && Math.abs(p.data.value[0] - x) < 60000).forEach(p => {
+              const t = p.data.trade;
+              out += `<br/><span style="color:#8aa0b4">${esc(p.seriesName)} closed ${esc((t.symbol || '').replace('-USDT', ''))}: </span>`
+                   + `<b>${fmtPct(t.accountPct, 2)}</b><span style="color:#8aa0b4"> · ${fmtR(t.r)}</span>`;
+            });
+            return out;
+          },
+        },
+        xAxis: { type: 'time', min: since || null, max: endMs, ...AXIS, splitLine: { show: false },
+                 axisLabel: { ...AXIS.axisLabel, formatter: '{MMM} {d}', hideOverlap: true } },
+        yAxis: { type: 'value', ...AXIS, splitLine: { lineStyle: { color: 'rgba(120,160,200,0.07)', type: 'solid' } },
+                 axisLabel: { ...AXIS.axisLabel, formatter: v => (v > 0 ? '+' : '') + v.toFixed(2) + '%' } },
+        series,
+      }, true);
+      chart.resize();
+    }
+
+    // Call quality: net move per call after cost at each horizon — grouped bars from one zero baseline.
+    function renderH2hCalls(tr, C, N) {
+      const chart = h2hChart('h2hCalls');
+      const hz = ['15m', '60m', '240m'];
+      const series = ['jev', 'llm'].map(k => ({
+        name: N[k], type: 'bar', barMaxWidth: 24, barGap: '12%',
+        itemStyle: { color: C[k] },
+        data: hz.map(h => {
+          const r = (((tr[k] || {}).byHorizon || {})[h]) || null;
+          if (!r || !r.n || r.netPct == null) return { value: null };
+          const v = Number(r.netPct);
+          return { value: v, row: r, itemStyle: { color: C[k], borderRadius: v >= 0 ? [4, 4, 0, 0] : [0, 0, 4, 4] } };
+        }),
+        markLine: k === 'jev' ? H2H_ZERO : undefined,
+      }));
+      chart.setOption({
+        backgroundColor: 'transparent', animationDuration: 400,
+        legend: { ...H2H_LEGEND, icon: 'roundRect', itemWidth: 10, itemHeight: 10, data: series.map(sr => sr.name) },
+        grid: { left: 54, right: 12, top: 30, bottom: 26 },
+        tooltip: {
+          trigger: 'axis', ...H2H_TIP, axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(120,160,200,0.06)' } },
+          formatter: params => {
+            let out = `<span style="color:#8aa0b4">${H2H_HZ[hz[params[0].dataIndex]]} after the call</span>`;
+            params.forEach((p, i) => {
+              const r = p.data && p.data.row, k = i === 0 ? 'jev' : 'llm';
+              out += `<br/>${boxKey(C[k])}<b>${r ? fmtPct(r.netPct, 3) : '—'}</b> <span style="color:#8aa0b4">${esc(p.seriesName)}`
+                   + (r ? ` · right way ${pctRate(r.hitRate)} · ${r.n} calls${r.t != null ? ' · t ' + Number(r.t).toFixed(2) : ''}` : '') + '</span>';
+            });
+            return out;
+          },
+        },
+        xAxis: { type: 'category', data: hz.map(h => H2H_HZ[h] + ' later'), ...AXIS, axisTick: { show: false } },
+        yAxis: { type: 'value', ...AXIS, splitLine: { lineStyle: { color: 'rgba(120,160,200,0.07)', type: 'solid' } },
+                 axisLabel: { ...AXIS.axisLabel, formatter: v => (v > 0 ? '+' : '') + v.toFixed(2) + '%' } },
+        series,
+      }, true);
+      chart.resize();
+    }
+
+    // Calibration: share of calls that went the right way, by the confidence the trader stated (50% = coin flip).
+    function renderH2hCal(tr, C, N) {
+      const chart = h2hChart('h2hCal');
+      const bandsOf = k => ((tr[k] || {}).calibration || []);
+      const bands = (bandsOf('jev').length ? bandsOf('jev') : bandsOf('llm')).map(r => r.band);
+      const series = ['jev', 'llm'].map((k, i) => ({
+        name: N[k], type: 'bar', barMaxWidth: 24, barGap: '12%',
+        itemStyle: { color: C[k], borderRadius: [4, 4, 0, 0] },
+        data: bands.map(b => {
+          const r = bandsOf(k).find(x => x.band === b);
+          return (r && r.n && r.rightWay != null) ? { value: +(r.rightWay * 100).toFixed(1), row: r } : { value: null };
+        }),
+        markLine: i === 0 ? { silent: true, symbol: 'none', lineStyle: { color: 'rgba(120,160,200,0.32)', width: 1, type: 'solid' },
+                              label: { show: true, position: 'insideEndTop', formatter: 'coin flip', color: '#50637a', fontFamily: 'JetBrains Mono', fontSize: 9 },
+                              data: [{ yAxis: 50 }] } : undefined,
+      }));
+      chart.setOption({
+        backgroundColor: 'transparent', animationDuration: 400,
+        legend: { ...H2H_LEGEND, icon: 'roundRect', itemWidth: 10, itemHeight: 10, data: series.map(sr => sr.name) },
+        grid: { left: 44, right: 12, top: 30, bottom: 26 },
+        tooltip: {
+          trigger: 'axis', ...H2H_TIP, axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(120,160,200,0.06)' } },
+          formatter: params => {
+            let out = `<span style="color:#8aa0b4">stated confidence ${esc(bands[params[0].dataIndex])}</span>`;
+            params.forEach((p, i) => {
+              const r = p.data && p.data.row, k = i === 0 ? 'jev' : 'llm';
+              out += `<br/>${boxKey(C[k])}<b>${r ? pctRate(r.rightWay) : '—'}</b> <span style="color:#8aa0b4">${esc(p.seriesName)}${r ? ` right way · ${r.n} calls` : ' · no calls'}</span>`;
+            });
+            return out;
+          },
+        },
+        xAxis: { type: 'category', data: bands, ...AXIS, axisTick: { show: false } },
+        yAxis: { type: 'value', min: 0, max: 100, interval: 25, ...AXIS,
+                 splitLine: { lineStyle: { color: 'rgba(120,160,200,0.07)', type: 'solid' } },
+                 axisLabel: { ...AXIS.axisLabel, formatter: v => v + '%' } },
+        series,
+      }, true);
+      chart.resize();
+    }
+
+    function renderDualRun(s) {
+      const section = el('h2hSection'), box = el('dualRunBox');
+      if (!section || !box) return;
+      const dr = s && s.dualRun;
+      if (!dr || ((dr.mode === 'off' || dr.mode === 'archived') && !dr.traders)) { section.style.display = 'none'; return; }
+      section.style.display = '';
+      const tr = dr.traders || {};
+      const K = ['jev', 'llm'];
+      const T = k => tr[k] || {};
+      const C = { jev: cssVar('--jev') || '#3987e5', llm: cssVar('--llm') || '#d95926' };
+      const N = { jev: traderName('jev'), llm: traderName('llm', T('llm').model) };
+      // JEV_MODE=archived: the experiment is over. Its final record is frozen over Jev's own window
+      // (archived.since → archived.until), so the panel moves below the live sections and says so.
+      const arc = dr.mode === 'archived' ? (dr.archived || {}) : null;
+      const day = ts => new Date(ts * 1000).toISOString().slice(0, 10);
+      el('dualRunPanel').classList.toggle('archived', !!arc);
+      if (arc && !section.dataset.moved) {
+        const foot = document.querySelector('footer');
+        if (foot) foot.parentNode.insertBefore(section, foot);
+        section.dataset.moved = '1';
+      }
+      el('h2hLabel').textContent = arc ? `Archived experiment · ${N.jev} vs ${N.llm}` : `${N.jev} vs ${N.llm}`;
+      el('h2hTitle').innerHTML = `${esc(N.jev)} vs ${esc(N.llm)}` + (arc ? '<span class="tag archived">ARCHIVED</span>' : '');
+      el('h2hSub').textContent = arc
+        ? `· stopped experiment, ${arc.since ? day(arc.since) : '?'} to ${arc.until ? day(arc.until) : '?'}`
+          + (arc.days != null ? ` (${Math.round(arc.days)} days)` : '') + ' · final record, both traders over the same window'
+        : '· two traders, one account, same gates, each scored only on its own calls'
+          + (dr.since ? ` since ${utcStamp(dr.since)}` : '');
+      const H = commonHorizon(tr);
+      const hrow = k => (H ? ((T(k).byHorizon || {})[H] || {}) : {});
+
+      // Headline: the two like-for-like facts in words, then whether either record is more than noise.
+      const facts = [];
+      if (K.some(k => T(k).accountPctSum != null || T(k).closes)) {
+        facts.push(`Real money: <b>${esc(N.jev)} ${fmtPct(T('jev').accountPctSum || 0, 2)}</b> vs <b>${esc(N.llm)} ${fmtPct(T('llm').accountPctSum || 0, 2)}</b> of the account`
+          + ` <span style="color:var(--text-3)">(${T('jev').closes || 0} vs ${T('llm').closes || 0} trades)</span>`);
+      }
+      if (H) {
+        facts.push(`Calls, ${H2H_HZ[H]} later, after cost: <b>${esc(N.jev)} ${fmtPct(hrow('jev').netPct, 2)}</b> vs <b>${esc(N.llm)} ${fmtPct(hrow('llm').netPct, 2)}</b> per call`);
+      }
+      const proof = K.map(k => {
+        const t = hrow(k).t;
+        if (t == null) return `${N[k]}: still measuring`;
+        const tt = `t ${Number(t).toFixed(1)}`;
+        return t >= 1 ? `${N[k]}'s calls have an edge (${tt})` : (t <= -1 ? `${N[k]}'s calls lose money (${tt})` : `${N[k]} not proven either way (${tt})`);
+      }).join(' · ');
+      const stopped = arc ? `Stopped ${arc.until ? day(arc.until) : ''}. No new ${esc(N.jev)} calls since; this is how it finished.<br/>` : '';
+      el('h2hHeadline').innerHTML = stopped + (facts.join('<br/>') || 'Measuring…')
+        + `<span class="h2h-note">${esc(proof)} — |t| ≥ 1 is where a record stops being noise, the same bar each playbook's stake is judged on.</span>`;
+
+      // Scoreboard: one tile per question, both traders in each; "ahead" marks the better number.
+      const tile = (label, cells, compare = true) => {
+        const v = K.map(k => cells[k].v);
+        const lead = (compare && v.every(x => x != null && isFinite(x)) && v[0] !== v[1]) ? (v[0] > v[1] ? 'jev' : 'llm') : null;
+        return `<div class="h2h-tile"><div class="lbl">${esc(label)}</div>` + K.map(k => {
+          const c = cells[k];
+          return `<div class="row"><span class="who"><i style="background:${C[k]}"></i>${esc(N[k])}${lead === k ? '<span class="ahead" title="the better number of the two">▲<span class="ahead-txt"> ahead</span></span>' : ''}</span>`
+               + `<span class="val ${c.cls || ''}">${c.txt}${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</span></div>`;
+        }).join('') + '</div>';
+      };
+      const per = f => Object.fromEntries(K.map(k => [k, f(k)]));
+      let tiles = tile('Real money · % of account', per(k => ({ v: T(k).accountPctSum, cls: cls(T(k).accountPctSum),
+        txt: T(k).accountPctSum != null ? fmtPct(T(k).accountPctSum, 2) : '—', sub: `${T(k).closes || 0} trades` })));
+      tiles += tile('Trades won', per(k => ({ v: T(k).winRate, txt: pctRate(T(k).winRate), sub: T(k).closes ? `${T(k).wins || 0} of ${T(k).closes}` : '' })));
+      tiles += tile('Average per trade', per(k => ({ v: T(k).avgR, cls: cls(T(k).avgR), txt: fmtR(T(k).avgR), sub: 'of its risk' })));
+      if (H) {
+        tiles += tile(`Calls · net after cost (${H2H_HZ[H]})`, per(k => ({ v: hrow(k).netPct, cls: cls(hrow(k).netPct), txt: fmtPct(hrow(k).netPct, 2),
+          sub: hrow(k).t != null ? `t ${Number(hrow(k).t).toFixed(1)}` : '' })));
+        tiles += tile(`Right direction (${H2H_HZ[H]})`, per(k => ({ v: hrow(k).hitRate, txt: pctRate(hrow(k).hitRate), sub: `${hrow(k).n || 0} calls` })));
+      }
+      tiles += tile('Verdict on its calls', per(k => ({ v: null, cls: 'word', txt: esc(verdictWords(T(k))), sub: '' })), false);
+      el('h2hScore').innerHTML = tiles;
+
+      renderH2hRace(dr, tr, C, N);
+      renderH2hCalls(tr, C, N);
+      renderH2hCal(tr, C, N);
+
+      // Below the charts: Jev's live status, the numbers behind every chart, and every recent answer (collapsed).
+      const wasOpen = { nums: !!(el('h2hNums') && el('h2hNums').open), answers: !!(el('h2hAnswers') && el('h2hAnswers').open) };
+      const hhmm = ts => ts ? new Date(ts * 1000).toISOString().slice(11, 16) : '';
+      const modeText = { live: 'live — Jev places trial-size real entries through the same gates', shadow: 'shadow — every Jev call runs the full gate chain and is scored, no orders', off: 'off' }[dr.mode] || dr.mode;
+      let html = '';
+      const st = dr.status;
+      if (arc) {
+        html += `<div class="dr-status"><span class="badge v-wait">archived</span> ${esc(N.jev)} ran from <b>${arc.since ? utcStamp(arc.since) : '?'}</b>`
+          + ` to <b>${arc.until ? utcStamp(arc.until) : '?'}</b> · no calls, orders or position checks since · numbers frozen</div>`;
+      } else if (st) {
+        const oc = st.outcomes || {};
+        const bits = ['placed', 'shadow', 'refused', 'stand_aside', 'error'].filter(k => oc[k]).map(k => `${k.replace('_', ' ')} <b>${oc[k]}</b>`);
+        const mg = st.managed || {};
+        const mbits = Object.keys(mg).map(k => `${esc(k)} <b>${mg[k]}</b>`);
+        if (mbits.length) bits.push('own positions: ' + mbits.join(', '));
+        const age = Math.max(0, Math.round((Date.now() / 1000 - st.ts) / 60));
+        html += st.state === 'ok'
+          ? `<div class="dr-status"><span class="badge ${dr.mode === 'live' ? 'v-edge' : 'v-wait'}" title="${esc(modeText)}">${esc(dr.mode || 'off')}</span> Jev's last pass <b>${hhmm(st.ts)} UTC</b> (${age} min ago) · asked <b>${st.asked}</b>${bits.length ? ' · ' + bits.join(' · ') : ''}`
+            + `${st.medianLatencyMs != null ? ` · <b>${st.medianLatencyMs} ms</b>/answer` : ''}${st.resolvedModel ? ` · ${esc(st.resolvedModel)}` : ''}${st.traced ? ' · traced' : ''}</div>`
+          : `<div class="dr-status s-${esc(st.state)}">${st.state === 'idle' ? 'idle' : 'error'} since ${hhmm(st.ts)} UTC — ${esc(st.reason || 'unknown')}</div>`;
+      } else {
+        html += `<div class="dr-status s-idle">no pass yet — Jev runs right after each trading-agent run</div>`;
+      }
+
+      // Table twins of the three charts (the WCAG-clean way to read every value) + the exit comparison.
+      const hz = ['15m', '60m', '240m'];
+      const hcell = (k, h) => {
+        const r = ((T(k).byHorizon || {})[h]);
+        if (!r || !r.n) return '<td class="grp">—</td><td>—</td><td>—</td><td>—</td>';
+        return `<td class="grp">${r.n}</td><td>${pctRate(r.hitRate)}</td><td class="${cls(r.netPct)}">${fmtPct(r.netPct, 3)}</td><td>${r.t != null ? Number(r.t).toFixed(2) : '—'}</td>`;
+      };
+      let nums = `<table class="dr-hz"><thead>
+          <tr><th></th><th colspan="4" class="grp" style="text-align:center">${esc(N.jev)}</th><th colspan="4" class="grp" style="text-align:center">${esc(N.llm)}</th></tr>
+          <tr><th>call quality</th><th class="grp">calls</th><th>right way</th><th>net</th><th>t</th><th class="grp">calls</th><th>right way</th><th>net</th><th>t</th></tr>
+        </thead><tbody>` + hz.map(h => `<tr><td>${H2H_HZ[h]} later</td>${hcell('jev', h)}${hcell('llm', h)}</tr>`).join('') + `</tbody></table>
+        <div class="dr-hint">Each call's price move in the direction it chose, after round-trip cost, over the same window for both
+        traders (overlapping calls on one coin count once). "Right way" = share of calls the market moved toward.</div>`;
+      const cal = k => (T(k).calibration || []);
+      const bands = (cal('jev').length ? cal('jev') : cal('llm')).map(r => r.band);
+      if (bands.length) {
+        const ccell = (k, b) => { const r = cal(k).find(x => x.band === b); return (!r || !r.n) ? '<td class="grp">—</td><td>—</td>' : `<td class="grp">${r.n}</td><td>${pctRate(r.rightWay)}</td>`; };
+        nums += `<table class="dr-hz"><thead>
+            <tr><th></th><th colspan="2" class="grp" style="text-align:center">${esc(N.jev)}</th><th colspan="2" class="grp" style="text-align:center">${esc(N.llm)}</th></tr>
+            <tr><th>stated confidence</th><th class="grp">calls</th><th>right way (1h)</th><th class="grp">calls</th><th>right way (1h)</th></tr>
+          </thead><tbody>` + bands.map(b => `<tr><td>${esc(b)}</td>${ccell('jev', b)}${ccell('llm', b)}</tr>`).join('') + `</tbody></table>
+          <div class="dr-hint">If confidence meant something, the right-way share would climb with it.</div>`;
+      }
+      const trades = K.flatMap(k => (T(k).curve || []).map(p => ({ ...p, k }))).sort((a, b) => b.ts - a.ts);
+      if (trades.length) {
+        nums += `<table class="dr-hz"><thead><tr><th>real trades (closed)</th><th class="grp">trader</th><th>coin</th><th>% of account</th><th>R</th></tr></thead><tbody>`
+          + trades.map(p => `<tr><td>${esc(utcStamp(p.ts))}</td><td class="grp">${boxKey(C[p.k])}${esc(N[p.k])}</td><td>${esc((p.symbol || '').replace('-USDT', ''))}</td>`
+                          + `<td class="${cls(p.accountPct)}">${p.accountPct != null ? fmtPct(p.accountPct, 2) : '—'}</td><td class="${cls(p.r)}">${fmtR(p.r)}</td></tr>`).join('')
+          + `</tbody></table>`;
+      }
+      const ex = k => T(k).exits || {};
+      nums += `<div class="edge-meta">` + K.map(k => `<span>${esc(N[k])}'s own early closes vs the exit rules <b class="${cls(ex(k).deltaR)}">${ex(k).n ? fmtR(ex(k).deltaR) + ' (' + ex(k).n + ')' : '—'}</b></span>`).join('') + `</div>`;
+      html += `<details class="h2h-more" id="h2hNums"${wasOpen.nums ? ' open' : ''}><summary>Numbers behind the charts</summary>${nums}</details>`;
+
+      // Every recent Jev answer: what it said, what the LLM said at the same time, the plan code built, what the order
+      // path did, and how the market answered. Counted over the answer log's own window (last N answers).
+      const oc = dr.outcomes || {}, ag = dr.agreement || {};
+      const agN = (ag.agree || 0) + (ag.disagree || 0);
+      let ans = `<div class="edge-meta">`
+            + ['placed', 'shadow', 'refused', 'stand_aside', 'error'].filter(k => oc[k]).map(k => `<span>${esc(k.replace('_', ' '))} <b>${oc[k]}</b></span>`).join('')
+            + (agN ? `<span>same side as ${esc(N.llm)} <b>${ag.agree || 0}/${agN}</b></span>` : '')
+            + (dr.medianLatencyMs != null ? `<span>median answer <b>${dr.medianLatencyMs} ms</b></span>` : '')
+            + (dr.orderStability ? `<span title="each direction question is asked in 3 option orders and averaged">option-order sensitivity <b>±${Number(dr.orderStability.medianSpread).toFixed(2)}</b></span>` : '')
+            + `</div>`;
+      const rows = dr.recent || [];
+      if (rows.length) {
+        const fwd = f => !f ? '<span class="pend">—</span>'
+          : ['15m', '60m', '240m'].map(h => f[h] == null ? `<span class="pend">…</span>` : `<span class="${cls(f[h])}">${fmtPct(f[h], 2)}</span>`).join('');
+        ans += `<div class="dr-list"><div class="dr-row dr-head"><span>UTC</span><span>coin</span><span>Jev</span><span>${esc(N.llm)} then</span><span>plan → what happened</span><span>moved its way 15m · 1h · 4h</span></div>` + rows.map(r => {
+          const p = r.probabilities || {};
+          if (r.kind === 'manage') {
+            // Jev looking after its OWN open position: where it stands, what it chose, what code did.
+            const pct = v => Math.max(0, Math.min(100, (Number(v) || 0) * 100)).toFixed(0);
+            const mbar = `<div class="dr-probs" title="hold ${pct(p.hold)}% · protect ${pct(p.protect)}% · extend ${pct(p.extend)}% · close ${pct(p.close)}%"><i class="pa" style="width:${pct(p.hold)}%"></i><i class="pl" style="width:${pct(p.protect)}%"></i><i style="width:${pct(p.extend)}%;background:var(--cyan)"></i><i class="ps" style="width:${pct(p.close)}%"></i></div>`;
+            const o = r.outcome || '';
+            const where = [r.side, r.currentR != null ? 'now ' + fmtR(r.currentR) : null, r.peakR != null ? 'best ' + fmtR(r.peakR) : null].filter(Boolean).join(' · ');
+            const sub = [r.detail, r.thesisIntact != null ? 'thesis intact ' + Number(r.thesisIntact).toFixed(2) : null].filter(Boolean).join(' · ');
+            return `<div class="dr-row">
+              <span class="dr-t">${esc(hhmm(r.ts))}</span>
+              <span class="sym-cell">${coinIcon(r.symbol, 14)}${esc((r.symbol || '').replace('-USDT', ''))}</span>
+              <span><span class="tag jev">MANAGE</span> <b>${esc(r.action || '—')}</b>${r.confidence != null ? ' ' + Number(r.confidence).toFixed(2) : ''}${mbar}</span>
+              <span class="dr-llm"><span class="dr-lbl">position</span>${esc(where)}</span>
+              <span class="dr-o" title="${esc([o, sub].filter(Boolean).join(' · '))}"><span class="o-${esc(o)}">${esc(o)}</span>${sub ? `<span class="dr-sub">${esc(sub)}</span>` : ''}</span>
+              <span class="dr-fwd"><span class="pend">its own position</span></span>
+            </div>`;
+          }
+          const pct = v => Math.max(0, Math.min(100, (Number(v) || 0) * 100)).toFixed(0);
+          const dir = r.direction === 'long' || r.direction === 'short'
+            ? `<span class="tag ${r.direction}">${esc(r.direction)}</span> <b>${r.confidence != null ? Number(r.confidence).toFixed(2) : ''}</b>`
+            : `<span style="color:var(--text-3)">${esc((r.direction || '—').replace('_', ' '))}${r.confidence != null ? ' ' + Number(r.confidence).toFixed(2) : ''}</span>`;
+          const bar = `<div class="dr-probs" title="P(long) ${pct(p.long)}% · P(short) ${pct(p.short)}% · P(stand aside) ${pct(p.stand_aside)}%"><i class="pl" style="width:${pct(p.long)}%"></i><i class="ps" style="width:${pct(p.short)}%"></i><i class="pa" style="width:${pct(p.stand_aside)}%"></i></div>`;
+          const llm = r.llm ? `<span class="tag ${r.llm.side}">${esc(r.llm.side)}</span>${r.llm.confidence != null ? ' ' + Number(r.llm.confidence).toFixed(2) : ''}${r.llm.side === r.direction ? ' ✓' : (r.direction === 'long' || r.direction === 'short' ? ' ✗' : '')}` : '<span style="color:var(--text-3)">no call</span>';
+          const o = r.outcome || '';
+          const plan = (r.direction === 'long' || r.direction === 'short')
+            ? [FAM_LABEL[r.setupFamily] || r.setupFamily, r.entryKind && r.entryKind.replace('_', ' '), r.targetNetR != null ? r.targetNetR + 'R target' : null, r.stopAtr != null ? 'stop ' + r.stopAtr + '×ATR' : null].filter(Boolean).join(' · ')
+            : '';
+          const res = r.result ? `trade closed ${fmtR(r.result.realizedR)}${r.result.closeType ? ' (' + String(r.result.closeType).toLowerCase().replace('_', ' ') + ')' : ''}` : null;
+          const why = [res, r.detail, r.repeat ? 'repeat — not stored again' : (r.recorded ? 'scored' : null), r.stake ? 'stake ' + r.stake : null, r.heldBy ? r.heldBy + ' holds it' : null].filter(Boolean).join(' · ');
+          return `<div class="dr-row">
+            <span class="dr-t">${esc(hhmm(r.ts))}</span>
+            <span class="sym-cell">${coinIcon(r.symbol, 14)}${esc((r.symbol || '').replace('-USDT', ''))}</span>
+            <span>${dir}${bar}</span>
+            <span class="dr-llm"><span class="dr-lbl">${esc(N.llm)} then</span>${llm}</span>
+            <span class="dr-o" title="${esc([o.replace('_', ' '), plan, why].filter(Boolean).join(' · '))}"><span class="o-${esc(o)}">${esc(o.replace('_', ' '))}</span>${plan ? ' · ' + esc(plan) : ''}${why ? `<span class="dr-sub">${esc(why)}</span>` : ''}</span>
+            <span class="dr-fwd"><span class="dr-lbl">moved its way</span>${fwd(r.fwdPct)}</span>
+          </div>`;
+        }).join('') + '</div>';
+      }
+      const recentTxt = dr.recentSince ? ` — last ${dr.recentN || ''} answers since ${utcStamp(dr.recentSince)}` : '';
+      if (!arc || rows.length) {
+        html += `<details class="h2h-more" id="h2hAnswers"${wasOpen.answers ? ' open' : ''}><summary>${arc ? 'Jev\'s last answers' : 'Every recent Jev answer'}${recentTxt}</summary>${ans}</details>`;
+      }
+      box.innerHTML = html;
+    }
+
+    function renderKpis(s) {
+      const k = s.kpis || {};
+      const wins = k.wins || 0, losses = k.losses || 0, total = wins + losses;
+      const wr = total ? (wins / total * 100) : (k.winRate != null ? k.winRate * 100 : 0);
+      el('kWin').innerHTML = total ? `<span class="${wr>=50?'up':'down'}">${wr.toFixed(0)}%</span>` : '—';
+      const be = k.breakeven || 0;
+      el('kWinSub').textContent = `${wins}W / ${losses}L` + (be ? ` · ${be} BE` : '');
+
+      const pts = s.equityPoints || [];
+      const lastIdx = pts.length ? Number(pts[pts.length - 1].indexClose) : INDEX_BASE;
+      const ret = lastIdx - INDEX_BASE;
+      el('kRet').innerHTML = `<span class="${cls(ret)}">${ret>=0?'+':''}${ret.toFixed(2)}%</span>`;
+      el('kRetSub').textContent = 'index ' + lastIdx.toFixed(2);
+
+      el('kClosed').textContent = (k.closedWithPnl != null ? k.closedWithPnl : (k.totalTrades || 0));
+      el('kClosedSub').textContent = (k.totalTrades || 0) + ' total';
+
+      const open = (s.positions || []).length;
+      el('kOpen').textContent = open;
+      const longs = (s.positions || []).filter(p => p.side === 'long').length;
+      el('kOpenSub').textContent = `${longs} long / ${open - longs} short`;
+
+      const dd = s.drawdownPct || 0;
+      el('kDD').innerHTML = dd > 0 ? `<span class="down">-${Number(dd).toFixed(2)}%</span>` : `<span class="flat">0.00%</span>`;
+
+      // Leverage: the book's real exposure (position value ÷ account value) plus the settings that size a
+      // trade. On this bot leverage only sets the margin posted; the per-trade RISK is what sizes it.
+      const L = s.leverage || {};
+      const ex = L.exposureX;
+      el('kLev').innerHTML = (ex == null || isNaN(ex)) ? '—' : `${Number(ex).toFixed(2)}×`;
+      const sub = [];
+      if (L.riskPerTradePct != null) sub.push(`risk ${Number(L.riskPerTradePct).toFixed(2)}%/trade`);
+      if (L.maxEntryLeverage != null) sub.push(`≤${fmtLev(L.maxEntryLeverage) || '—'}`);
+      el('kLevSub').textContent = sub.length ? sub.join(' · ') : '\u00a0';
+      const tip = ['Open futures position value ÷ futures account value (a ratio — no amounts are published).'];
+      if (L.riskPerTradePct != null) tip.push(`Risk per trade: ${Number(L.riskPerTradePct).toFixed(2)}% of the account at the stop`
+        + (L.riskDerived && L.dailyDrawdownStopPct != null && L.maxConsecutiveLosses != null
+          ? ` (= ${L.dailyDrawdownStopPct}% daily stop ÷ ${L.maxConsecutiveLosses + 1} tolerated stop-outs; ceiling ${L.riskPerTradeCeilingPct}%)` : ''));
+      if (L.maxEntryLeverage != null) tip.push(`Entry leverage capped at ${fmtLev(L.maxEntryLeverage)}.`);
+      if (L.positionCapX != null) tip.push(`One position ≤ ${L.positionCapX}× account value.`);
+      if (L.portfolioHeatCapPct != null) tip.push(`All open risk ≤ ${L.portfolioHeatCapPct}% of the account.`);
+      el('kLevCard').title = tip.join('\n');
+    }
+
+    function renderHero(s) {
+      const mode = el('modePill');
+      if (s.paperTrading) { mode.className = 'pill paper'; mode.innerHTML = '<span class="dot"></span> PAPER'; }
+      else { mode.className = 'pill live'; mode.innerHTML = '<span class="dot"></span> LIVE'; }
+      el('disclosurePill').textContent = (s.disclosure || 'normalized') + ' %';
+      el('updatedPill').textContent = 'updated ' + relTime(s.generatedTs);
+    }
+
+    /* ---------- data ---------- */
+    async function loadLive() {
+      try {
+        const r = await fetch('/traide/live', { headers: { 'X-Requested-With': 'fetch' } });
+        const s = await r.json();
+        if (!s || !s.generatedTs) { showEmpty(); return; }
+        // Authoritative latest equity point, used to keep the curve in sync with the headline.
+        const et = s.equityToday;
+        window._liveToday = (et && et.indexClose != null)
+          ? { day: et.day, indexClose: Number(et.indexClose), drawdownPct: Number(et.drawdownPct) || 0 }
+          : null;
+        renderHero(s);
+        renderKpis(s);
+        renderDonut(s.kpis);
+        renderVenue(s.kpis);
+        renderStrategyEdge(s);
+        renderTakerFlow(s);
+        renderExitDiscipline(s);
+        renderJudge(s);
+        renderDualRun(s);
+        renderMacroEvents(s);
+        if (!window._tradesLoaded) { renderTrades(s.trades); }   // fast seed; loadTrades() pulls fuller history
+        renderPositions(s.positions);
+        renderPending(s.pendingOrders);
+        renderCoins(s.coins);
+        renderClosed(s.closedPositions);
+        renderFeed(s.feed);
+        renderResearch(s.research);
+        renderNotes(s.notes);
+        // equity uses its own period endpoint; seed with snapshot tail on first load, and on later
+        // refreshes re-apply the latest live point onto the already-loaded curve so they stay in sync
+        if (!window._equityLoaded) { renderEquity(s.equityPoints); }
+        else if (window._lastEquityPoints) { renderEquity(window._lastEquityPoints); }
+      } catch (e) { console.warn('live load failed', e); }
+    }
+
+    async function loadTrades() {
+      try {
+        const r = await fetch('/traide/trades?limit=40');
+        const j = await r.json();
+        window._lastTrades = j.items || [];
+        renderTrades(window._lastTrades);
+        window._tradesLoaded = true;
+      } catch (e) { console.warn('trades load failed', e); }
+    }
+
+    async function loadResearch() {
+      try {
+        const r = await fetch('/traide/plans?days=3&limit=40');   // durable multi-day research history
+        const j = await r.json();
+        const items = j.items || [];
+        // Only take over the panel once the durable partition has data; otherwise keep the
+        // snapshot seed so the scroll isn't blanked before the producer first populates it.
+        if (items.length) { renderResearchPlans(items); window._plansLoaded = true; }
+      } catch (e) { console.warn('plans load failed', e); }
+    }
+
+    async function loadEquity(period) {
+      try {
+        currentPeriod = period;
+        const r = await fetch('/traide/equity?period=' + encodeURIComponent(period));
+        const j = await r.json();
+        window._lastEquityPoints = j.points || [];
+        renderEquity(window._lastEquityPoints);
+        window._equityLoaded = true;
+      } catch (e) { console.warn('equity load failed', e); }
+    }
+
+    function showEmpty() {
+      el('modePill').className = 'pill muted';
+      el('modePill').innerHTML = '<span class="dot" style="background:var(--amber)"></span> warming up';
+      el('updatedPill').textContent = 'no data yet';
+      ['feedBox','positionsBox','pendingBox','coinsBox','closedBox','researchPlans','notesBox','edgeBox','takerFlowBox','exitDiscBox','macroBox'].forEach(id => {
+        el(id).innerHTML = '<div class="empty">Agents warming up… data appears once the bot publishes its first snapshot.</div>';
+      });
+      renderEquity([]); renderDonut({}); renderTrades([]);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initCharts();
+      el('periodSeg').querySelectorAll('button').forEach(b => {
+        b.addEventListener('click', () => {
+          el('periodSeg').querySelectorAll('button').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+          loadEquity(b.dataset.p);
+        });
+      });
+      // Delegated so it survives the positions panel being re-rendered every 30s.
+      el('positionsBox').addEventListener('click', e => {
+        const cb = e.target.closest('.pos-chart-btn');
+        if (cb) { togglePosChart(Number(cb.dataset.idx)); return; }
+        const ib = e.target.closest('.pos-iv-btn');
+        if (ib) { setPosChartIv(Number(ib.dataset.idx), ib.dataset.iv); }
+      });
+      // Same delegation for the resting-orders panel (scoped to #pendingBox, so the shared
+      // .pos-chart-btn/.pos-iv-btn classes route to the pending-order chart, not the position one).
+      const pendBox = el('pendingBox');
+      if (pendBox) pendBox.addEventListener('click', e => {
+        const cb = e.target.closest('.pos-chart-btn');
+        if (cb) { togglePendChart(Number(cb.dataset.idx)); return; }
+        const ib = e.target.closest('.pos-iv-btn');
+        if (ib) { setPendChartIv(Number(ib.dataset.idx), ib.dataset.iv); }
+      });
+      // Delegated too — the taker-flow panel is rebuilt every 30s poll, so the button is a new node
+      // each time; re-render from the stored snapshot rather than waiting for the next fetch.
+      const flowBox = el('takerFlowBox');
+      if (flowBox) flowBox.addEventListener('click', e => {
+        if (!e.target.closest('.flow-more')) return;
+        flowExpanded = !flowExpanded;
+        renderTakerFlow(lastTakerFlowSnapshot);
+      });
+      loadLive();
+      loadEquity('all');
+      loadTrades();
+      loadResearch();
+      setInterval(loadLive, 30000);                          // live snapshot: every 30s
+      setInterval(() => loadEquity(currentPeriod), 60000);   // equity curve: every 60s
+      setInterval(loadTrades, 60000);                        // trade outcomes: every 60s
+      setInterval(loadResearch, 90000);                      // research history: every 90s
+    });
+  </script>
+</body>
+</html>

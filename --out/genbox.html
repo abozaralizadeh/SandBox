@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <!-- Analytics: Microsoft Clarity (this page's own project) and Google Analytics. Both load
+       after the page has finished, so they never hold up the first paint. -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-4C6ZLXGB36');
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        (function(c,l,a,r,i,t,y){
+            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+        })(window, document, "clarity", "script", "t77jn3ctkv");
+        var g = document.createElement('script'); g.async = true;
+        g.src = 'https://www.googletagmanager.com/gtag/js?id=G-4C6ZLXGB36';
+        document.head.appendChild(g);
+      }, 2500);
+    });
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1000">
+  <title>GenBox | An AI governs a virtual world on an old TV</title>
+  <meta name="description" content="A thought experiment on a retro TV: an AI acts as the government of a virtual world and announces a new decision every week, with a short news video.">
+  <link rel="canonical" href="https://sandboxes.live/genbox">
+  <meta property="og:site_name" content="SandBoxes.live">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="GenBox | An AI governs a virtual world on an old TV">
+  <meta property="og:description" content="A thought experiment on a retro TV: an AI acts as the government of a virtual world and announces a new decision every week, with a short news video.">
+  <meta property="og:url" content="https://sandboxes.live/genbox">
+  <meta property="og:image" content="https://sandboxes.live/static/og-card.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SandBoxes.live, AI experiments shipped daily, next to a panel from the ComicBook comic">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="GenBox | An AI governs a virtual world on an old TV">
+  <meta name="twitter:description" content="A thought experiment on a retro TV: an AI acts as the government of a virtual world and announces a new decision every week, with a short news video.">
+  <meta name="twitter:image" content="https://sandboxes.live/static/og-card.jpg">
+  <meta name="twitter:image:alt" content="SandBoxes.live, AI experiments shipped daily, next to a panel from the ComicBook comic">
+  <link rel="icon" type="image/png" sizes="96x96" href="/static/icons/sandboxes-96.png">
+  <link rel="apple-touch-icon" href="/static/icons/sandboxes-180.png">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "GenBox",
+  "url": "https://sandboxes.live/genbox",
+  "description": "A thought experiment on a retro TV: an AI acts as the government of a virtual world and announces a new decision every week, with a short news video.",
+  "inLanguage": "en",
+  "isPartOf": {
+    "@type": "WebSite",
+    "@id": "https://sandboxes.live/#website",
+    "name": "SandBoxes.live",
+    "url": "https://sandboxes.live/"
+  }
+}
+  </script>
+  <meta name="license" content="MIT License">
+  <meta name="copyright" content="Copyright (c) 2024 Abozar Alizadeh">
+  <meta name="author" content="Abozar Alizadeh">
+  <style>
+    .custom-link {
+      color: inherit;
+      text-decoration: none;
+      font-weight: bold;
+      font-style: italic;
+      font-family: inherit;
+    }
+
+    .custom-link:hover {
+
+      text-decoration: underline;
+    }
+
+    body {
+      background-color: #000000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      width: 100vw;
+      margin: 0;
+      animation: fadeIn 2s ease-in-out;
+      /* Apply fade-in animation */
+    }
+
+    #tv {
+      background-image: url('static/sandboxtv-q72.webp');
+      background-size: cover;
+      background-position: center;
+      width: 3200px;
+      height: 3252px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    #screen {
+      width: 450px;
+      height: 331px;
+      background-color: rgba(0, 0, 0, 0);
+      color: #00ff00;
+      font-family: monospace;
+      padding: 10px;
+      overflow: hidden;
+      position: relative;
+      margin-top: -12px;
+      margin-left: -113px;
+      border-radius: 75px;
+      overflow-y: scroll;
+      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.7);
+
+      /* Fading edges */
+      -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 1) 80%, rgba(0, 0, 0, 0) 100%);
+      mask-image: radial-gradient(circle, rgba(0, 0, 0, 1) 80%, rgba(0, 0, 0, 0) 100%);
+      -webkit-mask-size: cover;
+      mask-size: cover;
+      -webkit-mask-composite: destination-in;
+      mask-composite: intersect;
+    }
+
+    /* Big station title that leads the scroll, centered on the screen and moving
+       up together with the decision text (it lives inside #scrollingText). */
+    .tv-title {
+      display: block;
+      text-align: center;
+      font-weight: bold;
+      font-size: 26px;
+      line-height: 1.15;
+      margin: 0 0 16px;
+      white-space: normal;
+      text-shadow: 0 0 6px rgba(0, 255, 0, 0.7);
+    }
+
+    /* The text starts transparent on page load and fades in once the video has finished.
+       It sits above the no-signal TV static / scanlines. */
+    #content {
+      position: relative;
+      z-index: 2;
+      transition: opacity 0.6s ease;
+    }
+
+    /* No-signal screen: fill the CRT and center the title + message in the middle of the
+       screen (normal channels keep the body text shrink-wrapped/left for readability). */
+    #content.no-signal {
+      width: 100%;
+      text-align: center;
+    }
+
+    /* No-signal TV static + scanlines, shown behind the text when a channel has no content. */
+    #tvStatic {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 75px;
+      display: none;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #tvScanlines {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 75px;
+      display: none;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+      z-index: 1;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 0, 0, 0.22) 2px,
+        rgba(0, 0, 0, 0.22) 4px
+      );
+      mix-blend-mode: multiply;
+    }
+
+    #scrollingText {
+      display: inline-block;
+      white-space: pre-line;
+      /* Start just below the screen and scroll fully past the top at a constant speed.
+         The start/end offsets and duration are set per-text in JS (setupScroll) so a long
+         decision doesn't begin far off-screen and arrive late. */
+      animation: scroll var(--scroll-dur, 30s) linear infinite;
+      will-change: transform;
+    }
+
+    /* News-anchor video fills the CRT screen; #screen's mask fades its edges too. */
+    #tvVideo {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 75px;
+      background: #000;
+
+      /* Fade the video's edges into the screen, matching the scrolling text.
+         Wider, softer falloff: stays solid only to ~38% then fades fully out at the border. */
+      -webkit-mask-image: radial-gradient(ellipse 78% 78% at center, rgba(0, 0, 0, 1) 38%, rgba(0, 0, 0, 0) 100%);
+      mask-image: radial-gradient(ellipse 78% 78% at center, rgba(0, 0, 0, 1) 38%, rgba(0, 0, 0, 0) 100%);
+      -webkit-mask-size: cover;
+      mask-size: cover;
+    }
+
+    #soundHint {
+      position: absolute;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      color: #00ff00;
+      font-family: monospace;
+      font-size: 12px;
+      background: rgba(0, 0, 0, 0.55);
+      padding: 3px 10px;
+      border-radius: 12px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    #button1 {
+      position: absolute;
+      width: 140px;
+      height: 140px;
+      scale: 80%;
+      background-color: transparent;
+      background-image: url('static/b1.png');
+      background-size: cover;
+      background-position: center;
+      border: none;
+      cursor: pointer;
+      margin-top: -310px;
+      margin-left: 585px;
+    }
+
+    #button2 {
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      scale: 85%;
+      background-color: transparent;
+      background-image: url('static/b2.png');
+      background-size: cover;
+      background-position: center;
+      border: none;
+      cursor: pointer;
+      margin-top: -90px;
+      margin-left: 580px;
+    }
+
+    #button3 {
+      position: absolute;
+      width: 125px;
+      height: 125px;
+      scale: 85%;
+      background-color: transparent;
+      background-image: url('static/b3.png');
+      background-size: cover;
+      background-position: center;
+      border: none;
+      cursor: pointer;
+      margin-top: 125px;
+      margin-left: 580px;
+    }
+
+    #button4 {
+      position: absolute;
+      width: 125px;
+      height: 125px;
+      scale: 80%;
+      background-color: transparent;
+      background-image: url('static/b4.png');
+      background-size: cover;
+      background-position: center;
+      border: none;
+      cursor: pointer;
+      margin-top: 325px;
+      margin-left: 570px;
+    }
+
+    @keyframes scroll {
+      from {
+        transform: translateY(var(--scroll-start, 100%));
+      }
+
+      to {
+        transform: translateY(var(--scroll-end, -110%));
+      }
+    }
+
+    @keyframes scrollNone {
+      from {
+        transform: translateY(45%);
+      }
+
+      to {
+        transform: translateY(-105%);
+      }
+    }
+
+    @keyframes scrollRev {
+      from {
+        transform: translateY(-105%);
+      }
+
+      to {
+        transform: translateY(45%);
+      }
+    }
+
+    @keyframes sscroll {
+      from {
+        transform: translateY(45%);
+      }
+
+      to {
+        transform: translateY(-105%);
+      }
+    }
+
+    @keyframes sscrollNone {
+      from {
+        transform: translateY(45%);
+      }
+
+      to {
+        transform: translateY(-105%);
+      }
+    }
+
+    @keyframes sscrollRev {
+      from {
+        transform: translateY(45%);
+      }
+
+      to {
+        transform: translateY(-105%);
+      }
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    @media (max-width: 990px) {
+      #scrollingText {
+        display: inline-block;
+        animation: scroll var(--scroll-dur, 30s) linear infinite;
+        white-space: pre-line;
+      }
+    }
+
+    .home-button {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background-color: #ffffff00;
+      color: rgb(0, 0, 0);
+      text-decoration: none;
+      padding: 8px 15px;
+      border-radius: 5px;
+      font-size: 16px;
+      z-index: 1000;
+    }
+
+    .home-button:hover {
+      color: rgb(52, 52, 52);
+    }
+
+    /* Top-right "?" help button — vintage warm/amber, subtle (no neon). */
+    .help-button {
+      position: fixed;
+      top: 12px;
+      right: 14px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(40, 30, 20, 0.7);
+      color: #d9b48a;
+      border: 1px solid #8a6d4a;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 16px;
+      font-weight: bold;
+      line-height: 1;
+      cursor: pointer;
+      z-index: 1000;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .help-button:hover {
+      background: rgba(70, 52, 33, 0.85);
+      color: #f0d6b0;
+    }
+
+    /* When help is active, each knob ratchets a full 360° in six 60° "clicks". The wave is
+       staggered per knob via --wave-delay. Uses a CSS var for the base rotation so the spin
+       starts/ends seamlessly on top of each knob's existing rotation. */
+    @keyframes knobRatchet {
+      from { transform: rotate(var(--base-rot, 0deg)); }
+      to   { transform: rotate(calc(var(--base-rot, 0deg) + 360deg)); }
+    }
+
+    #tv.help-on > button {
+      animation: knobRatchet 0.66s steps(6) var(--wave-delay, 0s) 1 both;
+    }
+
+    /* Function labels to the RIGHT of each knob during help — vintage, small (positioned in
+       viewport coords by JS from each knob's box, so the TV scale/rotation never offsets them). */
+    .knob-help-label {
+      position: fixed;
+      z-index: 1001;
+      transform: translateY(-50%);
+      background: rgba(38, 28, 18, 0.9);
+      color: #d9b48a;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      padding: 4px 9px;
+      border: 1px solid #6e553a;
+      border-radius: 4px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .knob-help-label.show {
+      opacity: 1;
+      transform: translateY(-50%) translateX(10px);
+    }
+  </style>
+</head>
+
+<body>
+
+  <a href="/" class="home-button">H⌂me</a>
+  <button id="helpButton" class="help-button" title="How does this work?">?</button>
+
+  <div id="tv">
+    <div id="screen">
+      <canvas id="tvStatic"></canvas>
+      <div id="tvScanlines"></div>
+      <p id="content"></p>
+      <video id="tvVideo" playsinline preload="auto" style="display:none"></video>
+      <audio id="tvAudio" preload="metadata"></audio>
+      <div id="soundHint" style="display:none">🔊 click for sound</div>
+    </div>
+    <button id="button1" aria-label="Older channel"></button>
+    <button id="button2" aria-label="Newer channel"></button>
+    <button id="button3" aria-label="Pause or play"></button>
+    <button id="button4" aria-label="Switch between the text and the video"></button>
+  </div>
+
+  <script>
+    let currentDate = new Date();
+
+    // ---- text / video mode state ----
+    let mode = 'text';            // 'text' | 'video'
+    let textRevealed = false;     // hide the scrolling text until the first video has finished
+    let videoAvailable = false;   // a ready video exists for currentDate
+    let userInteracted = false;   // gate unmuted autoplay behind a user gesture
+    let paused = false;           // button3: pause BOTH video and scrolling text
+    let currentVideoUrl = '';
+    let audioAvailable = false;   // a ready TTS narration exists for currentDate
+    let currentAudioUrl = '';
+    let statusPollTimer = null;
+    let textPollTimer = null;     // re-polls /get-string while today's bulletin is still generating
+    const NARRATION_RATE = 1.3;   // play the narration faster (pitch preserved); also speeds
+                                  // up already-cached audio with no regeneration needed
+    const videoEl = document.getElementById('tvVideo');
+    const audioEl = document.getElementById('tvAudio');
+    const contentEl = document.getElementById('content');
+
+    // ---- no-signal TV static (shown behind the text when a channel has no content) ----
+    const staticCanvas = document.getElementById('tvStatic');
+    const scanlinesEl = document.getElementById('tvScanlines');
+    const _noiseOff = document.createElement('canvas');
+    _noiseOff.width = 160; _noiseOff.height = 120;
+    const _noiseCtx = _noiseOff.getContext('2d');
+    let staticAnim = null;
+
+    function startTvStatic() {
+      if (staticAnim) return;                       // already running
+      const screen = document.getElementById('screen');
+      staticCanvas.width = screen.clientWidth;
+      staticCanvas.height = screen.clientHeight;
+      const ctx = staticCanvas.getContext('2d');
+      staticCanvas.style.display = 'block';
+      scanlinesEl.style.display = 'block';
+      requestAnimationFrame(() => {
+        staticCanvas.style.opacity = '1';
+        scanlinesEl.style.opacity = '1';
+      });
+      function draw() {
+        const id = _noiseCtx.createImageData(_noiseOff.width, _noiseOff.height), d = id.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const v = Math.random() * 200;            // grayscale noise
+          d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+        }
+        _noiseCtx.putImageData(id, 0, 0);
+        ctx.imageSmoothingEnabled = false;          // blocky, TV-like upscale
+        ctx.drawImage(_noiseOff, 0, 0, staticCanvas.width, staticCanvas.height);
+        staticAnim = requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    function stopTvStatic() {
+      if (staticAnim) { cancelAnimationFrame(staticAnim); staticAnim = null; }
+      staticCanvas.style.opacity = '0';
+      scanlinesEl.style.opacity = '0';
+      staticCanvas.style.display = 'none';
+      scanlinesEl.style.display = 'none';
+      const ctx = staticCanvas.getContext('2d');
+      if (ctx) ctx.clearRect(0, 0, staticCanvas.width, staticCanvas.height);
+    }
+
+    function getContent(date = null) {
+      const url = date ? `/get-string?date=${dateParam(date)}` : '/get-string';
+      return fetch(url)
+        .then(response => {
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          return response.text();
+        })
+        .catch(error => {
+          console.error('Error fetching the string:', error);
+          return 'Error fetching content';
+        });
+    }
+
+    function fetchServerText(date = null) {
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          getContent(date).then(commandLineText => resolve(commandLineText));
+        }, 1000);
+      });
+    }
+
+    // ---- channel list (the days the dial can tune to) ----
+    // Loaded from /genbox-channels: the dates that actually HAVE a bulletin, plus the live
+    // slot. Stepping over this list instead of over ±1 calendar day is what keeps the two
+    // dial knobs correct when the publication interval (GENBOX_GENERATION_INTERVAL_DAYS)
+    // changes — the archive keeps whatever cadence it was published on. If the fetch fails
+    // we silently fall back to the old ±1-day stepping.
+    let channels = [];        // Date objects, ascending
+    let channelIndex = -1;    // currentDate's position in `channels` (-1 = not on the list)
+    let liveDate = null;      // the channel allowed to be generating right now
+
+    function parseYmd(s) {
+      // Build in LOCAL time; new Date('YYYY-MM-DD') would parse as UTC and can land a day off.
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+      return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+    }
+
+    // Every date sent to the server goes through this: the plain LOCAL calendar day.
+    // NEVER toISOString() — channel dates are local midnight, and midnight east of
+    // Greenwich is the PREVIOUS day in UTC (CEST midnight is 22:00Z the day before), so the
+    // TV would ask for yesterday's channel. On an archive with holes that lands on a gap and
+    // the live channel reports "Tuning in..." forever while its bulletin sits in storage.
+    function dateParam(date) {
+      const d = date || new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
+           + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    async function loadChannels() {
+      try {
+        const r = await fetch('/genbox-channels');
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const data = await r.json();
+        const dates = (data.dates || []).map(parseYmd).filter(Boolean);
+        if (dates.length) channels = dates;
+        liveDate = parseYmd(data.live) || liveDate;
+      } catch (e) {
+        console.error('Error fetching the channel list:', e);
+      }
+      return channels;
+    }
+
+    function indexOfDay(date) {
+      return channels.findIndex(d => sameDay(d, date));
+    }
+
+    // Turn the dial by one channel. delta -1 = older, +1 = newer. At the newest end we
+    // refresh the list first, so a page left open across a publication picks up the new day.
+    async function stepChannel(delta) {
+      if (!channels.length) {                 // no list -> legacy ±1-day behaviour
+        currentDate = new Date(currentDate);
+        currentDate.setDate(currentDate.getDate() + delta);
+        displayServerText(currentDate);
+        return;
+      }
+      if (channelIndex < 0) channelIndex = Math.max(indexOfDay(currentDate), channels.length - 1);
+      if (delta > 0 && channelIndex >= channels.length - 1) {
+        await loadChannels();
+        channelIndex = indexOfDay(currentDate);
+        if (channelIndex < 0) channelIndex = channels.length - 1;
+      }
+      const next = Math.min(Math.max(channelIndex + delta, 0), channels.length - 1);
+      if (next === channelIndex) return;      // already at the oldest / newest channel
+      channelIndex = next;
+      currentDate = new Date(channels[next]);
+      displayServerText(currentDate);
+    }
+
+    function sameDay(a, b) {
+      return a && b &&
+        a.getFullYear() === b.getFullYear() &&
+        a.getMonth() === b.getMonth() &&
+        a.getDate() === b.getDate();
+    }
+
+    function updateSoundHint() {
+      const hint = document.getElementById('soundHint');
+      if (!hint) return;
+      // Once the user has clicked anywhere, sound is unlocked for the page -> never nag again.
+      if (userInteracted) { hint.style.display = 'none'; return; }
+      const videoNeedsClick = (mode === 'video' && videoEl.muted && !videoEl.paused);
+      const audioNeedsClick = (mode === 'text' && textRevealed && audioAvailable && !paused && audioEl.paused);
+      hint.style.display = (videoNeedsClick || audioNeedsClick) ? 'block' : 'none';
+    }
+
+    function showText() {
+      mode = 'text';
+      try { videoEl.pause(); } catch (e) {}
+      videoEl.style.display = 'none';
+      contentEl.style.display = 'block';
+      contentEl.style.opacity = textRevealed ? '1' : '0';   // stay invisible until the video finishes
+      const st = document.getElementById('scrollingText');
+      if (st) st.style.animationPlayState = paused ? 'paused' : 'running';
+      // Reset the scroll to the title-centered top exactly once, so the text fades in at the
+      // top instead of at a stale position (which looked like a flicker/jump). With narration,
+      // startTextAudio sizes + restarts the scroll to the audio; without it, we do it here.
+      if (st && textRevealed && !audioAvailable) setupScroll(st);
+      startTextAudio();              // play the TTS narration (synced), if available + revealed
+      updateSoundHint();
+    }
+
+    // Reveal the scrolling text. The actual scroll reset / narration start is handled by the
+    // showText() call that always follows, so there is a single, jump-free start.
+    function revealText() {
+      textRevealed = true;
+      contentEl.style.opacity = '1';
+    }
+
+    // Size the scroll to the actual text: start just below the screen, end fully above it.
+    // Duration follows the narration when available (forcedDur), else a constant pixel speed,
+    // so long texts don't begin far off-screen and arrive late, and text+audio stay in sync.
+    const SCROLL_SPEED_PX_PER_SEC = 45;
+    function setupScroll(el, forcedDur) {
+      const screen = document.getElementById('screen');
+      const screenH = (screen ? screen.clientHeight : 331);
+      const textH = el.scrollHeight || screenH;
+      // Start with the station title centered in the screen (visible from second 0), then
+      // scroll the whole block up so the decision text follows immediately behind it.
+      const title = el.querySelector('.tv-title');
+      const startOffset = title
+        ? Math.max(0, (screenH - title.offsetHeight) / 2)
+        : screenH;                                              // no title -> start just below the screen
+      const dur = (forcedDur && isFinite(forcedDur) && forcedDur > 1)
+        ? forcedDur
+        : Math.max(18, (startOffset + textH) / SCROLL_SPEED_PX_PER_SEC);
+      el.style.setProperty('--scroll-start', startOffset + 'px'); // title centered at the top of the scroll
+      el.style.setProperty('--scroll-end', (-textH) + 'px');    // end fully above the screen
+      el.style.setProperty('--scroll-dur', dur + 's');
+      // Restart the animation cleanly so the new offsets/duration apply from the top.
+      el.style.animation = 'none';
+      void el.offsetHeight;            // force reflow
+      el.style.animation = '';         // fall back to the stylesheet rule (with the vars)
+      el.style.animationPlayState = paused ? 'paused' : 'running';
+    }
+
+    // Faster playback without the chipmunk effect (browsers preserve pitch by default).
+    function applyNarrationRate() {
+      try {
+        audioEl.preservesPitch = true;
+        audioEl.mozPreservesPitch = true;
+        audioEl.webkitPreservesPitch = true;
+        audioEl.playbackRate = NARRATION_RATE;
+      } catch (e) {}
+    }
+
+    // The on-screen length of the narration after the playback-rate speed-up.
+    function effectiveAudioDuration() {
+      const r = audioEl.playbackRate || 1;
+      return (audioEl.duration && isFinite(audioEl.duration)) ? (audioEl.duration / r) : null;
+    }
+
+    // TTS narration synced to the scroll. Needs a user gesture for sound (like the video);
+    // the document click handler restarts it if the browser blocked autoplay.
+    function startTextAudio() {
+      const st = document.getElementById('scrollingText');
+      if (!textRevealed) return;                  // narration waits until the text is revealed (after the video)
+      if (!audioAvailable || !currentAudioUrl) return;
+      if (audioEl.getAttribute('src') !== currentAudioUrl) audioEl.src = currentAudioUrl;
+      audioEl.muted = false;
+      applyNarrationRate();
+      if (paused) { audioEl.pause(); return; }
+      // If the duration isn't known yet (freshly set src), hold the scroll pinned at the top
+      // and let the loadedmetadata handler start audio + scroll together exactly once. Pinning
+      // (rather than letting it run) avoids a scroll-then-snap-back flicker when metadata lands.
+      const eff = effectiveAudioDuration();
+      if (!eff) {
+        if (st) { setupScroll(st); st.style.animationPlayState = 'paused'; }
+        return;
+      }
+      try { audioEl.currentTime = 0; } catch (e) {}
+      if (st) setupScroll(st, eff);             // scroll matches the sped-up narration
+      audioEl.play().catch(() => {});           // may be blocked until the first click
+    }
+
+    // Play preferring SOUND. Only fall back to muted if the browser actually blocks
+    // unmuted autoplay (NotAllowedError = no user gesture yet) — NOT on transient
+    // interruptions (AbortError) caused by restarting/switching, which must not mute us.
+    function playPreferSound() {
+      videoEl.muted = false;
+      const p = videoEl.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch((err) => {
+          if (err && err.name === 'NotAllowedError') {
+            videoEl.muted = true;            // autoplay-with-sound blocked -> muted + hint
+            videoEl.play().catch(() => {});
+          }
+          updateSoundHint();
+        });
+      }
+      updateSoundHint();
+    }
+
+    function showVideo(url) {
+      if (!url) return;
+      mode = 'video';
+      stopTvStatic();                                  // a channel with a video is never "no signal"
+      stopTextAudio();                                 // narration belongs to text mode only
+      if (videoEl.getAttribute('src') !== url) videoEl.src = url;
+      try { videoEl.currentTime = 0; } catch (e) {}   // restart from the top each time
+      videoEl.style.display = 'block';
+      contentEl.style.display = 'none';
+      if (paused) { videoEl.pause(); updateSoundHint(); return; }
+      playPreferSound();
+    }
+
+    function stopTextAudio() {
+      try { audioEl.pause(); } catch (e) {}
+    }
+
+    // Resume the narration from where it was paused (button3) WITHOUT restarting it from the
+    // top. If it was never started for this channel, fall back to startTextAudio (which sets up).
+    function resumeTextAudio() {
+      if (!textRevealed || !audioAvailable || !currentAudioUrl) return;
+      if (audioEl.getAttribute('src') !== currentAudioUrl) { startTextAudio(); return; }
+      audioEl.muted = false;
+      applyNarrationRate();
+      audioEl.play().catch(() => {});   // continue from the current position, no rewind
+    }
+
+    // Apply the current pause state to whichever mode is showing (button3).
+    function applyPause() {
+      if (mode === 'video') {
+        if (paused) videoEl.pause(); else playPreferSound();
+      } else {
+        const st = document.getElementById('scrollingText');
+        if (st) st.style.animationPlayState = paused ? 'paused' : 'running';
+        if (paused) stopTextAudio(); else resumeTextAudio();
+      }
+      updateSoundHint();
+    }
+
+    // EVERY click is a user gesture: unlock sound on the currently playing media (works
+    // repeatedly, so a blocked/muted auto-start can always be turned on by clicking anywhere).
+    document.addEventListener('click', () => {
+      userInteracted = true;
+      if (mode === 'video' && !paused && videoEl.muted) {
+        videoEl.muted = false;
+        videoEl.play().catch(() => {});
+      } else if (mode === 'text' && !paused && audioAvailable && audioEl.paused) {
+        startTextAudio();
+      }
+      updateSoundHint();
+    }, true);
+    videoEl.addEventListener('playing', updateSoundHint);
+    // If the proxied MP4 can't load, fall back to scrolling text instead of a black screen.
+    videoEl.addEventListener('error', () => {
+      console.error('TV video failed to load:', videoEl.error);
+      videoAvailable = false;
+      revealText();                 // no usable video -> don't leave the screen blank
+      showText();
+    });
+
+    // ---- video <-> text loop ----
+    // Video ends -> scrolling text (with narration); the narration (or one full scroll when
+    // there is no narration) ends -> back to video. Repeats. No-ops while paused / no video.
+    videoEl.addEventListener('ended', () => {
+      if (!paused && videoAvailable) { revealText(); showText(); }
+    });
+    audioEl.addEventListener('ended', () => {
+      if (!paused && mode === 'text' && videoAvailable && currentVideoUrl) showVideo(currentVideoUrl);
+    });
+    // When the narration's length is known, match the scroll to it and restart both together
+    // so the text finishes scrolling exactly as the narration finishes.
+    audioEl.addEventListener('loadedmetadata', () => {
+      const st = document.getElementById('scrollingText');
+      applyNarrationRate();
+      const eff = effectiveAudioDuration();
+      // Only act as the deferred starter (audio paused); don't restart a narration that
+      // startTextAudio already began, which would play it twice.
+      if (mode === 'text' && !paused && textRevealed && st && eff && audioEl.paused) {
+        setupScroll(st, eff);
+        try { audioEl.currentTime = 0; } catch (e) {}
+        audioEl.play().catch(() => {});
+      }
+    });
+    audioEl.addEventListener('error', () => { audioAvailable = false; updateSoundHint(); });
+    // Fallback when there is NO narration: switch back to video after one full text scroll.
+    document.addEventListener('animationiteration', (e) => {
+      if (e.target && e.target.id === 'scrollingText'
+          && mode === 'text' && !paused && videoAvailable && currentVideoUrl && !audioAvailable) {
+        showVideo(currentVideoUrl);
+      }
+    });
+
+    async function fetchVideoStatus(date) {
+      try {
+        const url = `/genbox-video-status?date=${dateParam(date)}`;
+        const r = await fetch(url);
+        if (!r.ok) return { status: 'absent', audio_status: 'absent' };
+        return await r.json();
+      } catch (e) {
+        return { status: 'absent', audio_status: 'absent' };
+      }
+    }
+
+    // Poll the status endpoint; the first poll lazily starts background generation. The
+    // narration (audio) is usually ready well before the video, so handle them separately.
+    function startStatusPolling(date) {
+      clearInterval(statusPollTimer);
+      videoAvailable = false; currentVideoUrl = '';
+      audioAvailable = false; currentAudioUrl = '';
+      stopTextAudio();
+      const pollDate = date ? new Date(date) : new Date();
+      const terminal = (s) => ['ready', 'disabled', 'absent', 'failed'].includes(s || 'absent');
+      const poll = async () => {
+        const s = await fetchVideoStatus(pollDate);
+        // Narration ready (fast) -> enable it, and start it if we're showing text now.
+        if (s.audio_status === 'ready' && s.audio_url && !audioAvailable) {
+          audioAvailable = true;
+          currentAudioUrl = `/genbox-audio?date=${dateParam(pollDate)}`;
+          // Preload now (even while hidden) so the duration is known by reveal time and the
+          // scroll syncs to the narration immediately, without a restart/jump.
+          if (sameDay(pollDate, currentDate) && audioEl.getAttribute('src') !== currentAudioUrl) {
+            audioEl.src = currentAudioUrl;
+          }
+          if (mode === 'text' && sameDay(pollDate, currentDate)) startTextAudio();
+          updateSoundHint();
+        }
+        // Video ready (slow) -> auto-switch to it (the default mode) for the current day.
+        if (s.status === 'ready' && s.video_url && !videoAvailable) {
+          videoAvailable = true;
+          currentVideoUrl = `/genbox-video?date=${dateParam(pollDate)}`;
+          if (sameDay(pollDate, currentDate)) showVideo(currentVideoUrl);
+        }
+        // No video will play for this day -> reveal the text (and its narration) instead of
+        // staying blank. Guarded by !textRevealed so it runs once, not every poll.
+        if (terminal(s.status) && s.status !== 'ready' && !videoAvailable && !textRevealed
+            && mode === 'text' && sameDay(pollDate, currentDate)) {
+          revealText();
+          showText();
+        }
+        if (terminal(s.status) && terminal(s.audio_status)) clearInterval(statusPollTimer);
+      };
+      poll();
+      statusPollTimer = setInterval(poll, 4000);
+    }
+
+    async function displayServerText(date = null) {
+      // Each day (re)load starts on text, unpaused, with the text hidden until that day's
+      // video has played through (video is offered/auto-switched when ready).
+      paused = false;
+      textRevealed = false;
+      stopTextAudio();               // silence the previous channel's narration immediately
+      clearInterval(textPollTimer);  // cancel any pending text re-poll from the previous channel
+      // Hide the current text INSTANTLY (no fade) before fetching the next channel, so
+      // switching channels never flashes the old, now-unstyled text. The fade-in transition
+      // is restored right after. We also drop the static here so changing between two empty
+      // channels shows a brief black gap (the new static reappears once the channel resolves).
+      contentEl.style.transition = 'none';
+      contentEl.style.opacity = '0';
+      void contentEl.offsetHeight;   // commit the instant hide
+      contentEl.style.transition = '';
+      stopTvStatic();
+      showText();
+      const contentDiv = document.getElementById('content');
+      let scrollingText = document.getElementById('scrollingText');
+
+      if (!scrollingText) {
+        // Create #scrollingText only if it doesn't exist
+        scrollingText = document.createElement('div');
+        scrollingText.id = 'scrollingText';
+        contentDiv.appendChild(scrollingText);
+      }
+
+      const titleHTML = '<div class="tv-title">International<br>Artificial Intelligence<br>Government</div>';
+      const discoverLink = '\n<a href="https://abozar-alizadeh.medium.com/giving-the-ai-government-a-face-and-a-voice-building-genboxs-self-producing-newsroom-db7f57b9e1c7" target="_blank" class="custom-link">Discover More!</a>';
+      const channelDay = date ? new Date(date) : new Date();   // snapshot of this channel's day (currentDate mutates in place)
+      // The "live" channel is the current publication slot — today only when today lands on
+      // the publication interval; between publications the last slot's bulletin stays on air.
+      const isToday = sameDay(channelDay, liveDate || new Date());
+
+      // Swap real content in once it's available (clears the no-signal static/centering).
+      const showRealContent = (serverText) => {
+        const clean = (serverText || '').trim();
+        if (!clean || clean === 'Error fetching content') return false;
+        stopTvStatic();
+        contentEl.classList.remove('no-signal');
+        scrollingText.innerHTML = titleHTML + serverText + discoverLink;
+        setupScroll(scrollingText);   // size the scroll to this text's length
+        textRevealed = true;
+        contentEl.style.opacity = '1';
+        return true;
+      };
+
+      const serverText = await fetchServerText(date);
+      if (showRealContent(serverText)) {
+        startStatusPolling(date);
+        return;
+      }
+
+      // No content yet. NEVER block on a blank screen: roll TV static immediately. For TODAY
+      // the bulletin is just still being prepared (topic + web research + decision run in the
+      // background), so show a "tuning in" message and keep re-polling /get-string until it's
+      // ready. For past days an empty channel is genuinely empty, so show "no content".
+      startTvStatic();
+      contentEl.classList.add('no-signal');   // center the title + message in the screen
+      const readableDate = channelDay
+        .toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+      scrollingText.innerHTML = titleHTML
+        + (isToday
+            ? '\n📡 Tuning in…\nToday’s bulletin is being prepared.'
+            : '\n📡 No content found on this channel.\nKeep turning the dial to change the channel…')
+        + '\n\n' + readableDate
+        + discoverLink;
+      textRevealed = true;
+      contentEl.style.opacity = '1';
+      setupScroll(scrollingText);
+      startStatusPolling(date);   // video/narration backfill once the decision row exists
+
+      if (isToday) {
+        // Re-poll the decision text until the background generation finishes, then swap it in
+        // and (re)start video/narration polling now that the decision row exists. Bail if the
+        // user turned the dial to another day (also re-checked after the await, to avoid an
+        // in-flight fetch clobbering the new channel).
+        textPollTimer = setInterval(async () => {
+          if (!sameDay(channelDay, currentDate)) { clearInterval(textPollTimer); return; }
+          const t = await getContent(date);
+          if (!sameDay(channelDay, currentDate)) { clearInterval(textPollTimer); return; }
+          if (showRealContent(t)) {
+            clearInterval(textPollTimer);
+            startStatusPolling(date);
+          }
+        }, 5000);
+      }
+    }
+
+    const button1 = document.getElementById('button1');
+    let rotationAngle1 = 0;
+    button1.addEventListener('click', () => {
+      const audio = new Audio('static/click.mp3');
+      audio.play();
+      userInteracted = true;
+      rotationAngle1 += 45;
+      button1.style.transform = `rotate(${rotationAngle1}deg)`;
+
+      stepChannel(-1);   // one channel older
+    });
+
+    const button2 = document.getElementById('button2');
+    let rotationAngle2 = 0;
+    button2.addEventListener('click', () => {
+      const audio = new Audio('static/click2.mp3');
+      audio.play();
+      userInteracted = true;
+      rotationAngle2 -= 45;
+      button2.style.transform = `rotate(${rotationAngle2}deg)`;
+
+      stepChannel(1);    // one channel newer
+    });
+
+    // Third button from top: pause / resume BOTH the video and the scrolling text
+    // (a plain pause — no direction reversing). Pausing also halts the video<->text loop.
+    const button3 = document.getElementById('button3');
+    let rotationAngle3 = 0;
+    button3.addEventListener('click', () => {
+      const audio = new Audio('static/click3.mp3');
+      audio.play();
+      userInteracted = true;
+      rotationAngle3 += 90;
+      button3.style.transform = `rotate(${rotationAngle3}deg)`;
+
+      paused = !paused;
+      applyPause();
+    });
+
+    // Lowest button: toggle between scrolling text and the news-anchor video.
+    const button4 = document.getElementById('button4');
+    let rotationAngle4 = 0;
+    button4.addEventListener('click', () => {
+      const audio = new Audio('static/click4.mp3');
+      audio.play();
+      userInteracted = true;
+      paused = false;   // switching modes resumes playback
+      rotationAngle4 -= 90;
+      button4.style.transform = `rotate(${rotationAngle4}deg)`;
+
+      if (mode === 'text') {
+        const url = currentVideoUrl || videoEl.getAttribute('src');
+        if (videoAvailable && url) {
+          showVideo(url);
+        }
+        // No video for this day yet -> stay on text (graceful fallback).
+      } else {
+        revealText();   // explicit request to see the text -> reveal it (with narration)
+        showText();
+      }
+    });
+
+    // ---- "?" help: shine the knobs and label what each one does for a few seconds ----
+    const helpButton = document.getElementById('helpButton');
+    const tvEl = document.getElementById('tv');
+    const helpItems = [
+      { el: button1, text: '‹ Previous day' },
+      { el: button2, text: 'Next day ›' },
+      { el: button3, text: 'Pause / Resume' },
+      { el: button4, text: 'Text ⇄ Video' },
+    ];
+    // Build the labels once, hidden, in viewport coords.
+    const helpLabels = helpItems.map(it => {
+      const d = document.createElement('div');
+      d.className = 'knob-help-label';
+      d.textContent = it.text;
+      document.body.appendChild(d);
+      return d;
+    });
+    let helpTimer = null;
+
+    function positionHelpLabels() {
+      helpItems.forEach((it, i) => {
+        const r = it.el.getBoundingClientRect();
+        const lbl = helpLabels[i];
+        lbl.style.top = (r.top + r.height / 2) + 'px';
+        lbl.style.left = r.right + 'px';       // label sits just to the RIGHT of the knob
+      });
+    }
+
+    function showHelp() {
+      positionHelpLabels();
+      // Seed each knob's base rotation (so the spin is seamless) and its wave delay (top first).
+      const bases = [rotationAngle1, rotationAngle2, rotationAngle3, rotationAngle4];
+      helpItems.forEach((it, i) => {
+        it.el.style.setProperty('--base-rot', bases[i] + 'deg');
+        it.el.style.setProperty('--wave-delay', (i * 0.18) + 's');
+      });
+      // Restart the ratchet animation cleanly even on a repeat click.
+      tvEl.classList.remove('help-on');
+      void tvEl.offsetWidth;                   // force reflow
+      tvEl.classList.add('help-on');
+      // Reveal labels in the same top-to-bottom wave.
+      helpLabels.forEach((l, i) => setTimeout(() => l.classList.add('show'), i * 180));
+      clearTimeout(helpTimer);
+      helpTimer = setTimeout(hideHelp, 6500);  // auto-dismiss after a few seconds
+    }
+
+    function hideHelp() {
+      tvEl.classList.remove('help-on');
+      helpLabels.forEach(l => l.classList.remove('show'));
+    }
+
+    helpButton.addEventListener('click', () => { userInteracted = true; showHelp(); });
+
+    // Tune to the newest channel on load. That is the live slot, which is today only on a
+    // publication day; otherwise the last published bulletin stays on air.
+    (async () => {
+      await loadChannels();
+      if (channels.length) {
+        channelIndex = channels.length - 1;
+        currentDate = new Date(channels[channelIndex]);
+        displayServerText(currentDate);
+      } else {
+        // No channel list (endpoint unreachable) — ask for the live channel without naming a
+        // date and let the server resolve the slot, so an off-schedule day still shows content.
+        displayServerText();
+      }
+    })();
+  </script>
+
+</body>
+<footer style="position: fixed; bottom: 10px; left: 0; right: 0; color: #ffffff4c; padding: 10px; text-align: center;">
+  <p>Copyright (c) 2026 Abozar Alizadeh ·
+    <a href="https://github.com/abozaralizadeh/SandBox" target="_blank" rel="noopener"
+       style="color: #ffffff80; text-decoration: none;">GitHub</a>
+  </p>
+</footer>
+
+</html>

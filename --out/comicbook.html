@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Analytics: Microsoft Clarity (this page's own project) and Google Analytics. Both load
+       after the page has finished, so they never hold up the first paint. -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-4C6ZLXGB36');
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        (function(c,l,a,r,i,t,y){
+            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+        })(window, document, "clarity", "script", "wov9qpoj0m");
+        var g = document.createElement('script'); g.async = true;
+        g.src = 'https://www.googletagmanager.com/gtag/js?id=G-4C6ZLXGB36';
+        document.head.appendChild(g);
+      }, 2500);
+    });
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ComicBook | A daily AI comic in English, Italian and Persian</title>
+  <meta name="description" content="ComicBook is a daily AI comic. A new episode comes out every day in English, Italian and Persian, and every story runs over several episodes.">
+  <link rel="canonical" href="https://sandboxes.live/comicbook">
+  <meta property="og:site_name" content="SandBoxes.live">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ComicBook | A daily AI comic in English, Italian and Persian">
+  <meta property="og:description" content="ComicBook is a daily AI comic. A new episode comes out every day in English, Italian and Persian, and every story runs over several episodes.">
+  <meta property="og:url" content="https://sandboxes.live/comicbook">
+  <meta property="og:image" content="https://sandboxes.live/static/og-card.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SandBoxes.live, AI experiments shipped daily, next to a panel from the ComicBook comic">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ComicBook | A daily AI comic in English, Italian and Persian">
+  <meta name="twitter:description" content="ComicBook is a daily AI comic. A new episode comes out every day in English, Italian and Persian, and every story runs over several episodes.">
+  <meta name="twitter:image" content="https://sandboxes.live/static/og-card.jpg">
+  <meta name="twitter:image:alt" content="SandBoxes.live, AI experiments shipped daily, next to a panel from the ComicBook comic">
+  <link rel="alternate" type="application/rss+xml" title="ComicBook" href="/comicbook/feed.xml">
+  <link rel="icon" type="image/png" sizes="96x96" href="/static/icons/comicbook-96.png">
+  <link rel="apple-touch-icon" href="/static/icons/comicbook-180.png">
+  <link rel="preconnect" href="https://pkrstr.blob.core.windows.net">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "ComicBook, a daily AI comic",
+  "url": "https://sandboxes.live/comicbook",
+  "description": "ComicBook is a daily AI comic. A new episode comes out every day in English, Italian and Persian, and every story runs over several episodes.",
+  "inLanguage": "en",
+  "isPartOf": {
+    "@type": "WebSite",
+    "@id": "https://sandboxes.live/#website",
+    "name": "SandBoxes.live",
+    "url": "https://sandboxes.live/"
+  }
+}
+  </script>
+    <!-- Mobile uses its native device width so the comic reflows to a SINGLE column:
+         one big photo per row, with compact text boxes sitting over the art (tuned in
+         the @media (max-width: 600px) block below). This replaces the earlier
+         "desktop composition scaled to fit" approach, which left the 2-column art too
+         small and the speech bubbles oversized over each photo. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* ─────────────────────────────────────────────────────
+           Tokens
+        ───────────────────────────────────────────────────── */
+        :root {
+            --bg:      #070710;
+            --s0:      #0b0b18;
+            --s1:      #0f0f1e;
+            --s2:      #141428;
+            --s3:      #1c1c35;
+            --border:  rgba(255,255,255,0.07);
+            --border2: rgba(255,255,255,0.13);
+
+            --accent:      #ff6b2b;
+            --accent-dim:  rgba(255,107,43,0.18);
+            --accent-glow: rgba(255,107,43,0.35);
+
+            --violet:     #8b5cf6;
+            --violet-dim: rgba(139,92,246,0.15);
+
+            --cyan: #22d3ee;
+
+            --text:   #ededf5;
+            --text-2: #8e8eb0;
+            --text-3: #4a4a6a;
+
+            --radius:    14px;
+            --radius-sm: 8px;
+            --radius-xs: 6px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            font-family: "Space Grotesk", system-ui, -apple-system, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 28px 16px 56px;
+            overflow-x: hidden;
+        }
+
+        /* ─────────────────────────────────────────────────────
+           Ambient background
+        ───────────────────────────────────────────────────── */
+        .bg-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .bg-grid {
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.022) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.022) 1px, transparent 1px);
+            background-size: 48px 48px;
+        }
+        .bg-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+        }
+        .orb-violet { width: 700px; height: 700px; top: -300px; left: -200px; background: #4c1d95; opacity: 0.22; }
+        .orb-orange { width: 560px; height: 560px; bottom: -200px; right: -150px; background: #7c2d12; opacity: 0.20; }
+        .orb-cyan   { width: 320px; height: 320px; top: 45%; left: 55%; transform: translate(-50%,-50%); background: #0e7490; opacity: 0.10; }
+
+        /* ─────────────────────────────────────────────────────
+           Layout
+        ───────────────────────────────────────────────────── */
+        .page {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 1080px;
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        /* ─────────────────────────────────────────────────────
+           Back link
+        ───────────────────────────────────────────────────── */
+        .back-link {
+            align-self: flex-start;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-2);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            margin-bottom: 16px;
+            padding: 5px 10px;
+            border-radius: var(--radius-xs);
+            border: 1px solid transparent;
+            transition: color 0.18s, border-color 0.18s, background 0.18s;
+        }
+        .back-link:hover {
+            color: var(--text);
+            border-color: var(--border);
+            background: var(--s1);
+        }
+
+        /* ─────────────────────────────────────────────────────
+           Shell / card
+        ───────────────────────────────────────────────────── */
+        .shell {
+            background: var(--s1);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow:
+                0 0 0 1px rgba(255,255,255,0.04) inset,
+                0 32px 80px rgba(0,0,0,0.55);
+        }
+
+        /* ─────────────────────────────────────────────────────
+           Header
+        ───────────────────────────────────────────────────── */
+        .header {
+            padding: 20px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            background: linear-gradient(180deg, var(--s2) 0%, var(--s1) 100%);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+        .brand-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent) 0%, #fbbf24 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 6px 20px var(--accent-glow);
+            flex-shrink: 0;
+        }
+        .brand-text { display: flex; flex-direction: column; gap: 1px; }
+        .brand-name {
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+            color: var(--text);
+        }
+        .brand-sub {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            color: var(--text-3);
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        /* Language select */
+        .lang-select {
+            height: 36px;
+            padding: 0 30px 0 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--s0);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238e8eb0'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            color: var(--text);
+            font-size: 13px;
+            font-family: inherit;
+            font-weight: 600;
+            cursor: pointer;
+            appearance: none;
+            -webkit-appearance: none;
+            outline: none;
+            transition: border-color 0.18s, box-shadow 0.18s;
+        }
+        .lang-select:hover  { border-color: var(--border2); }
+        .lang-select:focus  { border-color: var(--violet); box-shadow: 0 0 0 3px var(--violet-dim); }
+        .lang-select option { background: #0f0f1e; }
+
+        /* Date picker */
+        input[type="date"] {
+            height: 36px;
+            padding: 0 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--s0);
+            color: var(--text);
+            font-size: 13px;
+            font-family: inherit;
+            font-weight: 500;
+            outline: none;
+            cursor: pointer;
+            color-scheme: dark;
+            transition: border-color 0.18s, box-shadow 0.18s;
+        }
+        input[type="date"]:hover  { border-color: var(--border2); }
+        input[type="date"]:focus  { border-color: var(--violet); box-shadow: 0 0 0 3px var(--violet-dim); }
+        input[type="date"]:disabled { opacity: 0.3; cursor: not-allowed; }
+        /* Fix black calendar icon — brightness(0) normalises to black, invert(1) flips to white */
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: brightness(0) invert(1) opacity(0.55);
+            cursor: pointer;
+            padding: 0;
+            margin: 0;
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator:hover {
+            filter: brightness(0) invert(1) opacity(1);
+        }
+
+        /* Status badge */
+        .status-badge {
+            height: 36px;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 0 13px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--s0);
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-2);
+            white-space: nowrap;
+            min-width: 130px;
+            justify-content: center;
+            font-family: "Space Mono", monospace;
+            letter-spacing: 0.2px;
+        }
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--text-3);
+            flex-shrink: 0;
+            transition: background 0.3s, box-shadow 0.3s;
+        }
+        .status-dot.live    { background: #4ade80; box-shadow: 0 0 8px #4ade80; animation: pulse-dot 2.4s ease infinite; }
+        .status-dot.loading { background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: pulse-dot 0.9s ease infinite; }
+        @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.35} }
+
+        /* ─────────────────────────────────────────────────────
+           Navigation bar
+        ───────────────────────────────────────────────────── */
+        .nav-row {
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            flex-wrap: wrap;
+            background: var(--s0);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-btn {
+            height: 32px;
+            padding: 0 12px;
+            border-radius: var(--radius-xs);
+            border: 1px solid var(--border);
+            background: var(--s1);
+            color: var(--text-2);
+            font-size: 12px;
+            font-weight: 700;
+            font-family: inherit;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s ease;
+        }
+        .nav-btn:hover:not(:disabled) {
+            background: var(--s3);
+            border-color: var(--border2);
+            color: var(--text);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+        }
+        .nav-btn:active:not(:disabled) { transform: translateY(0); box-shadow: none; }
+        .nav-btn:disabled { opacity: 0.22; cursor: not-allowed; }
+
+        .nav-badge {
+            height: 32px;
+            padding: 0 14px;
+            border-radius: var(--radius-xs);
+            background: var(--s2);
+            border: 1px solid var(--border2);
+            color: var(--text);
+            font-size: 12px;
+            font-weight: 700;
+            font-family: "Space Mono", monospace;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 140px;
+            white-space: nowrap;
+        }
+
+        .nav-sep {
+            width: 1px;
+            height: 20px;
+            background: var(--border);
+            margin: 0 3px;
+            flex-shrink: 0;
+        }
+
+        .char-btn {
+            height: 32px;
+            padding: 0 12px;
+            border-radius: var(--radius-xs);
+            border: 1px solid rgba(255,107,43,0.3);
+            background: var(--accent-dim);
+            color: var(--accent);
+            font-size: 12px;
+            font-weight: 700;
+            font-family: inherit;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            cursor: pointer;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s ease;
+        }
+        .char-btn:hover {
+            background: rgba(255,107,43,0.26);
+            border-color: rgba(255,107,43,0.55);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 14px rgba(255,107,43,0.2);
+        }
+
+        /* ─────────────────────────────────────────────────────
+           Comic container
+        ───────────────────────────────────────────────────── */
+        #comicContainer {
+            min-height: 62vh;
+            background: #060610;
+            padding: 28px 20px;
+            overflow: auto;
+            position: relative;
+        }
+
+        #comicContent { animation: fadeUp 0.38s ease both; }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+        /* ─────────────────────────────────────────────────────
+           Loader
+        ───────────────────────────────────────────────────── */
+        .loader-wrap {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+            padding: 72px 20px;
+        }
+        .loader-wrap.visible { display: flex; }
+
+        .loader-rings {
+            position: relative;
+            width: 54px;
+            height: 54px;
+        }
+        .loader-rings::before,
+        .loader-rings::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 3px solid transparent;
+        }
+        .loader-rings::before { border-top-color: var(--accent);  animation: spin 0.85s linear infinite; }
+        .loader-rings::after  { border-bottom-color: var(--violet); opacity: 0.55; animation: spin 1.5s linear infinite reverse; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .loader-dot-row {
+            display: flex;
+            gap: 6px;
+        }
+        .loader-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--text-3);
+            animation: dot-bounce 1.2s ease infinite;
+        }
+        .loader-dot:nth-child(2) { animation-delay: 0.18s; }
+        .loader-dot:nth-child(3) { animation-delay: 0.36s; }
+        @keyframes dot-bounce { 0%,100%{transform:translateY(0);background:var(--text-3)} 50%{transform:translateY(-5px);background:var(--accent)} }
+
+        .loader-label {
+            font-size: 13px;
+            color: var(--text-2);
+            font-weight: 500;
+            letter-spacing: 0.4px;
+        }
+
+        /* ─────────────────────────────────────────────────────
+           Modal
+        ───────────────────────────────────────────────────── */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(4,4,12,0.92);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            /* Swallow touch gestures so a drag doesn't scroll the blurred page behind it. */
+            touch-action: none;
+            overscroll-behavior: contain;
+        }
+        .modal-overlay.open { display: flex; animation: modal-bg 0.2s ease; }
+        /* While a photo is full-screen, freeze the page underneath so touch can't scroll it. */
+        body.modal-open { overflow: hidden; touch-action: none; }
+        @keyframes modal-bg { from{opacity:0} to{opacity:1} }
+
+        .modal-content {
+            position: relative;
+            max-width: 92vw;
+            max-height: 92vh;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid var(--border2);
+            box-shadow: 0 40px 100px rgba(0,0,0,0.8);
+            animation: modal-pop 0.26s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        @keyframes modal-pop { from{transform:scale(0.88);opacity:0} to{transform:scale(1);opacity:1} }
+
+        .modal-content img {
+            display: block;
+            max-width: 92vw;
+            max-height: 92vh;
+            object-fit: contain;
+        }
+        .modal-close {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 18px;
+            color: #fff;
+            background: rgba(0,0,0,0.65);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 50%;
+            width: 34px;
+            height: 34px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s;
+            font-family: inherit;
+        }
+        .modal-close:hover { background: rgba(0,0,0,0.92); }
+
+        /* ─────────────────────────────────────────────────────
+           Speech bubble overrides
+        ───────────────────────────────────────────────────── */
+        #comicContent .panel-overlay {
+            padding: 6px 8px;
+            gap: 2px;
+            pointer-events: auto;
+            background: linear-gradient(transparent 0%, rgba(0,0,0,0.35) 100%);
+        }
+        #comicContent .speech-bubble {
+            border-width: 1px;
+            border-radius: 14px;
+            padding: 3px 8px;
+            font-size: 0.54em;
+            line-height: 1.25;
+            letter-spacing: 0.3px;
+            box-shadow: 1px 1px 0 rgba(0,0,0,0.15);
+            transform-origin: bottom left;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        #comicContent .speech-bubble:hover,
+        #comicContent .speech-bubble:active {
+            font-size: 1em;
+            padding: 8px 16px;
+            border-width: 2px;
+            border-radius: 18px;
+            box-shadow: 2px 2px 0 rgba(0,0,0,0.2);
+            z-index: 10;
+            position: relative;
+        }
+        #comicContent .comic-page[dir=rtl] .speech-bubble { transform-origin: bottom right; }
+        #comicContent .caption-overlay { pointer-events: auto; }
+        #comicContent .caption-box {
+            padding: 2px 8px;
+            font-size: 0.48em;
+            line-height: 1.2;
+            max-width: 95%;
+            box-shadow: none;
+            transform-origin: top center;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        #comicContent .caption-box:hover,
+        #comicContent .caption-box:active {
+            font-size: 0.82em;
+            padding: 6px 14px;
+            max-width: 90%;
+            box-shadow: 1px 1px 0 rgba(0,0,0,0.15);
+            z-index: 10;
+            position: relative;
+        }
+        #comicContent .comic-page[dir=rtl] .caption-box { transform-origin: top center; }
+
+        /* Image wrapper added at runtime by restructurePanels(). On desktop it's transparent
+           (display:contents), so the panel layout is byte-for-byte unchanged; it only exists to
+           give the SFX a positioning context (the photo) on mobile. On desktop the SFX rides in
+           the bottom .panel-overlay, flex-stacked UNDER the dialogue — its server-emitted home —
+           so it can never land on a caption (top) or a speech bubble (bottom). On mobile the
+           dialogue reflows into a block below the photo, so restructurePanels lifts the SFX onto
+           the art (see the @600 rule) to keep it on the image. */
+        #comicContent .panel-art { display: contents; }
+        #comicContent .sfx { pointer-events: none; }
+        /* An SFX-only panel's overlay goes empty once the SFX is lifted onto the art (mobile);
+           hide it so its gradient strip doesn't show. */
+        #comicContent .panel-overlay:empty { display: none; }
+
+        /* ─────────────────────────────────────────────────────
+           Responsive
+        ───────────────────────────────────────────────────── */
+        @media (max-width: 720px) {
+            body { padding: 16px 10px 40px; }
+            .header { padding: 14px 16px; }
+            .brand-name { font-size: 15px; }
+            .nav-row { gap: 3px; padding: 8px 10px; }
+            .nav-btn { padding: 0 9px; font-size: 11px; }
+            .nav-badge { min-width: 110px; font-size: 11px; }
+            #comicContainer { padding: 16px 10px; }
+        }
+        @media (max-width: 600px) {
+            /* Mobile reading layout: each panel is a dark card matching the moody art. The
+               photo shows in full (uncropped, full width); the caption + dialogue read in a
+               clean block BELOW it (never overlaid) so no text covers the art and no bubble is
+               clipped, however wordy the panel is. SFX stays overlaid ON the photo (it's art,
+               not dialogue). (The agents.py @600 rule already drops .comic-panels to one column.)
+               Flex `order` stacks the children: caption (0) → photo (1) → dialogue (2). */
+            #comicContent .panel {
+                display: flex;
+                flex-direction: column;
+                overflow: visible;           /* let the card grow with its text; never clip */
+                background: #14141f;         /* dark card to match the comic art */
+            }
+            #comicContent .panel-art {
+                display: block;              /* real positioning box (overrides display:contents) */
+                position: relative;
+                order: 1;                    /* photo sits between caption (0) and dialogue (2) */
+            }
+            #comicContent .panel img {
+                width: 100%;
+                height: auto;                /* natural aspect — the whole image, large */
+                object-fit: contain;
+            }
+            /* On mobile the SFX is lifted onto the photo (restructurePanels) and pinned to its
+               bottom-left; the dialogue lives in its own block below, so nothing collides. */
+            #comicContent .sfx {
+                position: absolute;
+                bottom: 8px;
+                left: 12px;
+                z-index: 5;
+            }
+            #comicContent .caption-overlay {
+                order: 0;
+                position: static;
+                padding: 10px 12px;
+                pointer-events: auto;
+            }
+            #comicContent .panel-overlay {
+                order: 2;
+                position: static;
+                background: none;            /* drop the dark gradient — not over the art now */
+                padding: 10px 12px 12px;
+                gap: 5px;
+            }
+            /* Full-size, readable text — no shrink-then-tap-to-enlarge dance needed. */
+            #comicContent .caption-box {
+                font-size: 0.82em;
+                max-width: 100%;
+                padding: 7px 12px;
+            }
+            #comicContent .speech-bubble {
+                font-size: 0.82em;
+                max-width: 100%;
+                padding: 6px 12px;
+            }
+            /* Tapping a box no longer resizes it (it's already full-size in the flow). */
+            #comicContent .speech-bubble:hover,
+            #comicContent .speech-bubble:active {
+                font-size: 0.82em;
+                padding: 6px 12px;
+                border-width: 1px;
+                border-radius: 14px;
+                box-shadow: 1px 1px 0 rgba(0,0,0,0.15);
+            }
+            #comicContent .caption-box:hover,
+            #comicContent .caption-box:active {
+                font-size: 0.82em;
+                padding: 7px 12px;
+            }
+        }
+        .about-line { margin: 22px auto 0; max-width: 680px; text-align: center; color: var(--text-2); font-size: 13px; line-height: 1.6; }
+        .more-links { margin: 8px 0 0; text-align: center; color: var(--text-2); font-size: 13px; }
+        .more-links a { color: var(--text-2); }
+        .more-links a:hover { color: var(--text); }
+    </style>
+</head>
+<body>
+    <div class="bg-layer">
+        <div class="bg-grid"></div>
+        <div class="bg-orb orb-violet"></div>
+        <div class="bg-orb orb-orange"></div>
+        <div class="bg-orb orb-cyan"></div>
+    </div>
+
+    <div class="page">
+        <a class="back-link" href="/">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            Home
+        </a>
+
+        <div class="shell">
+
+            <!-- Header -->
+            <div class="header">
+                <div class="brand">
+                    <div class="brand-icon"><img src="/static/icons/comicbook-96.png" alt="ComicBook" width="28" height="28" style="width:28px;height:28px;object-fit:contain;display:block;"></div>
+                    <div class="brand-text">
+                        <div class="brand-name">ComicBook</div>
+                        <div class="brand-sub">Daily AI Comics</div>
+                    </div>
+                </div>
+
+                <div class="header-controls">
+                    <select class="lang-select" id="langSelect" aria-label="Language">
+                        <option value="en">English</option>
+                        <option value="it">Italiano</option>
+                        <option value="fa">فارسی</option>
+                    </select>
+                    <input type="date" id="datePicker" aria-label="Pick a date">
+                    <div class="status-badge">
+                        <span class="status-dot" id="statusDot"></span>
+                        <span id="statusText">Loading&hellip;</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation -->
+            <div class="nav-row" id="navRow">
+                <button class="nav-btn" id="btnFirstArc" title="First episode of previous arc">&laquo; Arc</button>
+                <button class="nav-btn" id="btnArcStart" title="First episode of this arc">&#9654; Start</button>
+                <div class="nav-sep"></div>
+                <button class="nav-btn" id="btnPrev" title="Previous episode">&lsaquo; Prev</button>
+                <span class="nav-badge" id="navLabel">—</span>
+                <button class="nav-btn" id="btnNext" title="Next episode">Next &rsaquo;</button>
+                <div class="nav-sep"></div>
+                <button class="nav-btn" id="btnArcEnd" title="Latest episode of this arc">End &#9646;</button>
+                <button class="nav-btn" id="btnNextArc" title="First episode of next arc">Arc &raquo;</button>
+                <div class="nav-sep"></div>
+                <button class="char-btn" id="charSheetLink" style="display:none" title="View character reference sheet">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+                    Characters
+                </button>
+            </div>
+
+            <!-- Comic -->
+            <div id="comicContainer">
+                <div class="loader-wrap" id="loaderWrap">
+                    <div class="loader-rings"></div>
+                    <div class="loader-dot-row">
+                        <div class="loader-dot"></div>
+                        <div class="loader-dot"></div>
+                        <div class="loader-dot"></div>
+                    </div>
+                    <div class="loader-label">Generating strip&hellip; this may take a moment</div>
+                </div>
+                <div id="comicContent"></div>
+            </div>
+
+            <p class="about-line">ComicBook is a daily AI comic. A new episode comes out every day in English, Italian and Persian, and every story runs over several episodes.</p>
+            <p class="more-links">
+                <a id="permaLink" href="/comicbook/archive">Link to this episode</a> &middot;
+                <a href="/comicbook/archive">Every episode</a> &middot;
+                <a href="/comicbook/feed.xml">RSS feed</a>
+            </p>
+
+        </div><!-- .shell -->
+
+        <footer style="margin-top:20px;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--text-3);font-size:12px;font-weight:500;letter-spacing:0.3px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;opacity:0.7"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+            <a href="https://github.com/abozaralizadeh/SandBox" target="_blank" rel="noopener" style="color:var(--text-2);text-decoration:none;transition:color 0.18s;" onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color='var(--text-2)'">github.com/abozaralizadeh/SandBox</a>
+        </footer>
+
+    </div><!-- .page -->
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="imgModal">
+        <div class="modal-content">
+            <button class="modal-close" id="modalClose">&times;</button>
+            <img id="modalImg" src="" alt="">
+        </div>
+    </div>
+
+    <script>
+        const content    = document.getElementById("comicContent");
+        const loaderWrap = document.getElementById("loaderWrap");
+        const statusText = document.getElementById("statusText");
+        const statusDot  = document.getElementById("statusDot");
+        const datePicker = document.getElementById("datePicker");
+        const navLabel   = document.getElementById("navLabel");
+        const btnPrev    = document.getElementById("btnPrev");
+        const btnNext    = document.getElementById("btnNext");
+        const btnArcStart  = document.getElementById("btnArcStart");
+        const btnArcEnd    = document.getElementById("btnArcEnd");
+        const btnFirstArc  = document.getElementById("btnFirstArc");
+        const btnNextArc   = document.getElementById("btnNextArc");
+        const charSheetLink = document.getElementById("charSheetLink");
+        const permaLink = document.getElementById("permaLink");
+        const imgModal   = document.getElementById("imgModal");
+        const modalImg   = document.getElementById("modalImg");
+        const modalClose = document.getElementById("modalClose");
+
+        let episodeIndex = [];
+        let arcList = [];
+        let currentDate = "";
+        let currentArcId = "";
+        let currentLang = "en";
+
+        function setLoading(on) {
+            loaderWrap.classList.toggle("visible", on);
+            statusDot.className = "status-dot" + (on ? " loading" : "");
+        }
+
+        function getQueryParams() {
+            const p = new URLSearchParams(window.location.search);
+            return { date: p.get("date") || "", lang: p.get("lang") || "" };
+        }
+
+        function updateQueryString() {
+            const params = new URLSearchParams();
+            const isoDate = datePicker.value || (currentDate ? dateToIso(currentDate) : "");
+            if (isoDate) params.set("date", isoDate);
+            if (currentLang && currentLang !== "en") params.set("lang", currentLang);
+            const qs = params.toString();
+            window.history.replaceState(null, "", window.location.pathname + (qs ? "?" + qs : ""));
+            // The episode's own page (one URL per day and language, see worker/src/seo.ts).
+            if (isoDate) permaLink.href = "/comicbook/" + isoDate + (currentLang && currentLang !== "en" ? "/" + currentLang : "");
+        }
+
+        function dateToIso(yyyymmdd) {
+            return yyyymmdd.slice(0,4) + "-" + yyyymmdd.slice(4,6) + "-" + yyyymmdd.slice(6,8);
+        }
+        function isoFromDateInput(value) {
+            if (!value) return "";
+            const d = new Date(value);
+            return isNaN(d.getTime()) ? "" : d.toISOString();
+        }
+        function flatDateFromInput(value) {
+            return value ? value.replace(/-/g, "") : "";
+        }
+        function todayIso() {
+            const d = new Date();
+            return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+        }
+        function availableDatesSet() {
+            const s = new Set(episodeIndex.map(ep => dateToIso(ep.date)));
+            s.add(todayIso());
+            return s;
+        }
+
+        // The index and the episode are fetched side by side; loadComic waits for the index
+        // only once its own episode is in, so neither request queues behind the other.
+        let indexReady = Promise.resolve();
+
+        async function fetchIndex() {
+            try {
+                const res = await fetch("/comicbookindex");
+                const data = await res.json();
+                episodeIndex = data.episodes || [];
+                arcList = data.arcs || [];
+            } catch (e) { console.error("Failed to fetch episode index", e); }
+            datePicker.max = todayIso();
+            if (episodeIndex.length > 0) datePicker.min = dateToIso(episodeIndex[0].date);
+        }
+
+        function findEpisodeIdx(date) {
+            return episodeIndex.findIndex(ep => ep.date === date);
+        }
+        function getCharSheetUrl() {
+            if (!currentArcId) return "";
+            const arc = arcList.find(a => a.arc_id === currentArcId);
+            return arc ? (arc.character_sheet_url || "") : "";
+        }
+
+        function updateNav() {
+            const idx = findEpisodeIdx(currentDate);
+            const arcEps = episodeIndex.filter(ep => ep.arc_id === currentArcId);
+            const arcIdx = arcList.findIndex(a => a.arc_id === currentArcId);
+
+            if (idx >= 0 && episodeIndex.length > 0) {
+                const ep = episodeIndex[idx];
+                navLabel.textContent = "EP " + ep.episode_number + "  ·  " + dateToIso(ep.date);
+            } else {
+                navLabel.textContent = currentDate ? dateToIso(currentDate) : "—";
+            }
+
+            btnPrev.disabled = idx <= 0;
+            btnNext.disabled = idx < 0 || idx >= episodeIndex.length - 1;
+            btnArcStart.disabled = arcEps.length === 0 || currentDate === arcEps[0].date;
+            btnArcEnd.disabled   = arcEps.length === 0 || currentDate === arcEps[arcEps.length - 1].date;
+            btnFirstArc.disabled = arcIdx <= 0;
+            btnNextArc.disabled  = arcIdx < 0 || arcIdx >= arcList.length - 1;
+
+            const sheetUrl = getCharSheetUrl();
+            charSheetLink.style.display = sheetUrl ? "" : "none";
+            charSheetLink.dataset.src = sheetUrl;
+        }
+
+        function navigateTo(date) {
+            const ep = episodeIndex.find(e => e.date === date);
+            if (ep) { currentDate = ep.date; currentArcId = ep.arc_id; }
+            else { currentDate = date; }
+            datePicker.value = dateToIso(date);
+            loadComic();
+        }
+
+        // After the comic HTML is injected, lift each panel's image into a .panel-art wrapper (a
+        // positioning context). The SFX then lives in one of two homes depending on viewport:
+        //  • mobile  — moved ONTO the art, so it stays on the photo while the dialogue reflows
+        //              into a block below it.
+        //  • desktop — left in (or returned to) the bottom .panel-overlay, flex-stacked under the
+        //              dialogue (its server-emitted home), so it never covers a caption or bubble.
+        // Idempotent and breakpoint-aware — finds the SFX wherever it currently is, so it's safe
+        // to re-run on resize across the breakpoint.
+        const mobileMq = window.matchMedia("(max-width: 600px)");
+        function restructurePanels() {
+            const onPhoto = mobileMq.matches;
+            content.querySelectorAll(".panel").forEach(panel => {
+                let art = panel.querySelector(":scope > .panel-art");
+                const img = panel.querySelector(":scope > img");
+                if (!art && img) {
+                    art = document.createElement("div");
+                    art.className = "panel-art";
+                    panel.insertBefore(art, img);
+                    art.appendChild(img);
+                }
+                const overlay = panel.querySelector(":scope > .panel-overlay");
+                panel.querySelectorAll(".sfx").forEach(sfx => {
+                    if (onPhoto && art) art.appendChild(sfx);
+                    else if (overlay) overlay.appendChild(sfx);
+                });
+            });
+        }
+        mobileMq.addEventListener("change", restructurePanels);
+
+        async function loadComic() {
+            const dt = isoFromDateInput(datePicker.value);
+            let url = dt ? `/comicbookcontent?dt=${encodeURIComponent(dt)}` : "/comicbookcontent";
+            if (currentLang !== "en") url += (url.includes("?") ? "&" : "?") + `lang=${currentLang}`;
+
+            setLoading(true);
+            content.innerHTML = "";
+            statusText.textContent = "Generating…";
+            datePicker.disabled = true;
+
+            try {
+                const res = await fetch(url);
+                const text = await res.text();
+                await indexReady;
+                const arcId    = res.headers.get("Arc-Id") || "";
+                const timestamp = res.headers.get("Timestamp") || "";
+                content.innerHTML = text;
+                restructurePanels();
+
+                if (arcId) currentArcId = arcId;
+                if (datePicker.value) {
+                    currentDate = flatDateFromInput(datePicker.value);
+                } else if (timestamp) {
+                    const d = new Date(timestamp);
+                    if (!isNaN(d.getTime())) {
+                        const y = d.getUTCFullYear();
+                        const m = String(d.getUTCMonth()+1).padStart(2,"0");
+                        const dd = String(d.getUTCDate()).padStart(2,"0");
+                        currentDate = y + m + dd;
+                        datePicker.value = y + "-" + m + "-" + dd;
+                    }
+                }
+
+                const arcObj = arcList.find(a => a.arc_id === arcId);
+                statusText.textContent = (arcObj ? arcObj.title : arcId) || timestamp.slice(0,10) || "Live";
+                statusDot.className = "status-dot live";
+                updateNav();
+                updateQueryString();
+            } catch (err) {
+                content.innerHTML = "<p style='color:#ff6b2b;padding:24px 0'>Failed to load comic.</p>";
+                statusText.textContent = "Error";
+                statusDot.className = "status-dot";
+                console.error(err);
+            } finally {
+                setLoading(false);
+                datePicker.disabled = false;
+            }
+        }
+
+        // Language
+        document.getElementById("langSelect").addEventListener("change", e => {
+            currentLang = e.target.value;
+            updateQueryString();
+            loadComic();
+        });
+
+        // Modal
+        function openModal(src)  { modalImg.src = src; imgModal.classList.add("open"); document.body.classList.add("modal-open"); }
+        function closeModal()    { imgModal.classList.remove("open"); modalImg.src = ""; document.body.classList.remove("modal-open"); }
+        modalClose.addEventListener("click", e => { e.stopPropagation(); closeModal(); });
+        // Once a photo is full-screen, a click ANYWHERE — the backdrop or the image itself —
+        // closes it. (The overlay covers the whole viewport, so every click lands on it.)
+        imgModal.addEventListener("click", closeModal);
+
+        charSheetLink.addEventListener("click", () => { const s = charSheetLink.dataset.src; if (s) openModal(s); });
+        content.addEventListener("click", e => {
+            // Tapping an actual text box (a speech bubble or caption) reads it — that must
+            // NOT open the image. A tap anywhere else on the panel — the artwork itself OR
+            // the transparent overlay area around the text — opens it full-screen. (The
+            // overlay containers stretch across the image, so we resolve to the panel's
+            // own <img> rather than requiring the tap to land directly on the image.)
+            if (e.target.closest(".speech-bubble, .caption-box")) return;
+            const panel = e.target.closest(".panel");
+            const img = panel && panel.querySelector("img");
+            // Zoom shows the full-resolution original (data-full, set by the WebP proxy
+            // rewrite) when present, falling back to the displayed src.
+            const full = img && (img.dataset.full || img.src);
+            if (full) openModal(full);
+        });
+
+        // Nav buttons
+        btnPrev.addEventListener("click", () => { const i = findEpisodeIdx(currentDate); if (i > 0) navigateTo(episodeIndex[i-1].date); });
+        btnNext.addEventListener("click", () => { const i = findEpisodeIdx(currentDate); if (i >= 0 && i < episodeIndex.length-1) navigateTo(episodeIndex[i+1].date); });
+        btnArcStart.addEventListener("click", () => { const f = episodeIndex.find(ep => ep.arc_id === currentArcId); if (f) navigateTo(f.date); });
+        btnArcEnd.addEventListener("click",   () => { const eps = episodeIndex.filter(ep => ep.arc_id === currentArcId); if (eps.length) navigateTo(eps[eps.length-1].date); });
+        btnFirstArc.addEventListener("click", () => {
+            const ai = arcList.findIndex(a => a.arc_id === currentArcId);
+            if (ai > 0) { const f = episodeIndex.find(ep => ep.arc_id === arcList[ai-1].arc_id); if (f) navigateTo(f.date); }
+        });
+        btnNextArc.addEventListener("click",  () => {
+            const ai = arcList.findIndex(a => a.arc_id === currentArcId);
+            if (ai >= 0 && ai < arcList.length-1) { const f = episodeIndex.find(ep => ep.arc_id === arcList[ai+1].arc_id); if (f) navigateTo(f.date); }
+        });
+
+        // Date picker
+        datePicker.addEventListener("change", () => {
+            const val = datePicker.value;
+            if (!val) return;
+            if (!availableDatesSet().has(val)) {
+                content.innerHTML = "<p style='color:var(--text-2);padding:24px 0'>No episode for this date.</p>";
+                statusText.textContent = "No episode";
+                statusDot.className = "status-dot";
+                return;
+            }
+            loadComic();
+        });
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            const qp = getQueryParams();
+            if (qp.lang && ["en","it","fa"].includes(qp.lang)) {
+                currentLang = qp.lang;
+                document.getElementById("langSelect").value = qp.lang;
+            }
+            if (qp.date) datePicker.value = qp.date;
+            indexReady = fetchIndex();
+            await loadComic();
+        });
+    </script>
+</body>
+</html>
