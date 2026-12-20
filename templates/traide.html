@@ -694,6 +694,15 @@
       <div id="judgeBox"><div class="empty">Measuring…</div></div>
     </div>
 
+    <!-- Hedged carry, PAPER ONLY: virtual long-spot + short-perp pairs at real quotes (hedgedCarry = hedged_carry.report). -->
+    <div class="panel" id="hedgedCarryPanel" style="display:none">
+      <div class="panel-head">
+        <div class="panel-title t-green"><span class="tick"></span> Hedged carry
+          <span style="color:var(--text-3);font-weight:400;font-family:var(--mono);font-size:0.7rem">· buy spot, short the perp, collect the funding. Paper pairs at real prices, never an order</span></div>
+      </div>
+      <div id="hedgedCarryBox"><div class="empty">Measuring…</div></div>
+    </div>
+
     <!-- ═══════════ MACRO CALENDAR — scheduled releases, known a year ahead ═══════════ -->
     <div class="section-label">Macro calendar</div>
     <div class="panel">
@@ -1930,6 +1939,86 @@
       box.innerHTML = html;
     }
 
+    // ── Hedged carry, paper only (hedgedCarry = hedged_carry.report): virtual spot+perp pairs priced at the real bid/ask,
+    // four fees, funding from what the exchange settled. Percent of each pair's own size, counts and ratios only.
+    function renderHedgedCarry(s) {
+      const panel = el('hedgedCarryPanel'), box = el('hedgedCarryBox');
+      if (!panel || !box) return;
+      const h = s && s.hedgedCarry;
+      if (!h || h.mode === 'off' || !h.closed) { panel.style.display = 'none'; return; }
+      panel.style.display = '';
+      const c = h.closed || {}, o = h.open || {}, lr = h.liveReview || {}, sv = h.survival || {};
+      const scan = h.lastScan || {}, rule = h.rule || {};
+      const tFix = v => v != null ? Number(v).toFixed(1) : 'n/a';
+      const badge = lr.ready ? ['ready for review', 'v-edge']
+        : (c.n >= 2 && c.t != null && c.t < 0) ? ['losing', 'v-none'] : ['measuring', 'v-wait'];
+      const bar = `${lr.minN || 20} closed pairs at t ≥ ${lr.minT || 2}`;
+      const headline = !c.n
+        ? `No closed pairs yet, ${o.n || 0} open on paper. It needs ${bar} before anyone looks at real money.`
+        : lr.ready
+          ? `<b>${c.n}</b> closed pairs, net <b class="${cls(c.netPct)}">${fmtPct(c.netPct, 3)}</b> a pair at t ${tFix(c.t)}: the record has reached the bar for a live review. It still trades nothing.`
+          : `<b>${c.n}</b> closed pairs, net <b class="${cls(c.netPct)}">${fmtPct(c.netPct, 3)}</b> a pair, t ${tFix(c.t)}. Not proven yet (needs ${bar}).`;
+      let html = `<div class="edge-verdict"><span class="badge ${badge[1]}">${esc(badge[0])}</span><span class="vtext">${headline}</span></div>`;
+      html += `<div class="xd-cmp">
+        <div class="xd-cell"><div class="xl">Closed pairs</div><div class="xv">${c.n || 0}</div>
+          <div class="xs">${c.pending ? c.pending + ' waiting for funding to settle' : (c.win != null ? Math.round(c.win * 100) + '% made money' : 'scored once funding settles')}</div></div>
+        <div class="xd-cell"><div class="xl">Net per pair</div><div class="xv ${cls(c.netPct)}">${fmtPct(c.netPct, 3)}</div>
+          <div class="xs">after 4 fees and both spreads</div></div>
+        <div class="xd-cell"><div class="xl">Per day in use</div><div class="xv ${cls(c.perDayInUsePct)}">${fmtPct(c.perDayInUsePct, 3)}</div>
+          <div class="xs">${c.annualizedInUsePct != null ? fmtPct(c.annualizedInUsePct, 1) + ' a year while invested' : 'of the money tied up'}</div></div>
+        <div class="xd-cell"><div class="xl">Open on paper</div><div class="xv">${o.n || 0}</div>
+          <div class="xs">${o.netPct != null ? 'if closed now ' + fmtPct(o.netPct, 2) : 'nothing open'}</div></div>
+        <div class="xd-cell"><div class="xl">Worst move vs the short</div><div class="xv">${sv.maxAdversePerpPct != null ? fmtPct(sv.maxAdversePerpPct, 1) : 'n/a'}</div>
+          <div class="xs">${sv.maxSafeLeverage != null ? 'survives up to ' + sv.maxSafeLeverage + '× on the perp' : 'the hedge leg\'s liquidation risk'}</div></div>
+      </div>`;
+      if (c.n) {
+        html += `<div class="edge-meta"><span style="color:var(--text-3)">average pair</span>`
+              + `<span>funding <b class="${cls(c.fundingPct)}">${fmtPct(c.fundingPct, 3)}</b></span>`
+              + `<span>fees <b class="down">-${Math.abs(Number(c.feesPct || 0)).toFixed(3)}%</b></span>`
+              + `<span>spread <b class="down">-${Math.abs(Number(c.spreadPct || 0)).toFixed(3)}%</b></span>`
+              + `<span>basis <b class="${cls(c.basisPct)}">${fmtPct(c.basisPct, 3)}</b></span>`
+              + (c.medianHoldH != null ? `<span>median hold <b>${Number(c.medianHoldH).toFixed(1)}h</b></span>` : '')
+              + `</div>`;
+      }
+      const pairs = o.pairs || [];
+      if (pairs.length) {
+        html += '<div class="fam-grid">' + pairs.map(p => `<div class="fam">
+            <div class="fh"><span class="fname">${esc(p.symbol)}</span><span class="fv v-wait">open ${esc(relTime(p.openTs).replace(' ago', ''))}</span></div>
+            <div class="frow"><span>Funding so far</span><b class="${cls(p.fundingPct)}">${fmtPct(p.fundingPct, 3)}</b></div>
+            <div class="frow"><span>If closed now</span><b class="${cls(p.netPct)}">${fmtPct(p.netPct, 2)}</b></div>
+            <div class="frow"><span>Rate now</span><b>${fmtPct(p.rateNowPct, 3)} / ${p.intervalH != null ? p.intervalH + 'h' : '?'}</b></div>
+            <div class="frow"><span>Settlements paid</span><b>${p.settlements || 0}</b></div>
+          </div>`).join('') + '</div>';
+      }
+      const bands = h.bands || [];
+      if (bands.length) {
+        html += `<div class="edge-meta" style="margin-top:10px"><span style="color:var(--text-3)">by entry rate vs its own cost</span></div>`;
+        html += '<div class="fam-grid">' + bands.map(b => `<div class="fam">
+            <div class="fh"><span class="fname">${esc(b.label)}</span><span class="fv v-wait">pays back in ≤ ${b.coverPaymentsMax != null ? Number(b.coverPaymentsMax).toFixed(1) : '?'}</span></div>
+            <div class="frow"><span>Pairs</span><b>${b.n}</b></div>
+            <div class="frow"><span>Net per pair</span><b class="${cls(b.netPct)}">${fmtPct(b.netPct, 3)}</b></div>
+            <div class="frow"><span>t</span><b>${tFix(b.t)}</b></div>
+          </div>`).join('') + '</div>';
+      }
+      const near = scan.nearest || [];
+      if (near.length) {
+        html += `<div class="edge-meta" style="margin-top:8px"><span style="color:var(--text-3)">closest to the bar (pays its round trip in ≤ ${rule.paymentsToCover != null ? rule.paymentsToCover : '?'} settlements)</span>`
+              + near.map(n => `<span>${esc(n.symbol)} <b>${Number(n.coverPayments).toFixed(1)}</b> <span style="color:var(--text-3)">(${fmtPct(n.ratePct, 3)}/${n.intervalH != null ? n.intervalH + 'h' : '?'} vs ${Number(n.costPct).toFixed(2)}% cost)</span></span>`).join('')
+              + `</div>`;
+      }
+      const recent = h.recent || [];
+      if (recent.length) {
+        html += `<div class="edge-meta" style="margin-top:8px"><span style="color:var(--text-3)">last closed</span>`
+              + recent.slice(0, 6).map(r => `<span>${esc(r.symbol)} <b class="${cls(r.netPct)}">${fmtPct(r.netPct, 2)}</b> <span style="color:var(--text-3)">${Number(r.holdH || 0).toFixed(0)}h${r.final === false ? ', funding settling' : ''}</span></span>`).join('')
+              + `</div>`;
+      }
+      html += `<div class="edge-meta" style="margin-top:6px;color:var(--text-3)"><span>${esc(h.mode)}</span>`
+            + `<span>paper only, never places an order</span>`
+            + (scan.ts ? `<span>last scan ${esc(relTime(scan.ts))}, ${scan.priced || 0} pairs priced</span>` : '')
+            + `</div>`;
+      box.innerHTML = html;
+    }
+
     // ── Head to head: Jev vs the LLM agent, each judged only on its own record (dualRun = jev.dual_run_report) ──
     // Identity is a colored MARK beside the name (--jev / --llm, validated categorical slots); values stay in text
     // tokens, signed values in the page's up/down colors. Every chart has a table twin under "Numbers behind the charts".
@@ -2381,6 +2470,7 @@
         renderTakerFlow(s);
         renderExitDiscipline(s);
         renderJudge(s);
+        renderHedgedCarry(s);
         renderDualRun(s);
         renderMacroEvents(s);
         if (!window._tradesLoaded) { renderTrades(s.trades); }   // fast seed; loadTrades() pulls fuller history
