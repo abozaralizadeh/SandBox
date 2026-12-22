@@ -355,10 +355,12 @@ words have to carry it. `worker/src/seo.ts` adds, on the same domain:
   the hourly republish of the last two days does not make every `lastmod` "now".
 - **Placeholder days.** `aiblog/20251224.html` and `20260410.html` are just "no content today".
   An entry with no title is left out of the day pages (404), archive, feed and sitemap.
-- **Private pages.** trAIde and AIOPS carry `<meta name="robots" content="noindex">` and are not
-  in the sitemap (Mission Control's call for AIOPS, even though the landing page links it).
+- **Private pages.** trAIde carries `<meta name="robots" content="noindex">` and is not in the
+  sitemap: it is a real-money bot's dashboard, keep it that way. AIOPS was noindex too until
+  2026-12-22, when Search Console flagged it and Abozar asked for it indexed (it holds no private
+  data, just public read-only research): it now has a canonical, social tags and a sitemap line.
   `robots.txt` (written by `build_site.py`) allows everything on purpose: a `Disallow` would
-  stop a crawler from ever reading that noindex.
+  stop a crawler from ever reading trAIde's noindex.
 - **Search engines.** Google Search Console has the URL-prefix property `https://sandboxes.live/`,
   verified through the Google Analytics tag (so removing GA from `index.html` would unverify
   it), with `/sitemap.xml` submitted. Bing Webmaster Tools has the site added through the

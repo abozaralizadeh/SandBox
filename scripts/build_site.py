@@ -21,7 +21,7 @@ from flask import Flask, render_template
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-# Everything may be crawled. The private pages (trAIde, AIOPS) say noindex in their own head
+# Everything may be crawled. The private page (trAIde) says noindex in its own head
 # instead: a Disallow here would stop a crawler from ever reading that noindex. The sitemap
 # itself is built by the Worker (worker/src/seo.ts) from what is published.
 ROBOTS = """User-agent: *

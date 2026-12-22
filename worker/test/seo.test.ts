@@ -89,9 +89,9 @@ describe("sitemapXml", () => {
   it("leaves out a day that only says there is no post", () => {
     expect(xml).not.toContain("/aiblog/2025-12-24");
   });
-  it("leaves out the private pages", () => {
+  it("leaves out the private trAIde page and lists the problem solver", () => {
     expect(xml).not.toContain("/traide");
-    expect(xml).not.toContain("/ai-open-problem-solver");
+    expect(xml).toContain("<loc>https://sandboxes.live/ai-open-problem-solver</loc>");
   });
 });
 

@@ -647,6 +647,7 @@ export function sitemapXml(comics: Manifest<ComicEntry>, blogs: Manifest<BlogEnt
   add(`${ORIGIN}/aiblog/archive`, blogNewest);
   add(`${ORIGIN}/tomorrownews`, tnLatest);
   add(`${ORIGIN}/genbox`, gbLive);
+  add(`${ORIGIN}/ai-open-problem-solver`);
 
   const days = [...new Set(Object.keys(comics).map((k) => k.slice(0, 8)))].sort().reverse();
   for (const flat of days) {
