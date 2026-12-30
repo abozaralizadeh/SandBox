@@ -33,7 +33,7 @@ llm = AzureChatOpenAI(
     output_version="responses/v1",
     use_responses_api=True,
     # 1.3 is deliberate: a speculative newspaper wants variety. Reasoning deployments
-    # (the production model is gpt-5.6-luna) accept ONLY temperature 1 and reject anything
+    # (and the production `model-router`, see llm_runtime.py) accept ONLY temperature 1 and reject anything
     # else with "Unsupported parameter: 'temperature' is not supported with this model", so
     # the value is dropped there rather than clamped -- omitting it sends the 1 they require.
     **temperature_kwargs(1.3),

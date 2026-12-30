@@ -126,13 +126,11 @@ def _strip_tools_keep_reasoning(data: HandoffInputData) -> HandoffInputData:
         input_items=_filter(getattr(data, "input_items", None)),
     )
 
-# Reasoning-family deployments (gpt-5 and later, o1/o3/o4) reject `temperature` outright with a 400:
+# Reasoning-family deployments (gpt-5 and later, o1/o3/o4, model-router) reject `temperature` outright with a 400:
 #   "Unsupported parameter: 'temperature' is not supported with this model."
 # Every agent below sets a deliberate temperature (1.2 for the Director's variety, 0.1-0.3 for
 # the structural stages), so on such a deployment the whole pipeline 400s on its first turn.
 # We keep the intent expressed in code and drop the parameter only where it cannot be sent.
-_TEMPERATURE_UNSUPPORTED_PREFIXES = ("gpt-5", "o1", "o3", "o4")
-
 
 def _supports_temperature(model_name: str) -> bool:
     # Shared with every other generator; COMICBOOK_MODEL_SUPPORTS_TEMPERATURE still overrides.

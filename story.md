@@ -2,6 +2,24 @@
 
 Notes for blog posts and social posts about building SandBox (sandboxes.live). Newest first.
 
+## Dec 2026: letting something else pick the model
+
+Until now every text agent on the site used one model, and changing it meant changing it for
+everything. On Dec 30 I moved them all to Azure's model router: you call one name, and it
+decides per request which model answers. A tiny one for a tool call, a bigger one for a hard
+page.
+
+The scary part was the middle of a conversation. These agents talk to the model many times in
+one run, and each turn hands back the model's own encrypted notes from the turn before. What
+happens when the next turn lands on a different model? The docs don't say, so I tried it: 95
+turns, 27 of them switching model halfway, all accepted.
+
+Then I ran every project for real with saving switched off. The papers, the blog post, the
+math entry, the TV shot list and the comic all came out fine. One thing did change: the comic's
+writer now usually finishes its script and forgets to pass it to the artist. A safety net I
+wrote months ago for exactly that picks the script up and carries on. I was very happy to have
+it!
+
 ## Dec 2026: a site Google could only see one page of
 
 I searched for "sandboxes.live" and got LiveKit, Vercel, Deno and CodeSandbox. Nothing of mine.

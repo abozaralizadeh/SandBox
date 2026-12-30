@@ -478,8 +478,8 @@ handing-off agent emitted a message alongside its reasoning. `_strip_tools_keep_
 ## Model capability
 
 Reasoning-family deployments accept **only the default `temperature` of 1** and reject every
-other value with a 400 (production `AZURE_OPENAI_MODEL` is `gpt-6-luna`, previously
-`gpt-5.6-luna`). The error text
+other value with a 400 (production `AZURE_OPENAI_MODEL` was `gpt-5.6-luna`, then `gpt-6-luna`,
+and is `model-router` since 2026-12-30, see the next section). The error text
 misleads twice over: it blames the parameter rather than the value, and it differs by surface —
 Responses says *"Unsupported parameter: 'temperature' is not supported with this model"*, chat
 completions says *"Unsupported value: 'temperature' does not support 0.8"*. Measured on
@@ -506,6 +506,29 @@ gpt-5 (so AIOPS survived that switch) but not gpt-6, so AIOPS now routes through
 `temperature_kwargs` like everything else. A directly-constructed
 `AzureChatOpenAI(temperature=…)` (TomorrowNews) and the Agents SDK's `ModelSettings(temperature=…)`
 (GenBox's Producer) both send it and 400.
+
+## model-router (production chat model since 2026-12-30)
+
+`AZURE_OPENAI_MODEL` (and its unused twin `AZURE_OPENAI_MODEL_NAME`) is `model-router`: Azure
+picks a model per call and the response's `model` says which. It is a setting, not code: the
+GitHub Actions secret is what production uses, the stopped App Service holds a copy that
+`sync_github_secrets.sh` reads. **Rollback:** set both back to `gpt-6-luna` in both places.
+
+- It goes through the same APIM path as before (`/abopenailb/`, pool `ab-openai-lb-pool`:
+  veronica, pietro, mirko, anna, gioak). All five have the deployment. pietro runs router version
+  2025-08-07, which Microsoft retires on **2027-01-27**; the others run 2025-11-18. The pool
+  retries 400/401/429/5xx on another member, so a broken member shows up as latency first.
+- `supports_custom_temperature` treats it as a reasoning deployment, so no temperature is sent.
+- Measured 2026-12-30, all through that path: 95 of 95 multi-turn calls with `store=False` were
+  accepted, 27 of them replaying one model's encrypted reasoning to a different model; prompts of
+  260k tokens, strict JSON schema, streaming, hosted web_search, function tools and image input
+  all work. Mostly it picks gpt-5.6-luna, then gpt-5-mini, gpt-5-nano and now and then a gpt-6.
+- The comic's Storyteller ends its turn without the handoff on the router (5 of 6 runs,
+  against 0 of 4 on gpt-6-luna), so "Cartoonist (recovery)" in the log is normal now. The recovery gets
+  the full script and every run finished, about 50 s slower. Never remove that recovery.
+- Not on the router: GenBox's topic and decision (`OAIENDPOINT`, a full URL to `gpt-5.4`).
+- `traide.html` still says gpt-6-luna as a fallback label. That names the trAIde bot's own model,
+  not ours: leave it unless the bot changes.
 
 ## Image model capability
 

@@ -29,7 +29,7 @@ ComicBook produces a daily AI-generated comic strip on the **OpenAI Agents SDK**
 
 #### Tech Stack
 - **OpenAI Agents SDK** (`openai-agents`) — agent definitions, `@function_tool` tools (deterministic only), **handoffs** with `input_filter` + `prompt_with_handoff_instructions`, sub-agents via `Agent.as_tool`, `Runner.run()`
-- **Azure OpenAI** — chat model (configurable, e.g. `gpt-5.4`) for the agents, `gpt-image` for image generation (1-hour client timeouts, override via `COMICBOOK_LLM_TIMEOUT` / `COMICBOOK_IMAGE_TIMEOUT`)
+- **Azure OpenAI**: chat model (`AZURE_OPENAI_MODEL`, `model-router` in production, which picks a model per call) for the agents, `gpt-image` for image generation (1-hour client timeouts, override via `COMICBOOK_LLM_TIMEOUT` / `COMICBOOK_IMAGE_TIMEOUT`)
 - **Azure Table & Blob Storage** — arc/episode persistence (with `DEBUG` partition isolation), image and HTML hosting
 
 ![ComicBook](https://github.com/abozaralizadeh/SandBox/blob/main/static/ComicBook.png?raw=true)

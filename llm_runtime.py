@@ -71,12 +71,19 @@ STATELESS_CHAT_KWARGS = {"store": False}
 # 0.7 fails on both). Any gpt-N with N >= 5 is treated as reasoning. It deliberately
 # over-matches: gpt-5.4 chat completions was measured to ACCEPT 0.6-0.9, but erring toward
 # dropping never errors; set LLM_MODEL_SUPPORTS_TEMPERATURE=true for a known-good deployment.
+#
+# `model-router` (production since 2026-12-30) picks a model per call, and nearly every one it
+# picks for us is a reasoning model. Its docs say an unsupported temperature is dropped for the
+# chosen model, but then the value would apply to some turns of a run and not to others, so it
+# is treated as a reasoning deployment and the parameter is never sent. Replaying a turn's
+# encrypted reasoning to a DIFFERENT model the router picks next is accepted (see CLAUDE.md).
+_ROUTER_PREFIX = "model-router"
 _O_SERIES_PREFIXES = ("o1", "o3", "o4")
 _GPT_GENERATION = re.compile(r"^gpt-(\d+)")
 
 
 def _is_reasoning_family(name: str) -> bool:
-    if name.startswith(_O_SERIES_PREFIXES):
+    if name.startswith(_ROUTER_PREFIX) or name.startswith(_O_SERIES_PREFIXES):
         return True
     match = _GPT_GENERATION.match(name)
     return bool(match) and int(match.group(1)) >= 5
