@@ -1,6 +1,6 @@
 // Media on our own domain: link rewriting and the fallback order.
 import { describe, expect, it } from "vitest";
-import { candidates, fixMarkdownLinks, previewImage, rewriteMedia, serveMedia } from "../src/media";
+import { fitPhone, candidates, fixMarkdownLinks, previewImage, rewriteMedia, serveMedia } from "../src/media";
 
 const B = "https://pkrstr.blob.core.windows.net";
 
@@ -31,5 +31,12 @@ describe("media links", () => {
     for (const p of ["/media/traide-dashboard/live.json", "/media/sandbox-site/x.png", "/media/comicbook-html/../x.png", "/media/comicbook-html/a.html"]) {
       expect((await serveMedia(new Request("https://sandboxes.live/"), p, B)).status).toBe(404);
     }
+  });
+});
+
+describe("fitPhone", () => {
+  it("adds its rules at the end of the head and never before the doctype", () => {
+    expect(fitPhone("<!DOCTYPE html><head><style>a{}</style></head><body>x</body>")).toMatch(/a\{\}<\/style><style>.*<\/style><\/head><body>x/);
+    expect(fitPhone("<!DOCTYPE html><p>x").startsWith("<!DOCTYPE html>")).toBe(true);
   });
 });

@@ -464,6 +464,8 @@ Cloudflare turns into a full GET, and 80% of the panels had no phone-size copy (
 - Generated news and blog pages sometimes carry sources as raw markdown, `([site](https://...))`
   (120 stored pages, both models). `fixMarkdownLinks` in `worker/src/media.ts` turns them into
   links while serving; stored pages are not edited.
+- `fitPhone` (same file) keeps blog posts inside a phone screen: 2 of 14 checked were wider (a bare table, a
+  formula that can't break). Also added while serving.
 - GenBox's "Read" button shows the bulletin in a `<dialog>`. Its viewport is a fixed 800 on phones,
   so the TV fills the screen; sizes for phones are under `@media (pointer: coarse)`.
 

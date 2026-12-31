@@ -33,7 +33,7 @@ type Handler = (req: Request, url: URL, env: Env) => Promise<Response>;
 
 import { ORIGIN, seoRoute } from "./seo";
 import { AIOPS, publicEntry } from "./aiops";
-import { fixMarkdownLinks, MEDIA, rewriteMedia, serveMedia } from "./media";
+import { fitPhone, fixMarkdownLinks, MEDIA, rewriteMedia, serveMedia } from "./media";
 import { HOME_PARTS, homeHistory, homeToday, keepFor, type Part, priceShape, type Shape } from "./home";
 
 // ---------------------------------------------------------------------------
@@ -209,13 +209,13 @@ const aiblogContent: Handler = async (req, url, env) => {
   const key = flatDate(dt ?? nowUtc());
 
   const html = await blob(env, `aiblog/${key}.html`, 300);
-  if (html !== null) return text(fixMarkdownLinks(rewriteMedia(html)), 200, { Timestamp: stamp(key), "Edition-Missing": "0" }, 300);
+  if (html !== null) return text(fitPhone(fixMarkdownLinks(rewriteMedia(html))), 200, { Timestamp: stamp(key), "Edition-Missing": "0" }, 300);
 
   const index = await blobJson<{ latest?: string }>(env, "aiblog/index.json");
   const latest = index?.latest ? isoToKey(index.latest).slice(0, 8) : null;
   if (latest && (!dt || key > latest)) {
     const lhtml = await blob(env, `aiblog/${latest}.html`, 300);
-    if (lhtml !== null) return text(fixMarkdownLinks(rewriteMedia(lhtml)), 200, { Timestamp: stamp(latest), "Edition-Missing": "0" }, 60);
+    if (lhtml !== null) return text(fitPhone(fixMarkdownLinks(rewriteMedia(lhtml))), 200, { Timestamp: stamp(latest), "Edition-Missing": "0" }, 60);
   }
   return text(missingEditionPage("AI Blog", key), 200, { Timestamp: stamp(key), "Edition-Missing": "1" }, 60);
 };

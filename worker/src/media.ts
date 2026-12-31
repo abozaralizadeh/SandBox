@@ -109,3 +109,13 @@ export function fixMarkdownLinks(html: string): string {
   return html.replace(/\[([^\[\]<>"]{1,120})\]\((https?:\/\/[^\s()<>"']+(?:\([^\s()<>"']*\)[^\s()<>"']*)?)\)/g,
     (_m, label: string, url: string) => `<a href="${url}" rel="nofollow noopener" target="_blank">${label}</a>`);
 }
+
+const FIT = "<style>p,li,dd,h1,h2,h3,h4{overflow-wrap:break-word}"
+  + "@media(max-width:700px){table{display:block;max-width:100%;overflow-x:auto}pre{max-width:100%;overflow-x:auto}img{max-width:100%}}</style>";
+
+/** Every generated post has its own layout, and about one in six was wider than a phone: a table
+ *  without its own scroll box, or a formula that can't break. Added while the page is served. */
+export function fitPhone(html: string): string {
+  const at = html.search(/<\/head>/i);
+  return at < 0 ? html + FIT : html.slice(0, at) + FIT + html.slice(at);
+}
