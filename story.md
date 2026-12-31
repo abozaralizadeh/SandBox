@@ -27,7 +27,13 @@ Each post also says what comes from the paper and what the blog made up itself.
 
 **The newspaper** had no memory, so it kept announcing the same tomorrow. It also sent a real British
 shop chain into bankruptcy on Dec 30, which is not a joke if you work there. Now it reads its own last
-five days, follows up on its own stories, and keeps invented disasters for invented companies.
+five days, follows up on its own stories, and keeps invented disasters for invented companies. My first fix overdid it: told to be careful with real
+names, it printed nothing but good news. A newspaper where nothing goes wrong is worse than a repetitive
+one, so that version never went out.
+
+**GenBox** had signed so many "global compacts" with sixteen pillars each that I couldn't tell them apart,
+and most of them stopped mid-sentence because they were too long. From Jan 7 it decides one thing, says it
+in the first line, and then has to look back at an older decision and admit what went wrong with it.
 
 ## Dec 2026: ten problems, one page, and a very flat line
 

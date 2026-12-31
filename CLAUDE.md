@@ -239,6 +239,22 @@ sees only titles says which candidates repeat a recent post. Code takes the firs
   paper from the blog's own ideas went from 5 to 8 out of 10 up to 9, faithful to the paper from 4 to
   7 up to 8.
 
+## GenBox: short decisions with a past (`world.py`, since the Jan 7, 2027 slot)
+
+Every stored bulletin was a "Global ... Compact" of about 2,570 words with sixteen pillars, and 11 of
+the last 14 were cut off at the token limit. The history sent along was the oldest rows, not the newest
+(same sort bug as the blog), and resent whole bulletins.
+
+- `turn(date)` gives each slot an area (17) and a kind of decision (7), so 119 slots pass before a pair
+  returns. The model only picks the subject inside them.
+- The bulletin is 450 to 650 words: the decision in one sentence first, then why now, how, a look back at
+  one named earlier decision, who loses. It is JSON, and a reply without a complete `output` stores nothing.
+- `world` in the stored JSON holds at most 8 facts that are true in its world and is sent along next time.
+- Checked blind on 4 bulletins each: how different they are from each other went from 3 to 9 out of 10,
+  clearer 4 of 4. The old ones won 4 of 4 on facts and depth, simply because they are five times longer.
+- `_post_chat` drops JSON mode and asks again if the endpoint answers 400: production has its own
+  `OAIENDPOINT`, which the local `.env` can't reach.
+
 ## TomorrowNews remembers itself (`memory.py`, since 2027-01-01)
 
 Each edition was written without knowing what the last ones said. Now the prompt carries the headlines

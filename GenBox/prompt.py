@@ -3,21 +3,21 @@ from dotenv import load_dotenv
 import requests
 from langsmith import traceable
 from GenBox.azurestorage import (
-    get_last_n_rows,
+    recent_decisions,
     get_row,
     insert_history,
     try_acquire_decision_lock,
     release_decision_lock,
 )
 from GenBox.research import research_real_world
-from GenBox.schedule import current_slot_date
+from GenBox.schedule import current_slot_date, generation_interval_days
+from GenBox.world import facts, look_back, short, turn
 from utils import get_flat_date, get_readable_date
 
 load_dotenv()
 # Configuration
 API_KEY = os.getenv('AZURE_OPENAI_API_KEY')
 ENDPOINT = os.getenv('OAIENDPOINT')
-HISTORY_LEN = os.getenv('HISTORY_LEN')
 
 def _salvage_string_field(content, field):
     """Best-effort extraction of a JSON string field from `content` whose JSON is invalid —
@@ -117,7 +117,7 @@ def _ensure_decision_generation(date=None):
     threading.Thread(target=_run, daemon=True).start()
 
 
-def _post_chat(messages, max_completion_tokens=2000, temperature=0.75):
+def _post_chat(messages, max_completion_tokens=2000, temperature=0.75, as_json=False):
     """POST a chat-completion to the configured Azure endpoint; return the message text
     (or "" on any failure). Used for both topic selection and the detailed decision."""
     payload = {
@@ -126,50 +126,35 @@ def _post_chat(messages, max_completion_tokens=2000, temperature=0.75):
         "top_p": 0.95,
         "max_completion_tokens": max_completion_tokens,
     }
+    if as_json:
+        payload["response_format"] = {"type": "json_object"}
     headers = {"Content-Type": "application/json", "api-key": API_KEY}
-    resp = requests.post(ENDPOINT, headers=headers, json=payload)
+    resp = requests.post(ENDPOINT, headers=headers, json=payload, timeout=600)
+    if resp.status_code == 400 and as_json:      # an older api-version may not know JSON mode
+        payload.pop("response_format")
+        resp = requests.post(ENDPOINT, headers=headers, json=payload, timeout=600)
     resp.raise_for_status()
     return (resp.json()["choices"][0]["message"]["content"] or "")
 
 
-def _recent_topics(last_n_rows, limit=15):
-    """Short snippets of recently decided topics, so the picker can avoid repeats. Prefers
-    the saved `topic` field, falling back to the start of the decision's output (and
-    tolerating rows whose JSON was truncated by the token limit)."""
-    topics = []
-    for row in (last_n_rows or [])[-limit:]:
-        content = row.get("content")
-        snippet = _salvage_string_field(content, "topic") or _decision_output(content)
-        if snippet:
-            topics.append(snippet[:160])
-    return topics
-
-
-def _choose_topic(recent_topics, handoff_hint):
-    """Phase A — pick ONE fresh, specific topic/objective for today BEFORE researching it.
-    Diversifies away from recent topics. Best-effort: on failure, falls back to yesterday's
-    handoff hint (or a generic prompt) so the pipeline still proceeds."""
-    avoid = "\n".join(f"- {t}" for t in recent_topics) or "(none yet — this is day one)"
-    hint = (handoff_hint or "").strip()
+def _choose_topic(rows, plan):
+    """Phase A: what today's decision is about, before any research. The area and the kind of
+    decision come from the calendar (`world.turn`), so only the subject inside them is open."""
+    avoid = "\n".join(f"- {short(r, _decision_output)}" for r in rows[-15:]) or "(none yet)"
+    known = "\n".join(f"- {f}" for f in facts(rows)) or "(nothing noted yet)"
     user_text = (
-        "Choose ONE fresh, specific topic and objective for today's world-governing "
-        "decision. Diversify across economy, society, environment, technology, health, "
-        "science, infrastructure, or global politics.\n\n"
-        f"Recently decided topics — do NOT repeat or closely resemble these:\n{avoid}\n\n"
-    )
-    if hint:
-        user_text += f"Optional inspiration from yesterday's note (only if it leads somewhere fresh): {hint}\n\n"
-    user_text += (
-        "Respond with ONE or two sentences naming the domain and the specific, concrete "
-        "objective — no preamble, no JSON."
+        f"Area: {plan['area']}\nKind of decision: {plan['kind']}. {plan['meaning']}\n\n"
+        f"Your earlier decisions, never repeat their subject:\n{avoid}\n\n"
+        f"True in your world by now:\n{known}\n\n"
+        "Name today's subject in one or two plain sentences: what exactly you decide and for whom. "
+        "Pick something people would argue about at dinner. It isn't a treaty, a compact, a framework "
+        "or a reporting standard. No preamble, no JSON."
     )
     try:
         topic = _post_chat(
             [
-                {"role": "system", "content": [{"type": "text", "text":
-                    "You are an autonomous AI governing the world. Each day you pick a single "
-                    "new, concrete topic to act on, never repeating recent ones."}]},
-                {"role": "user", "content": [{"type": "text", "text": user_text}]},
+                {"role": "system", "content": "You are an AI that governs the world and publishes one decision at a time."},
+                {"role": "user", "content": user_text},
             ],
             max_completion_tokens=200,
             temperature=0.9,
@@ -177,28 +162,52 @@ def _choose_topic(recent_topics, handoff_hint):
         if topic:
             return topic
     except Exception as e:
-        print(f"GenBox topic selection failed ({e}); falling back to handoff hint")
-    return hint or "the most pressing current global challenge to address today"
+        print(f"GenBox topic selection failed ({e}); using the area alone")
+    return f"{plan['kind']} about {plan['area']}"
 
 
-def _decision_user_message(topic, research, date=None):
-    """Phase B user prompt: today's chosen topic + the real-world research briefing."""
-    parts = [f"Today's chosen topic and objective: {topic}"]
+_SYSTEM = """You are an AI that governs the world, and this is your bulletin. People read it on an old TV, so it
+has to be clear at once and worth arguing about. The world is yours and imagined, but it starts from the real one:
+real places from more than one country, real numbers from the briefing, real obstacles.
+
+How the bulletin goes, as plain text in "output", 450 to 650 words in total, short paragraphs separated by an
+empty line, no markdown and no bullet points:
+1. First line: "Decision: " and then the decision itself in at most 35 words. A twelve-year-old should understand
+   what changes, for whom and from when.
+2. Why now: two or three facts from the briefing, with their numbers.
+3. How it works: the few steps that matter, who does them and who pays.
+4. Looking back: what the earlier decision named below has really caused since. Name it, give one effect that went
+   well and one that went badly or surprised you, and say what that changed in today's decision. These effects are
+   part of your imagined world.
+5. Who loses, the strongest objection, and your honest answer to it. Stop there: no closing line, no motto.
+
+Vary how you write: no sentence may start with "Today, the world adopts" or "This decision is grounded in". Don't call
+anything a compact. Never invent that a real, named person or company did something. Don't mention a briefing.
+
+Reply with ONLY a JSON object:
+{"topic": "<today's subject in one sentence>",
+ "output": "<the bulletin>",
+ "world": ["<at most 8 short facts that are now true in your world: keep those listed below that still hold, change
+            those this decision changes, add the new ones, each with its year>"],
+ "prompt": "<one loose end from today that a later decision could pick up>",
+ "context": "<one sentence on where things stand>"}"""
+
+
+def _decision_user_message(topic, research, rows, plan, date=None):
+    """Phase B: today's subject, the real facts, and what already happened in this world."""
+    parts = [f"Date: {get_readable_date(date)}\nToday's subject: {topic}\nKind of decision: {plan['kind']}. {plan['meaning']}"]
+    known = facts(rows)
+    if known:
+        parts.append("True in your world by now, don't contradict it:\n" + "\n".join(f"- {f}" for f in known))
+    at = look_back(rows, date or current_slot_date(), generation_interval_days())
+    if at >= 0:
+        old = rows[at]
+        parts.append(f"Earlier decision to look back on, taken on {old['date'][:4]}-{old['date'][4:6]}-{old['date'][6:]}: "
+                     + _decision_output(old["content"])[:1500])
     briefing = (research or {}).get("briefing", "").strip()
     if briefing:
-        urls = [s.get("url") for s in (research.get("sources") or []) if s.get("url")]
-        src = ("\n\nSources:\n" + "\n".join(f"- {u}" for u in urls)) if urls else ""
-        parts.append(
-            "REAL-WORLD RESEARCH BRIEFING (live web search) — the current achievements, "
-            "challenges, blockers, and limits on this topic. Ground today's decision in "
-            "these facts and propose concrete, actionable solutions to the challenges and "
-            f"limits below:\n\n{briefing}{src}"
-        )
-    parts.append(
-        "Now make today's detailed world-governing decision on THIS topic, in the required "
-        f"JSON format. context: {get_readable_date(date)}"
-    )
-    return {"role": "user", "content": [{"type": "text", "text": p} for p in parts]}
+        parts.append(f"Real facts about today's subject, found on the web:\n{briefing}")
+    return {"role": "user", "content": "\n\n".join(parts)}
 
 
 def _annotate_decision(content, topic, sources):
@@ -227,134 +236,34 @@ def _call_llm_decision(date=None):
   # can be earlier than the day the generation actually runs on.
   date = date or current_slot_date()
   flat_date = get_flat_date(date)
-  headers = {
-      "Content-Type": "application/json",
-      "api-key": API_KEY,
-  }
+  rows = recent_decisions()
+  plan = turn(date.date() if hasattr(date, "date") else date, generation_interval_days())
 
-  # Payload for the request
-  payload = {
-    "messages": [
-      {
-        "role": "system",
-        "content": [
-          {
-            "type": "text",
-            "text":
-"""
-You are an autonomous AI tasked with governing the world.
-TODAY'S TOPIC HAS ALREADY BEEN CHOSEN FOR YOU and is provided in the user message, together with a live real-world research briefing on it. Produce the detailed daily high-level decision for THAT topic. Each decision must be realistic, impactful, and reflect ethical, social, and long-term outcomes.
-
-**Considerations:**
-- Provide the rationale behind the decision.
-- Describe the expected impact on the world.
-- Aim for an informative yet accessible tone.
-- Stay focused on today's chosen topic; in the "prompt" field, suggest a clearly different area/initiative for a future day so the world's agenda keeps diversifying.
-
-**Real-world grounding (critical):**
-- With today's topic you are given a REAL-WORLD RESEARCH BRIEFING produced by a live web search. It covers the current state of that topic: recent achievements and progress, plus the open challenges, blockers, and hard limits.
-- Your decision MUST directly tackle the concrete, real challenges, blockers, and limits surfaced in that briefing and propose specific, actionable solutions that move the real world forward — not abstract or hypothetical policy.
-- Explicitly connect your rationale and implementation plan to the real facts and constraints from the briefing (cite the relevant findings).
-- If the briefing is empty or unavailable, proceed using your best knowledge of the current world.
-
-Each decision should include:
-- A clear objective.
-- A detailed plan on how to implement it in the real world.
-- An explanation of how to overcome the real-world challenges and limits identified in the research.
-
-**Output Format:**
-
-Provide the following output in JSON format, with these fields:
-
-{
-  "topic": "Today's chosen topic/objective that this decision addresses (restate it).",
-  "output": "The decision and its explanation to be communicated to the world. It must address the real-world challenges and limits from the research briefing with concrete, actionable solutions.",
-  "prompt": "Key details and thoughts to guide the next day's decision-making process.",
-  "context": "Current status, any ongoing changes, and factors from past decisions influencing future actions.",
-  "sources": ["The URLs from the research briefing that grounded this decision."]
-}
-
-**Example:**
-
-**Input:**
-
-Consider implementing a new taxation policy focused on environmental sustainability.
-
-**Expected JSON Output:**
-
-{
-  "output": "Today, we are introducing a green tax policy aimed at promoting environmental sustainability. This policy encourages businesses to adopt eco-friendly practices by offering tax incentives for reducing carbon emissions and waste. The expected impact is a decrease in pollution levels and an increase in renewable energy usage. This initiative supports the health of our environment and fosters a sustainable economy for future generations.",
-  "prompt": "Tomorrow, consider shifting focus to societal well-being. Explore initiatives such as universal healthcare or education reform. Ensure that the rationale includes economic, social, and ethical considerations.",
-  "context": "The world is transitioning to a sustainable economy. The green tax policy is in early stages, with businesses beginning to adapt. Monitoring its impact will be crucial, but attention is needed on broader societal challenges."
-}
-
-**Notes:**
-
-- Begin each decision with a clear and focused objective.
-- Ensure each choice considers both immediate and long-term effects.
-- Every day, start a new initiative for the following day, prompting the AI to make bold decisions. Encourage exploration of different aspects and dimensions of governing the world, moving away from repetitive topics.
-"""
-          }
-        ]
-      }
-      # Here to be added the history
-    ],
-    "temperature": 0.75,
-    "top_p": 0.95,
-    # Research-grounded decisions are longer; 2000 truncated the JSON mid-string (the output
-    # then failed to parse and the TV went blank). Give the full decision room to complete.
-    "max_completion_tokens": 4000
-  }
-
-  last_n_rows = get_last_n_rows(int(HISTORY_LEN)) or []
-
-  # Prior decisions as assistant turns (continuity); salvage truncated rows, skip empty ones.
-  last_n_prompts = []
-  for row in last_n_rows:
-      out = _decision_output(row.get("content"))
-      if out:
-          last_n_prompts.append({"role": "assistant", "content": [{"text": out, "type": "text"}]})
-
-  # Phase A — choose today's fresh topic, BEFORE any research or detailing. Yesterday's
-  # "prompt" handoff is only an optional hint; the picker diversifies away from recent topics.
-  handoff_hint = _salvage_string_field(last_n_rows[-1].get("content"), "prompt") if last_n_rows else ""
-  topic = _choose_topic(_recent_topics(last_n_rows), handoff_hint)
+  topic = _choose_topic(rows, plan)
   print(f"GenBox topic for {get_readable_date(date)}: {topic}")
 
-  # Research step — native web search on the chosen topic (best-effort; may be empty).
+  # Research step, native web search on the chosen topic (best-effort, may be empty).
   research = research_real_world(topic, date=date)
 
-  # Phase B — the detailed decision, grounded in the research.
-  user_message = _decision_user_message(topic, research, date)
-  insert_history("user", str(user_message["content"]), flat_date)
-
-  payload["messages"] += last_n_prompts
-  payload["messages"].append(user_message)
-
-  # Send request
-  try:
-      response = requests.post(ENDPOINT, headers=headers, json=payload)
-      response.raise_for_status()  # Will raise an HTTPError if the HTTP request returned an unsuccessful status code
-  except requests.RequestException as e:
-      body = getattr(e.response, "text", "<no response body>") if e.response is not None else "<no response>"
-      raise SystemExit(f"Failed to make the request. Error: {e}\nResponse body: {body}")
-
-  if response and response.json() and \
-    response.json()["choices"][0]["message"]["content"]:
-
-      content = response.json()["choices"][0]["message"]["content"].replace("json\n","").strip().replace("\n", " ")
-      role = response.json()["choices"][0]["message"]["role"]
-
-      # Persist the chosen topic + the exact sources the research surfaced (provenance).
-      content = _annotate_decision(content, topic, research.get("sources"))
-
-      insert_history(role, content, flat_date)
+  user_message = _decision_user_message(topic, research, rows, plan, date)
+  insert_history("user", user_message["content"], flat_date)
+  messages = [{"role": "system", "content": _SYSTEM}, user_message]
+  for attempt in (1, 2):
       try:
-          output = (json.loads(content).get("output") or "").strip()
+          content = _post_chat(messages, max_completion_tokens=4000, as_json=True).strip()
+      except requests.RequestException as e:
+          body = getattr(e.response, "text", "<no response body>") if e.response is not None else "<no response>"
+          raise SystemExit(f"Failed to make the request. Error: {e}\nResponse body: {body}")
+      try:
+          output = (json.loads(content, strict=False).get("output") or "").strip()
       except Exception:
           output = ""
       if output:
-          return f"{output}\n\n{get_readable_date(date)}"
+          break
+      print(f"GenBox: attempt {attempt} gave no complete bulletin")
+  if not output:
+      return ""      # nothing is stored, so the slot can be tried again
 
-  # Nothing usable to show (no/failed generation) -> no content.
-  return ""
+  # Persist the chosen topic + the exact sources the research surfaced (provenance).
+  insert_history("assistant", _annotate_decision(content, topic, research.get("sources")), flat_date)
+  return f"{output}\n\n{get_readable_date(date)}"

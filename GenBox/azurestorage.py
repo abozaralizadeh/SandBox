@@ -59,32 +59,16 @@ def insert_history(role, content, flat_date=None):
         #     print("Row inserted successfully!")
 
 
-def get_last_n_rows(n=10):
-    try:
-        # Query all entities
-        role = "assistant"
-        entities = table_client.query_entities(query_filter=f"PartitionKey eq '{role}'", results_per_page=1000)
+def recent_decisions(n=20):
+    """The newest `n` decisions as {date, content}, oldest first. Keys first, then only the rows
+    needed: the whole partition is 600 bulletins of 20 KB."""
+    found = []
+    for key in list_decision_dates()[-n:]:
+        row = get_row("assistant", key)
+        if row and row.get("content"):
+            found.append({"date": key, "content": row["content"]})
+    return found
 
-        # Convert the entities to a sorted list by RowKey (descending order)
-        sorted_entities = sorted(
-            entities,
-            key=lambda x: x.metadata["timestamp"],  # Sort by RowKey
-            reverse=False               # Ascending order
-        )
-
-        last_n_rows_complete = sorted_entities[-n:]
-
-        last_n_rows = [
-            {key: value for key, value in row.items() if key not in ["PartitionKey", "RowKey"]}
-            for row in last_n_rows_complete
-        ]
-
-        return last_n_rows
-
-    except Exception as e:
-        print(f"Error retrieving rows: {e}")
-        return None
-    
 
 def list_decision_dates():
     """Every flat date (YYYYMMDD) that has a saved decision row, ascending.
@@ -112,7 +96,7 @@ def get_row(partitionkey, rowkey):
     try:
         # Retrieve the entity (row) using the PartitionKey and RowKey
         entity = table_client.get_entity(partition_key=partitionkey, row_key=rowkey)
-        print(f"Row retrieved successfully: {entity}")
+        print(f"Row retrieved: {rowkey}")
         return entity
     except Exception as e:
         print(f"Error retrieving row: {e}")
