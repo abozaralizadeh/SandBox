@@ -298,6 +298,49 @@ def make_thumbs(addresses: list[str]):
     _parallel(one, addresses, workers=4)
 
 
+def make_strip(container, stems: list[str]) -> str:
+    """Six panels in one small picture (3 across, 2 down) for the comic on the home page. Returns its
+    file name. It is named after its first panel, whose name is never used again."""
+    from io import BytesIO
+
+    from PIL import Image, ImageOps
+
+    file = f"{stems[0]}_strip_q62.webp"
+    blob = container.get_blob_client(file)
+    if blob.exists():
+        return file
+    w, h = home.CELL
+    sheet = Image.new("RGB", (w * 3, h * 2))
+    for i, stem in enumerate(stems):
+        try:
+            data = container.get_blob_client(f"{stem}_w800_q80.webp").download_blob().readall()
+        except ResourceNotFoundError:
+            data = container.get_blob_client(f"{stem}.png").download_blob().readall()
+        cell = ImageOps.fit(Image.open(BytesIO(data)).convert("RGB"), (w, h), Image.LANCZOS, centering=(.5, .3))
+        sheet.paste(cell, (i % 3 * w, i // 3 * h))
+    buf = BytesIO()
+    sheet.save(buf, format="WEBP", quality=62, method=6)
+    blob.upload_blob(buf.getvalue(), overwrite=True, content_settings=ContentSettings(
+        content_type="image/webp", cache_control="public, max-age=31536000, immutable"))
+    return file
+
+
+def make_home_pictures(app: str, card: dict, page: str):
+    """The two small pictures the home page prints: the newspaper's photo and the comic's strip. The card
+    only names a picture that is really there, and no trouble here fails a run."""
+    try:
+        service = BlobServiceClient.from_connection_string(os.environ["connection_string"])
+        if app == "tomorrownews" and card.get("image"):
+            _, _, name, file = card["image"].split("/")
+            stem, (width, quality) = file.split("_w1200_")[0], home.SMALL
+            if make_photo_copy(service.get_container_client(name), stem, width, quality):
+                card["small"] = f"/media/{name}/{stem}_w{width}_q{quality}.webp"
+        if app == "comicbook" and (stems := home.panels(page)):
+            card["strip"] = "/media/comicbook-html/" + make_strip(service.get_container_client("comicbook-html"), stems)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[sitepub] {app}: no small picture for the home page: {type(exc).__name__}: {exc}")
+
+
 def publish_photo_copies(sink: Sink, pages: list[str], name: str):
     """Copies for the photos of the pages just published, plus a few from the backlog.
     Never fails a publish: a page without copies still shows the originals."""
@@ -742,7 +785,8 @@ def publish(projects, full: bool = False, out_dir: str | None = None,
         # Its part of the home page, from what is published now. On any problem the old part
         # stays as it was and the run shows up red.
         try:
-            home.publish_home_part(sink, name, thumbs=None if out_dir else make_thumbs)
+            home.publish_home_part(sink, name, thumbs=None if out_dir else make_thumbs,
+                                   pictures=None if out_dir else make_home_pictures)
         except Exception as exc:  # noqa: BLE001
             ok = False
             print(f"[home] {name} FAILED, keeping the last good part: {type(exc).__name__}: {exc}")

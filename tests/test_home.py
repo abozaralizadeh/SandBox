@@ -117,7 +117,7 @@ class HomeParts(unittest.TestCase):
         s = sink()
         with mock.patch.object(sitepub, "Sink", return_value=s), \
                 mock.patch.dict(sitepub.PUBLISHERS, {"aiblog": lambda *a, **k: None, "genbox": lambda *a, **k: None}), \
-                mock.patch.object(sitepub, "make_thumbs"):
+                mock.patch.object(sitepub, "make_thumbs"), mock.patch.object(sitepub, "make_home_pictures"):
             blog_day(s, ["2027-01-01"])            # GenBox has nothing readable, the blog is fine
             self.assertFalse(sitepub.publish(["genbox", "aiblog"]))
         self.assertEqual(part(s, "aiblog")["date"], "2027-01-01")
@@ -174,6 +174,59 @@ class HomeParts(unittest.TestCase):
         self.assertTrue(got[0]["i"].endswith("_w420_q72.webp"))
         del s.container.data[f"tomorrownews/{days[8].replace('-', '')}_00_en.html"]
         self.assertEqual(home.publish_home_part(s, "tomorrownews")["finds"], got)
+
+
+class SmallPictures(unittest.TestCase):
+    """The comic strip and the small news photo of the home page are made by the daily run."""
+
+    def service(self, files):
+        from io import BytesIO
+        from PIL import Image
+        box = FakeBlobs()
+        for n, name in enumerate(files):
+            buf = BytesIO()
+            Image.new("RGB", (800, 533), (40 * n % 255, 90, 120)).save(buf, "PNG")
+            box.data[name] = (buf.getvalue(), name)
+        real = box.get_blob_client
+
+        def client(name):
+            c = real(name)
+            c.exists = lambda: name in box.data
+            return c
+        box.get_blob_client = client
+        return box, mock.patch.object(sitepub.BlobServiceClient, "from_connection_string",
+                                      return_value=mock.Mock(get_container_client=lambda _n: box))
+
+    def test_strip_of_an_episode(self):
+        from io import BytesIO
+        from PIL import Image
+        stems = [f"20270101_0100_p{i}" for i in range(8)]
+        page = "".join(f'<img src="/cbimg?u=x" data-full="https://x.blob.core.windows.net/comicbook-html/{s}.png">' for s in stems)
+        self.assertEqual([home.panels(page)[0], home.panels(page)[-1], len(home.panels(page))], [stems[0], stems[7], 6])
+        self.assertEqual(home.panels(page.split("p3")[0]), [])
+        box, patch = self.service([f"{s}.png" for s in stems])
+        card = {}
+        with patch, mock.patch.dict("os.environ", {"connection_string": "x"}):
+            sitepub.make_home_pictures("comicbook", card, page)
+        self.assertEqual(card["strip"], f"/media/comicbook-html/{stems[0]}_strip_q62.webp")
+        self.assertEqual(Image.open(BytesIO(box.data[f"{stems[0]}_strip_q62.webp"][0])).size, (780, 556))
+
+    def test_small_news_photo(self):
+        box, patch = self.service(["20270101_abc.png"])
+        card = {"image": "/media/tomorrownewsphotos/20270101_abc_w1200_q82.webp"}
+        with patch, mock.patch.dict("os.environ", {"connection_string": "x"}):
+            sitepub.make_home_pictures("tomorrownews", card, "")
+        self.assertEqual(card["small"], "/media/tomorrownewsphotos/20270101_abc_w620_q70.webp")
+
+    def test_a_missing_picture_is_not_named_and_nothing_fails(self):
+        _, patch = self.service([])
+        page = "".join(f'<img data-full="https://x/comicbook-html/20270101_p{i}.png">' for i in range(6))
+        news, comic = {"image": "/media/tomorrownewsphotos/gone_w1200_q82.webp"}, {}
+        with patch, mock.patch.dict("os.environ", {"connection_string": "x"}):
+            sitepub.make_home_pictures("tomorrownews", news, "")
+            sitepub.make_home_pictures("comicbook", comic, page)
+        self.assertNotIn("small", news)
+        self.assertEqual(comic, {})
 
 
 class Wording(unittest.TestCase):

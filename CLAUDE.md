@@ -433,8 +433,8 @@ Cloudflare turns into a full GET, and 80% of the panels had no phone-size copy (
 ## The home page's daily file (since 2026-12-31)
 
 `/home.json` (5 KB: today's card of each app, plus the shape of bitcoin's last 60 hours) and
-`/home-history.json` (13 KB: every day since 2024-12-08 as bits, comic arcs, old finds). As of
-2026-12-31 no page reads them yet: they are for the new home page, whose design is not chosen.
+`/home-history.json` (13 KB: every day since 2024-12-08 as bits, comic arcs, old finds; no page reads it
+yet). The home page reads `/home.json`, see *The home page* below.
 
 - **One file per app, never a shared one.** `sitepub.publish` calls `home.publish_home_part` after each
   project, which writes only `home/{project}.json`; the Worker joins the five on request. So
@@ -453,8 +453,34 @@ Cloudflare turns into a full GET, and 80% of the panels had no phone-size copy (
 - **The newspaper's card takes headline and picture from the same `<article>`** (`lead_story`), the
   first story with its own picture. Taking the first headline and the first picture put a snowy
   Welsh village under a headline about Cuba.
+- **Two small pictures are made here too** (`make_home_pictures` in `sitepub.py`): `news.small`, the news
+  photo at 620 px, and `comic.strip`, six panels in one 780x556 picture. A card names a picture only if it
+  was really made, and a failure never costs the card or turns the run red.
 - `worker/test/home-days.test.ts` plays three days on a fake clock, `tests/test_home.py` the missed and
   the overlapping runs. Rerun both after any change here.
+
+## The home page: a box of sand (since 2026-12-31)
+
+`templates/index.html` plus `static/home/`: `box.js` draws (WebGL2, no library: a height field for the sand,
+shadows traced in the shader), `toy.js` has the things, what is printed on them, dragging, raking and the
+light of the day. `share.jpg` is the social picture, made from the real page. The old six-card page is one
+`git revert` away.
+
+- **It draws only when something changes**: 0 frames when idle, nothing while `document.hidden`. Keep it so.
+- **Clock and privacy**: the light uses the visitor's own clock, the date on the page is `day` from
+  `/home.json`. No location, nothing stored, nothing sent.
+- **Every card and picture may be missing.** No strip: the comic prints its story in words and the first panel.
+  No news photo: the text gets bigger. No card: the thing is blank and its link still works. File down: all
+  blank, no error. No WebGL2: flat pictures (`?flat` shows it). No scripts: plain pictures with links.
+- **Look at the in-between hours after touching `DAY`** (`?hour=20` sets the clock): 19:15, 20, 23:45, 5:15 and
+  6:15 are where the light goes dull. Small print is kept at 4.5 to 1 or better at every hour, except the tiny
+  decorative newspaper text on phones (about 4 px; the link carries the headline).
+- **Sand on a thing has volume** (`drift`, `deep`, `dust`, `strays` in `box.js`, plus a bank in the terrain).
+  A flat mask looked like a bite taken out.
+- `build_site.py` puts a hash of both scripts in their address (`home_version`), so a cached old script never
+  meets a new page. Pictures and fonts have none: give a changed one a new name.
+- Weight: about 550 KB of pictures on a computer, 330 KB on a phone. 60 frames a second while raking on a Mac;
+  a big retina window drops one now and then. Not tried on a real phone at launch.
 
 ## Reader pages (since 2026-12-31)
 
@@ -552,7 +578,7 @@ words have to carry it. `worker/src/seo.ts` adds, on the same domain:
   `sitepub.py` makes it next to the full one, and `/cbimg` falls back to the full WebP for days
   published before. Favicons are 96/180px copies in `static/icons/`: the originals are
   1024px PNGs of up to 1.2 MB and the ComicBook reader drew one in its header. The social card
-  `static/og-card.jpg` is real type next to a real comic panel, labelled as AI-generated.
+  (every page but the home page) `static/og-card.jpg` is real type next to a real comic panel, labelled as AI-generated.
 - **Fonts.** Episodes `@import` their Google Fonts with `display=swap`; the day pages rewrite
   that to `optional` (`steadyFonts`), or the late font shifted the panels (CLS 0.11). The reader
   keeps swap.

@@ -23,6 +23,8 @@ from datetime import date, datetime, timezone
 START = date(2024, 12, 8)                    # the first day of the site
 APPS = ("tomorrownews", "genbox", "aiblog", "comicbook", "aiops")
 THUMB = (420, 72)                            # width, quality of the small pictures of old days
+SMALL = (620, 70)                            # the news photo as the home page prints it
+CELL = (260, 278)                            # one panel in the comic strip of the home page, 3 across, 2 down
 _BLOB = re.compile(r"/(tomorrownewsphotos|aiblogphotos|comicbook-html)/([\w-]+?)(?:_w\d+)?(?:_q\d+)?\.(?:png|webp)")
 
 
@@ -53,6 +55,17 @@ def picture(url: str, size: str = "") -> str:
         return ""
     size = size or ("_w800_q80" if m.group(1) == "comicbook-html" else "_w1200_q82")
     return f"/media/{m.group(1)}/{m.group(2)}{size}.webp"
+
+
+def panels(page: str) -> list[str]:
+    """Names of six panels of an episode, in reading order, for the little comic on the home page.
+    A long episode is sampled from first to last; one with fewer than four pictures gets no strip."""
+    found = list(dict.fromkeys(re.findall(r'data-full="[^"]*/comicbook-html/([\w-]+)\.png"', page or "")))
+    if len(found) < 4:
+        return []
+    if len(found) < 6:
+        return (found + found)[:6]
+    return [found[round(i * (len(found) - 1) / 5)] for i in range(6)]
 
 
 def days_string(dates) -> str:
@@ -206,8 +219,10 @@ def newer(old: dict | None, new: dict) -> bool:
     return not old or (new["date"], new["made"]) > (old.get("date", ""), old.get("made", ""))
 
 
-def publish_home_part(sink, app: str, thumbs=None) -> dict | None:
-    """Build and store one app's part. Raises when it cannot be built; the old one then stays."""
+def publish_home_part(sink, app: str, thumbs=None, pictures=None) -> dict | None:
+    """Build and store one app's part. Raises when it cannot be built; the old one then stays.
+    `pictures(app, card, page)` adds the addresses of the small pictures it really made: without one the
+    home page prints the thing in another way, so a missing picture never costs the day's card."""
     name = f"home/{app}.json"
     made = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
     try:
@@ -220,6 +235,10 @@ def publish_home_part(sink, app: str, thumbs=None) -> dict | None:
     if thumbs:
         seen = {f["i"] for f in old.get("finds", [])}
         thumbs([f["i"] for f in part.get("finds", []) if f["i"] and f["i"] not in seen])
+
+    if pictures:
+        flat = part["date"].replace("-", "")
+        pictures(app, part["card"], (sink.read(f"comicbook/{flat}_en.html") or "") if app == "comicbook" else "")
 
     def decide(current: str | None):
         try:

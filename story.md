@@ -2,6 +2,27 @@
 
 Notes for blog posts and social posts about building SandBox (sandboxes.live). Newest first.
 
+## New Year's Eve 2026: the site is called Sandboxes, so why wasn't there any sand?
+
+The old home page was six cards. Fine, and forgettable. The new one is a wooden box of sand with toys in
+it: an old TV, tomorrow's newspaper, today's comic lying open, a school notebook, a slate, a ticket, and a
+small red rake. They show what each project made today. You can drag the TV and it leaves a dent, you can
+rake the sand, and it stays raked until you smooth it.
+
+![Morning and night in the sandbox](docs/story/2026-12-31-home-toybox.jpg)
+
+The light follows your own clock. Low sun in the morning, long shadows in the evening, and at night a
+lantern, then the moon, and the TV glowing on the sand. The hour between evening and night was the hardest:
+two weak lights together just look like fog. What fixed it was letting one come up while the other goes, so
+there's never a moment without a real light.
+
+The other hard one was sand lying on a corner. My first try looked like somebody had bitten the notebook.
+Sand isn't a mask, it's a little hill: once it had its own height, its own shadow and a few loose grains next to
+it, the notebook was whole again.
+
+Nothing is drawn while you do nothing, and nothing at all when the tab is hidden. If a day has no comic, the
+book has words in it. It hasn't met many real phones yet, that's the next test.
+
 ## New Year's Eve 2026: who spoke first?
 
 In the comic it wasn't always clear which speech bubble to read first. The bubbles are drawn by an image

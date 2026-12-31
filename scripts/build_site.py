@@ -1,7 +1,7 @@
 """Render the seven pages to static files for GitHub Pages.
 
 The pages were Flask templates, but only the landing page still uses Jinja for anything: it
-hides the trAIde card behind HIDE_TRAIDE_PAGE. Everything else they show comes from fetch() calls to the data paths, which the
+hides trAIde behind HIDE_TRAIDE_PAGE and versions its scripts. Everything else they show comes from fetch() calls to the data paths, which the
 Cloudflare Worker answers on the same origin. So the build renders each template once and
 copies static/ next to them, plus robots.txt.
 
@@ -11,6 +11,7 @@ GitHub Pages serves `/tomorrownews` from `tomorrownews.html`, so every page keep
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import shutil
 import sys
@@ -37,10 +38,19 @@ def _flag(name: str, default: bool) -> bool:
     return raw.strip().lower() in ("1", "true", "yes", "on")
 
 
+def home_version() -> str:
+    """Changes whenever the home page's scripts do, so a browser never mixes an old one with a new page."""
+    digest = hashlib.sha1()
+    for name in ("toy.js", "box.js"):
+        with open(os.path.join(ROOT, "static", "home", name), "rb") as fh:
+            digest.update(fh.read())
+    return digest.hexdigest()[:8]
+
+
 def pages() -> dict[str, tuple[str, dict]]:
     """Output file -> (template, context). Mirrors the page routes in main.py."""
     return {
-        "index.html": ("index.html", {"hide_traide": _flag("HIDE_TRAIDE_PAGE", True)}),
+        "index.html": ("index.html", {"hide_traide": _flag("HIDE_TRAIDE_PAGE", True), "home_version": home_version()}),
         "tomorrownews.html": ("tomorrownews.html", {}),
         "comicbook.html": ("comicbook.html", {}),
         "aiblog.html": ("aiblog.html", {}),
