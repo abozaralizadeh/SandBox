@@ -49,8 +49,8 @@ AI Open Problem Solver extends the LangGraph infrastructure with a creative auto
 - **Tuned for Creativity**: Higher LLM temperature (configurable via `AIOPS_LLM_TEMPERATURE`) encourages novel and diverse mathematical thinking across iterations.
 - **Persistent Research Memory**: Stores every daily update, plus structured summaries, next steps, and citations in Azure Table Storage.
 - **Resume & Continue**: On each run, the agent ingests the historical context and advances the same problem instead of starting from scratch.
-- **Infinite Timeline UI**: A Flask route (`/ai-open-problem-solver`) serves an infinite-scroll page that streams the latest findings first and lazily loads earlier milestones from storage.
-- **Dynamic Problem Picker**: The UI queries Azure Table Storage to populate a dropdown of all tracked problems, so you can switch research threads instantly.
+- **All Problems at a Glance**: The first page shows every problem with its score, the change over 1, 7 and 30 days, a small graph, the current approach and the last result, plus one graph comparing all of them.
+- **A Link per Problem**: `/ai-open-problem-solver/riemann-hypothesis` (add `?day=2026-12-31` for one day) has the full score history, what changed since the day before, and what the AI tried, proved and dropped. The score is the AI's own guess, and the page says so.
 - **Problem Catalog Table**: Configure `aiops_problem_table_name` for the dedicated problem registry table; add or remove problems there to control which threads are available in the UI.
 
 Set up the storage names (`aiops_table_name`, `aiops_blob_name`) and optionally define `AIOPS_DEFAULT_PROBLEM` in `.env` to choose the default unsolved problem tackled by the agent. Tune creativity with `AIOPS_LLM_TEMPERATURE` (default `0.8`) and sandbox execution time with `AIOPS_SANDBOX_TIMEOUT` (default `120` seconds).

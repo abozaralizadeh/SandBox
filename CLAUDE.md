@@ -289,6 +289,30 @@ Three things now hold it:
 `progress_percent` now gets the previous value in the prompt and is asked to be
 non-decreasing unless the agent is retracting something, which it must then say.
 
+## AIOPS page: overview, graphs and problem links (since 2026-12-31)
+
+One static page (`templates/aiopenproblemsolver.html`, no Jinja, no chart library) draws two views
+from the path: `/ai-open-problem-solver` (all ten) and `/ai-open-problem-solver/{slug}` (one,
+`?day=YYYY-MM-DD` opens a day). The Worker serves the second as the same file with its own head and
+a readable summary (`worker/src/aiops.ts`), and lists them in the sitemap.
+
+- **The graphs never read an entry.** `AIOpenProblemSolver/history.py` turns entries into
+  `aiops/overview.json` (31 KB, the whole first page), `aiops/{sha1}/scores.json` and
+  `results.json`. `sitepub.publish_aiops` tops them up with missing days only (3 rows per problem
+  per run); if a file is lost, the next run rebuilds it from the table, which costs ~8 MB per
+  problem once.
+- **The score is not one scale.** `SCALES` in `history.py` lists the days it stopped being
+  comparable: 2026-05-06 (stricter rules), 2026-09-24 (new model, all ten fell overnight),
+  2026-11-04 (running total). If you change how `progress_percent` is asked for, or the model and
+  all scores jump together, add a line there. Never rescale or smooth old scores.
+- **Stored metadata has start dates**: results and dead ends since 2026-08-12, approach (`focus`) and
+  `relation_to_problem` since 2026-11-04, `plain_result` since 2027-01-01. Missing stays missing.
+- **Public wording.** `public_wording.json` is one list of rules used by both Python (`clean`) and
+  the Worker (`cleanText`): it hides prompt talk, key names and broken citation codes when an entry
+  is SHOWN. Stored text is never changed. Patterns must be valid in both languages.
+- A visit can't start a run: the Worker only reads files, and the Flask route ignores
+  `ensure_latest` now. Runs start from `jobs/run.py` only.
+
 ## Table egress: read keys, then rows
 
 The storage account `pkrstr` is in West Europe and the web app moved to North Europe on

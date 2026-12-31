@@ -14,6 +14,7 @@ describe("wording", () => {
     expect(cleanText("<p>Following the STOP directive, I abandoned the line")).toBe("<p>I abandoned the line");
     expect(cleanText("New focus (label in JSON below): X")).toBe("New focus: X");
     expect(cleanText("see <code>dead_ends</code>")).toBe("see the dead ends");
+    expect(cleanText("a record. \uE200cite\uE202turn0search3\uE202turn0search4\uE201 Next")).toBe("a record. Next");
     expect(cleanText("A plain sentence about primes.")).toBe("A plain sentence about primes.");
   });
   it("drops the raw reply and leaves links alone", () => {

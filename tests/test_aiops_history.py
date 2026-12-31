@@ -25,6 +25,7 @@ class History(unittest.TestCase):
         self.assertEqual(h.clean('<p>Following the STOP directive, I abandoned the line'), '<p>I abandoned the line')
         self.assertEqual(h.clean('New focus (label in JSON below): X'), 'New focus: X')
         self.assertEqual(h.clean('see <code>dead_ends</code>'), 'see the dead ends')
+        self.assertEqual(h.clean('a record. \ue200cite\ue202turn0search3\ue202turn0search4\ue201 Next'), 'a record. Next')
         self.assertEqual(h.clean('A plain sentence about primes.'), 'A plain sentence about primes.')
 
     def test_slugs(self):

@@ -1,6 +1,7 @@
 {
-  "about": "Turns working-note wording into plain words on the public page. Read by history.py (new entries) and worker/src/wording.ts (old ones, at display time; the stored text is never changed). Patterns must work in both Python and JavaScript, so no groups in the replacement. cap: upper-case the letter that follows.",
+  "about": "Turns working-note wording into plain words on the public page. Read by history.py (new entries) and worker/src/aiops.ts (old ones, at display time; the stored text is never changed). Patterns must work in both Python and JavaScript, so no groups in the replacement. cap: upper-case the letter that follows.",
   "rules": [
+    {"find": "[^\\w<>.,;:()\\\"'”’“‘\\n]{0,3}(?:cite[^\\w<>.,;:()\\\"'”’“‘\\n]{0,2})?turn[0-9]+[a-z]+[0-9]+(?:[^\\w<>.,;:()\\\"'”’“‘\\n]{0,3}turn[0-9]+[a-z]+[0-9]+)*(?:(?! )[^\\w<>.,;:()\\\"'”’“‘\\n]){0,2}", "with": ""},
     {"find": "(?:Following|As required by|Per|In line with|Obeying|Because of|Given) (?:the|today['’]s) (?:STOP|pivot|rut) (?:directive|instruction|rule|notice)s?,? ?", "with": "", "cap": true},
     {"find": "\\bthe (?:STOP|pivot|rut) (?:directive|instruction|notice)\\b", "with": "the rule against staying too long on one idea"},
     {"find": " ?\\((?:label|see|field|recorded|listed|stored|given|tracked)? ?(?:label )?(?:in|as) (?:the )?(?:output )?JSON(?: below| above| output| field)?\\)", "with": ""},

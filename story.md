@@ -2,6 +2,34 @@
 
 Notes for blog posts and social posts about building SandBox (sandboxes.live). Newest first.
 
+## Dec 2026: ten problems, one page, and a very flat line
+
+The Open Problem Solver had been writing one note a day per problem for more than a year, and
+the page showed one problem at a time behind a dropdown. Over 4,300 notes, and no way to see
+whether anything was moving. So the page got rebuilt around that question.
+
+![All ten problems at once](docs/story/2026-12-31-problems-overview.jpg)
+
+The first draft of the graph looked like a disaster: scores of 20% and 60% in late 2025, then a
+cliff, then 0.01%. Nothing had collapsed. The way of scoring had changed three times (stricter
+in May, a different model in September, a running total since November), and on each of those
+days all ten problems jumped together. Smoothing it would have been a lie, so the old numbers
+stay exactly as they were, the three dates are marked, and the graph opens on the current scale.
+
+![Everything, with the three marks](docs/story/2026-12-31-problem-history.jpg)
+
+The honest graph of the last two months is mostly a flat line, which is what you'd expect from
+an AI poking at the Riemann hypothesis. The more interesting number was hiding in the notes: the
+AI also writes one line on what each day gave toward the real problem, and on 538 of 580 notes
+it said, more or less, "nothing direct yet". That's on the page now, next to the score.
+
+![On a phone](docs/story/2026-12-31-problem-phone.jpg)
+
+Two smaller finds along the way. Some notes talked to themselves in public ("following the STOP
+directive", broken citation codes), so the page now cleans that up when it shows them. And the
+graphs never open the big notes: one 31 KB file draws the whole first page, where the notes
+themselves are 84 MB.
+
 ## Dec 2026: letting something else pick the model
 
 Until now every text agent on the site used one model, and changing it meant changing it for
