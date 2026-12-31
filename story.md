@@ -2,6 +2,23 @@
 
 Notes for blog posts and social posts about building SandBox (sandboxes.live). Newest first.
 
+## Jan 2027: from prettier pages to better content
+
+After weeks of polishing how the pages look, a fair question came up: did the results get any
+better? Mostly not. So this round was only about what the apps produce, one app at a time, old
+against new on the same input, judged without knowing which was which.
+
+**The problem solver** was the odd one. It's supposed to build on yesterday, but on Navier-Stokes it
+had changed its approach almost every single day for two months. The culprit was my own safety
+rule. It was meant to notice when the AI goes round in circles, by looking for words that keep
+coming back. Of course "regularity" keeps coming back when you work on regularity. So it said
+"stop, try something else" every morning. In the new test runs it stayed on its line every day.
+
+The other thing: it graded its own homework. Now a second reader tries to break every proof with a
+small program. On the last three days before the change, seven results were called "proved". Five
+were textbook facts and one was really new. The page will show fewer big words from now on, and I
+like it better that way.
+
 ## Dec 2026: ten problems, one page, and a very flat line
 
 The Open Problem Solver had been writing one note a day per problem for more than a year, and

@@ -283,11 +283,38 @@ Three things now hold it:
   distinctive vocabulary of the last 7 days against the 7 before. One window on its own always
   looks repetitive, which is just what focused work is. Generic maths words and the problem's
   own name are stopworded, without which it flagged 32 of 34 windows and meant nothing.
+  **Since 2027-01-01 it is `stop_is_due`, not the words alone, that stops a line.** Replayed since
+  Nov 5, the word check fired on ordinary vocabulary ("regularity") for 56 of 57 days on Navier-Stokes,
+  the approach changed 266 of 266 times it fired, and each forced change fed the next day's check.
+  Repeated words now only count after a line has had its full 7 days since the last stop
+  (`since_stop`). A line carries a `goal` and a `next_step`, shown the next day, and leaving early
+  needs `left_because`.
 - **`relation_to_problem`**, a required output key: one line on what today gives you toward
   the problem. "Nothing direct yet" is an allowed answer and a useful signal.
 
 `progress_percent` now gets the previous value in the prompt and is asked to be
 non-decreasing unless the agent is retracting something, which it must then say.
+
+## AIOPS: the second look (`review.py`, since 2027-01-01)
+
+"Proven" used to be the solver grading itself: about 1,120 claims in 58 days. Now a second reader
+writes a program per claim that tries to break it, code runs them, and the reader answers holds /
+known / gap / wrong. `apply_review` writes the labels, so they always mean the same: **Proven** (held
+up and isn't a textbook fact), **Known fact**, **Verified** (computed, with its range), **Idea**, and
+wrong ones move to the dead ends as "Claim withdrawn". If the second look fails, claims are saved as
+"Claimed, not checked", and the summary says when nothing held. It never stops a day from being
+saved. The page lists Known facts and Ideas in their own tab.
+
+- Checked with 12 planted claims (true, textbook, false, unproved): 12 of 12 right on both
+  model-router and gpt-6-luna. Rerun something like that after touching its prompts. It runs on
+  gpt-6-luna (`AIOPS_REVIEW_MODEL` in `generate.yml`), which costs about half a cent per problem.
+- Of 7 claims called proved on Dec 29 to 31, it called 5 textbook, 1 real. So expect far fewer
+  "Proven" lines. That is the point, not a bug.
+- `parse_reply` repairs LaTeX backslashes and raw line breaks in the reply. Without it about one day
+  in four was lost to "not valid JSON" in tests.
+- `python_math_sandbox` starts `sys.executable` (plain `python3` had no sympy on a Mac) with an
+  environment that holds none of our keys: the code is written by a model that reads the web.
+- `timeout=600` on the solver, newspaper and blog models. With `None`, one lost reply hung a run for good.
 
 ## AIOPS page: overview, graphs and problem links (since 2026-12-31)
 

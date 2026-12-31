@@ -37,7 +37,7 @@ async def get_open_deep_search_agent():
         # LangChain recognises, and it did not recognise gpt-6-luna (400 on every run, 09-24).
         **temperature_kwargs(float(os.getenv("AIOPS_LLM_TEMPERATURE", "0.8"))),
         max_tokens=None,
-        timeout=None,
+        timeout=600,       # seconds per call. None let one lost reply hang a whole run
         max_retries=3,
         **STATELESS_CHAT_KWARGS,
     )

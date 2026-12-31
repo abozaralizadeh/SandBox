@@ -19,12 +19,15 @@ from AIOpenProblemSolver.history import hold_score
 from AIOpenProblemSolver.memory import (
     MAX_LINE_DAYS,
     active_line,
+    has_goal,
     line_is_overdue,
     load_or_seed_memory,
     render_attack_lines,
     render_memory,
+    stop_is_due,
     update_memory,
 )
+from AIOpenProblemSolver.review import parse_reply, review_report
 
 try:  # LangGraph >= 0.2
     from langgraph.types import Overwrite, StateSnapshot
@@ -45,8 +48,23 @@ GRAPH_RECURSION_LIMIT = int(os.getenv("GRAPH_RECURSION_LIMIT", "1000"))
 _STORED_KEYS = frozenset({
     "summary", "html_content", "next_steps", "references", "experiments", "dead_ends",
     "established", "focus", "relation_to_problem", "plain_result", "direct_gain", "progress_percent",
+    "line_goal", "next_step", "left_because",
     "progress_comment",
 })
+
+
+_KEEP_LINE = """This line was chosen on purpose, so CONTINUE it today and do the step set yesterday. Leave it early
+only if you proved it can't work, found it is already known, reached its goal, or can name a clearly stronger
+line and why it is stronger. Then say so in left_because. "It is only groundwork" is not a reason: the first
+days of a good line always are."""
+
+_CHOOSE_LINE = """Today you CHOOSE the line for the coming week, so choose with care before you compute. Write down three
+candidates from different technique families. For each: the exact statement you would try to prove or refute,
+what it would change for the problem, and the quickest test that could kill it. The current line may be one of
+them if it earns its place. Prefer a statement that is new, sharp and worth knowing even if the problem stays
+open, over one that is easy to finish. Search whether it is already known. Run the quickest killing test on your
+favourite, then commit to one, and get a first real result on it today. Say in html_content, in a few plain
+sentences, what the candidates were and why this one won. Keep the losing two in next_steps."""
 
 
 def _maybe_overwrite_value(value: Any) -> Any:
@@ -249,6 +267,7 @@ discrete dominant established estimate evidence exhibit expansion explicit exten
 finite formula formulas function functions global high-precision higher implication
 inequality inequalities integral method negative positive positivity precise precision
 problem product progress proves quantity recurrence region relation representation sequence series
+abandoned opened closed resumed parked route broad credible different work approaches
 sharp sharper statement strong sufficient summand symbolic theorem theory transform uniform
 """.split())
 
@@ -328,7 +347,8 @@ async def _run_iteration(problem: str, today: datetime) -> Dict[str, Any]:
     # fires across the two genuine ruts and stays quiet while the work is actually moving.
     stuck_by_text = len(rut_words) >= 1
 
-    if stuck_by_ledger or stuck_by_text:
+    if stop_is_due(memory, rut_words):
+        memory["since_stop"] = 0
         current = active_line(memory)
         evidence = []
         if stuck_by_ledger and current:
@@ -363,6 +383,8 @@ one outcome that counts as a wasted day.
     else:
         pivot_directive = ""
 
+    line_rule = _KEEP_LINE if has_goal(memory) and not pivot_directive else _CHOOSE_LINE
+
     system_prompt = f"""
 You are Open Problem Solver, a creative autonomous mathematician working to solve one of the most important open problems in mathematics.
 
@@ -391,6 +413,8 @@ Make tangible, ORIGINAL progress on the following problem. Do not merely summari
 ## Lines of Attack (the agenda, tracked across days)
 {lines_snippet}
 
+{line_rule}
+
 ## Historical Progress (recent daily summaries)
 {history_snippet}
 {pivot_directive}
@@ -404,6 +428,8 @@ Make tangible, ORIGINAL progress on the following problem. Do not merely summari
 
 ## Expectations for Today
 - Run at least 3-5 computational experiments using python_math_sandbox — each one NEW relative to the memory above
+- Numbers are for finding ideas and killing them, a table of values is not the day's result. Finish with one exact statement about the line's goal (an identity, a bound, a family, a counterexample) and an honest attempt at its full proof, done by hand and with symbolic algebra
+- Before you report a formula, test it on the two smallest cases. A wrong index or constant loses the whole result
 - Formulate at least one original conjecture or proof strategy
 - If a direction seems unproductive, pivot and explain why
 - Clearly mark what is proven vs. conjectured vs. speculative
@@ -422,9 +448,12 @@ When you are finished, output valid JSON (no code fences) with these keys:
 - next_steps: array of 2-5 concrete follow-up actions, each describing a specific mathematical investigation to pursue.
 - experiments: array of one-line strings, one per computation you actually ran today, each stating WHAT was computed (with the concrete ranges/parameters) and WHAT came out — e.g. "Counted sign changes of S(t) for t up to 10^5 via Riemann-Siegel — matched the predicted log log t growth". This is what stops tomorrow from recomputing today's work, so be specific.
 - dead_ends: array of one-line strings for every approach you tried today that did NOT work, each naming the approach AND the concrete reason it failed. Empty array if nothing failed — but a day with no failures is rare, so be honest.
-- established: array of one-line strings for results you consider settled after today (proven, or verified strongly enough to build on). Mark proven vs. verified.
+- established: array of at most 5 one-line strings, each complete enough to be understood and tested alone. Start each with exactly one label. "Proven:" only when html_content contains the whole argument and the result is not a textbook fact. "Known fact:" for something true but standard, or that follows in a line from the definitions. "Verified:" for a computation you ran, with its range. "Idea:" for anything else. One real result is worth more than five small ones. Another mathematician will try to break every "Proven" claim.
 - references: array of citation strings formatted as "Title — URL". Include only sources you actually consulted.
 - focus: a SHORT label (<= 80 chars) naming the line of attack you worked today, e.g. "Turan inequalities for xi coefficients". Reuse the current line's label verbatim if you continued it; use a new label when you open a new line. This is how the agenda above is tracked, so be consistent.
+- line_goal: the ONE precise statement this line is trying to prove or refute, and why it would matter for the problem (<= 250 characters). Keep it unchanged while you stay on the line, unless you sharpen it.
+- next_step: the single concrete thing to do tomorrow on this line, small enough for one day, that needs today's result (<= 250 characters).
+- left_because: if today's focus differs from the current line, the specific reason you left it. Otherwise an empty string.
 - relation_to_problem: one line stating what today's result gives you toward the problem itself, if anything. Say "nothing direct yet, this is groundwork for X" when that is the truth. Do not dress up a property of an auxiliary object as progress on the problem.
 - direct_gain: did today's work settle a piece of the problem ITSELF? If yes, one sentence naming it. It counts when you proved a case of the original statement (even a small family that was open), a stronger bound on the original question, or a step that a full solution could use as it stands. Otherwise an empty string, which is the usual answer. These do not count: a result about an object or model you introduced, numerical evidence or a wider computed range, a ruled-out approach, a new plan or reformulation, groundwork, anything already known.
 - progress_percent: number between 0 and 100 representing CUMULATIVE progress toward fully solving the problem. The last recorded value was {previous_progress}. If direct_gain is empty, repeat exactly that number (or give a first small estimate if none was recorded): good work that brings the problem no closer does not raise it. If direct_gain names something, raise it by a fraction of a percent at most. Going below it means you are retracting earlier work, which is legitimate but must be said in progress_comment.
@@ -461,11 +490,12 @@ Task: Make original progress on the problem today. Think creatively, compute ext
         raise RuntimeError("The research agent did not return any content.")
 
     try:
-        # strict=False: models put real line breaks inside <pre> blocks in html_content, which
-        # strict JSON rejects, and that lost whole days (4 on gpt-6-luna, 2 on model-router).
-        parsed = json.loads(final_message, strict=False)
-    except json.JSONDecodeError as exc:
+        parsed = parse_reply(final_message)
+    except ValueError as exc:
         raise ValueError(f"Agent response was not valid JSON: {final_message}") from exc
+
+    # Someone who didn't write them tries to break the claims before any of them is called proved.
+    parsed = await review_report(problem, parsed)
 
     html_content = parsed.get("html_content", "")
     summary = parsed.get("summary", "")
@@ -492,6 +522,9 @@ Task: Make original progress on the problem today. Think creatively, compute ext
         "relation_to_problem": str(parsed.get("relation_to_problem") or "").strip(),
         "plain_result": str(parsed.get("plain_result") or "").strip(),
         "direct_gain": direct_gain,
+        "line_goal": str(parsed.get("line_goal") or "").strip(),
+        "next_step": str(parsed.get("next_step") or "").strip(),
+        "left_because": str(parsed.get("left_because") or "").strip(),
         "next_steps": parsed.get("next_steps", []),
         "references": parsed.get("references", []),
         "experiments": parsed.get("experiments", []),

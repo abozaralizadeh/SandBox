@@ -49,6 +49,8 @@ AI Open Problem Solver extends the LangGraph infrastructure with a creative auto
 - **Tuned for Creativity**: Higher LLM temperature (configurable via `AIOPS_LLM_TEMPERATURE`) encourages novel and diverse mathematical thinking across iterations.
 - **Persistent Research Memory**: Stores every daily update, plus structured summaries, next steps, and citations in Azure Table Storage.
 - **Resume & Continue**: On each run, the agent ingests the historical context and advances the same problem instead of starting from scratch.
+- **A Second Look**: every claim of a proof is read again and tested by a program that tries to break it, so "proven", "known fact", "checked by computer" and "idea" stay different things, and wrong claims are withdrawn in public.
+- **One Line at a Time**: a line of attack has a goal and a next step that carry over to the next day.
 - **All Problems at a Glance**: The first page shows every problem with its score, the change over 1, 7 and 30 days, a small graph, the current approach and the last result, plus one graph comparing all of them.
 - **A Link per Problem**: `/ai-open-problem-solver/riemann-hypothesis` (add `?day=2026-12-31` for one day) has the full score history, what changed since the day before, and what the AI tried, proved and dropped. The score is the AI's own guess, and the page says so.
 - **Problem Catalog Table**: Configure `aiops_problem_table_name` for the dedicated problem registry table; add or remove problems there to control which threads are available in the UI.

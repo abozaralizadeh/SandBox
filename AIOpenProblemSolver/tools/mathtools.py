@@ -1,10 +1,13 @@
 import os
 import subprocess
+import sys
 import tempfile
 
 from langchain_core.tools import tool
 
 SANDBOX_TIMEOUT = int(os.getenv("AIOPS_SANDBOX_TIMEOUT", "120"))
+# The code is written by a model that also reads the web, so it gets none of our keys.
+_ENV_NAMES = ("PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "SYSTEMROOT")
 MAX_OUTPUT_CHARS = 50000
 
 MATH_PREAMBLE = """\
@@ -70,7 +73,8 @@ def python_math_sandbox(code: str) -> str:
             tmp_path = f.name
 
         result = subprocess.run(
-            ["python3", tmp_path],
+            [sys.executable, tmp_path],     # "python3" can be another Python, without sympy
+            env={k: os.environ[k] for k in _ENV_NAMES if k in os.environ},
             capture_output=True,
             text=True,
             timeout=SANDBOX_TIMEOUT,

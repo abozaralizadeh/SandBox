@@ -553,7 +553,7 @@ footer{padding:28px 16px;text-align:center;font-size:14px;color:var(--mut);borde
         if (r.p != null) diff.append(el('p', {}, 'Score: ', el('b', { text: pct(r.p) }), ch ? ' (' + (b && b.p != null && change(r) ? 'was ' + pct(b.p) + ', ' : '') + ch + ')' : '', r.c ? '. ' + r.c : ''));
         if (r.f) diff.append(el('p', { text: b && b.f ? (b.f.toLowerCase() === r.f.toLowerCase() ? 'Same approach: ' + r.f : 'New approach: ' + r.f + '. Before: ' + b.f) : 'Approach: ' + r.f }));
         if (m.relation_to_problem) diff.append(el('p', {}, el('b', { text: 'What it gives toward the real problem: ' }), m.relation_to_problem));
-        [['established', 'New results it noted'], ['dead_ends', 'Did not work']].forEach(function (k) { if ((m[k[0]] || []).length) diff.append(el('b', { text: k[1] }), listOf([].concat(m[k[0]]))); });
+        [['established', 'Results it noted'], ['dead_ends', 'Did not work']].forEach(function (k) { if ((m[k[0]] || []).length) diff.append(el('b', { text: k[1] }), listOf([].concat(m[k[0]]))); });
         var art = el('div', { class: 'entry' }); art.append(safeHtml(e.html_content));
         body.textContent = '';
         body.append(el('p', { class: 'sum', text: m.plain_result || e.summary || 'No summary was written.' }), diff);
@@ -570,7 +570,7 @@ footer{padding:28px 16px;text-align:center;font-size:14px;color:var(--mut);borde
     }
 
     // the timeline
-    var tl = el('div'), results, TABS = [['lines', 'Approaches'], ['proved', 'Proved'], ['checked', 'Checked by computer'], ['dead', 'Dead ends']];
+    var tl = el('div'), results, TABS = [['lines', 'Approaches'], ['proved', 'Proved'], ['checked', 'Checked by computer'], ['other', 'Known facts and ideas'], ['dead', 'Dead ends']];
     function show(rows, empty) {
       tl.textContent = ''; var ul = el('ul', { class: 'list' }), n = 0;
       if (!rows.length) { tl.append(el('p', { class: 'note', text: empty })); return; }
@@ -601,7 +601,7 @@ footer{padding:28px 16px;text-align:center;font-size:14px;color:var(--mut);borde
       }).catch(function () { results = null; tl.textContent = 'This list could not be loaded. Please try again.'; });
     }
     app.append(el('section', {}, el('h2', { text: 'What it tried and what came out' }),
-      el('p', { class: 'note', text: 'In the AI’s own words. “Proved” means the AI says it proved it. These are mostly small statements around the problem, not the problem itself. Approaches are stored since ' + nice(DATA.current, true) + ', results and dead ends since ' + (c.since ? nice(c.since, true) : 'later') + '.' }),
+      el('p', { class: 'note', text: 'In the AI’s own words. “Proved” means the AI says it proved it. Since January 2027 a second AI reader also tries to break each claim before it may be called proved. These are mostly small statements around the problem, not the problem itself. Approaches are stored since ' + nice(DATA.current, true) + ', results and dead ends since ' + (c.since ? nice(c.since, true) : 'later') + '.' }),
       el('div', { style: 'margin-top:12px' }, segment('What to list', TABS, 'lines', tab)), tl));
     tab('lines');
 

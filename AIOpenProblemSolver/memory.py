@@ -54,7 +54,7 @@ ITEM_MAX_CHARS = int(os.getenv("AIOPS_MEMORY_ITEM_MAX_CHARS", "600"))
 
 
 def _empty() -> Dict[str, Any]:
-    return {b: [] for b in BUCKETS} | {"version": 0, "iterations_covered": 0,
+    return {b: [] for b in BUCKETS} | {"version": 0, "iterations_covered": 0, "since_stop": 0,
                                        "compacted_at": None, "updated_at": None,
                                        LINES_KEY: []}
 
@@ -106,7 +106,7 @@ def load_memory(problem: str) -> Dict[str, Any]:
     memory = _empty()
     for bucket in BUCKETS:
         memory[bucket] = _coerce_items(record.get(bucket))
-    for key in ("version", "iterations_covered", "compacted_at", "updated_at"):
+    for key in ("version", "iterations_covered", "since_stop", "compacted_at", "updated_at"):
         if record.get(key) is not None:
             memory[key] = record[key]
     raw_lines = record.get(LINES_KEY)
@@ -181,7 +181,7 @@ def render_memory(memory: Dict[str, Any]) -> str:
     labels = [
         ("dead_ends", "ALREADY TRIED AND FAILED — do not repeat these (pivot or vary substantially)"),
         ("experiments", "COMPUTATIONS ALREADY RUN — reuse these results instead of recomputing"),
-        ("established", "ESTABLISHED SO FAR — treat as settled and build on top"),
+        ("established", "RECORDED RESULTS — build on the ones marked Proven, Known fact or Verified. \"Proven\" entries dated before 2027 were never checked by a second reader: check one before you rely on it"),
         ("open_leads", "OPEN LEADS — unexplored directions from previous days"),
     ]
     sections: List[str] = []
@@ -204,14 +204,32 @@ def active_line(memory: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     return None
 
 
+def has_goal(memory: Dict[str, Any]) -> bool:
+    """Was the active line chosen on purpose? Lines from before 2027 have no goal: the daily stops picked them."""
+    return bool((active_line(memory) or {}).get("goal"))
+
+
 def line_is_overdue(memory: Dict[str, Any], max_days: int = MAX_LINE_DAYS) -> bool:
     """Has the active line run its allowance without being closed out?"""
     line = active_line(memory)
     return bool(line and int(line.get("iterations") or 0) >= max_days)
 
 
+def stop_is_due(memory: Dict[str, Any], rut_words: Any = (), max_days: int = MAX_LINE_DAYS) -> bool:
+    """Should today's prompt order a change of line?
+
+    Yes when the line has used up its days. The repeated-vocabulary check (`rut_words`) also
+    counts, but only once a full allowance has passed since the last stop. Without that wait it
+    fed itself: a stop made the agent write "abandoned", the word kept coming back, and that
+    alone called for another stop the next day. Navier-Stokes was stopped on 56 of 57 days.
+    """
+    return line_is_overdue(memory, max_days) or (
+        bool(rut_words) and int(memory.get("since_stop") or 0) >= max_days)
+
+
 def record_attack_line(memory: Dict[str, Any], label: str, bridge: str, stamp: str,
-                       max_days: int = MAX_LINE_DAYS) -> Dict[str, Any]:
+                       max_days: int = MAX_LINE_DAYS, goal: str = "", next_step: str = "",
+                       left_because: str = "") -> Dict[str, Any]:
     """Fold today's declared line of attack into the ledger.
 
     Same label as the active line means another day on it, so its counter rises. The line is
@@ -230,6 +248,7 @@ def record_attack_line(memory: Dict[str, Any], label: str, bridge: str, stamp: s
 
     lines = [l for l in (memory.get(LINES_KEY) or []) if isinstance(l, dict)]
     key = _normalize(label)
+    plan = {k: v.strip()[:ITEM_MAX_CHARS] for k, v in (("goal", goal), ("next_step", next_step)) if v.strip()}
     current = next((l for l in reversed(lines) if l.get("status") == "active"), None)
 
     if current is not None and _normalize(current.get("label", "")) == key:
@@ -237,12 +256,13 @@ def record_attack_line(memory: Dict[str, Any], label: str, bridge: str, stamp: s
         current["last_worked"] = stamp
         if bridge:
             current["bridge"] = bridge.strip()[:ITEM_MAX_CHARS]
+        current.update(plan)
         memory[LINES_KEY] = lines[-MAX_LINES_KEPT:]
         return memory
 
     if current is not None:
         current["status"] = "parked"
-        current["parked_reason"] = (
+        current["parked_reason"] = left_because.strip()[:ITEM_MAX_CHARS] or (
             f"ran {current.get('iterations')} days without closing out"
             if int(current.get("iterations") or 0) >= max_days
             else "the agent moved to a different line"
@@ -257,6 +277,7 @@ def record_attack_line(memory: Dict[str, Any], label: str, bridge: str, stamp: s
         resumed.pop("parked_reason", None)
         if bridge:
             resumed["bridge"] = bridge.strip()[:ITEM_MAX_CHARS]
+        resumed.update(plan)
     else:
         lines.append({
             "label": label,
@@ -265,6 +286,7 @@ def record_attack_line(memory: Dict[str, Any], label: str, bridge: str, stamp: s
             "last_worked": stamp,
             "iterations": 1,
             "status": "active",
+            **plan,
         })
 
     memory[LINES_KEY] = lines[-MAX_LINES_KEPT:]
@@ -287,7 +309,11 @@ def render_attack_lines(memory: Dict[str, Any], max_days: int = MAX_LINE_DAYS) -
             f"{current.get('label')}"
         )
         if current.get("bridge"):
-            out.append(f"  how it was meant to reach the problem: {current['bridge']}")
+            out.append(f"  what the last day gave toward the problem: {current['bridge']}")
+        if current.get("goal"):
+            out.append(f"  GOAL of this line: {current['goal']}")
+        if current.get("next_step"):
+            out.append(f"  TODAY'S STEP, set yesterday: {current['next_step']}")
     else:
         out.append("CURRENT LINE: none active. You must open a new one today.")
 
@@ -331,7 +357,11 @@ def _merge(memory: Dict[str, Any], parsed: Dict[str, Any], stamp: str) -> Dict[s
         label=str(parsed.get("focus") or "").strip(),
         bridge=str(parsed.get("relation_to_problem") or "").strip(),
         stamp=stamp,
+        goal=str(parsed.get("line_goal") or ""),
+        next_step=str(parsed.get("next_step") or ""),
+        left_because=str(parsed.get("left_because") or ""),
     )
+    memory["since_stop"] = int(memory.get("since_stop") or 0) + 1
 
     memory["iterations_covered"] = int(memory.get("iterations_covered") or 0) + 1
     memory["updated_at"] = datetime.utcnow().isoformat()
