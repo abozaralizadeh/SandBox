@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://sandboxes.live/sitemap.xml
