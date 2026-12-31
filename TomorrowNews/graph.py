@@ -45,7 +45,7 @@ def create_llm(model: str) -> AzureChatOpenAI:
         # this model", so the value is dropped there rather than clamped: omitting it sends the
         # 1 they require.
         **temperature_kwargs(1.3, model),
-        timeout=None,
+        timeout=600,       # seconds per call. None let one lost reply hang a whole run
         max_retries=2,
         **STATELESS_CHAT_KWARGS,
     )

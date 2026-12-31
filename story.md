@@ -21,9 +21,13 @@ like it better that way.
 
 **The blog** wrote about the same paper seven times in December. I had given it a list of posts to
 avoid, and the list was sorted the wrong way round: it was carefully avoiding what it wrote in
-January 2025. One word in a sort, eleven months of not noticing. Now the paper is picked first, from
+January 2025. One word in a sort, and I never noticed. Now the paper is picked first, from
 a different corner of AI every day, checked that it exists, and compared with the last 60 posts.
 Each post also says what comes from the paper and what the blog made up itself.
+
+**The newspaper** had no memory, so it kept announcing the same tomorrow. It also sent a real British
+shop chain into bankruptcy on Dec 30, which is not a joke if you work there. Now it reads its own last
+five days, follows up on its own stories, and keeps invented disasters for invented companies.
 
 ## Dec 2026: ten problems, one page, and a very flat line
 

@@ -220,7 +220,7 @@ def get_row(rowkey):
         # Retrieve the entity (row) using the PartitionKey and RowKey
         entity = table_client.get_entity(partition_key="getimagetool", row_key=rowkey)
         entity = _hydrate_html_content(entity)
-        print(f"Row retrieved successfully: {entity}")
+        print(f"Row retrieved: {rowkey}")
         return entity
     except Exception as e:
         print(f"Error retrieving row: {e}")

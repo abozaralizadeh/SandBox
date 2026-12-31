@@ -1,7 +1,9 @@
 import os
 from datetime import datetime, timedelta
 from TomorrowNews.azurestorage import get_row, insert_history, list_edition_keys
-from TomorrowNews.graph import news_graphs, news_graph
+from TomorrowNews.graph import RSS_URLS, create_llm, news_graphs, news_graph
+from TomorrowNews.memory import DAYS, past_block, protect_real_names, rules_block
+from TomorrowNews.tools.getnews import read_feed
 from TomorrowNews.ReAct import supervisor
 from TomorrowNews.supervisor import ma_graph
 from utils import get_flat_date, get_flat_date_hour, parse_flat_date_hour, strtobool
@@ -52,7 +54,7 @@ def _get_rowkey(parsed_date, lang="en"):
     return f"{_get_rowkey_base(parsed_date)}_{lang}"
 
 
-def _build_system_prompt(timestamp, next_day, lang="en"):
+def _build_system_prompt(timestamp, next_day, lang="en", past=None):
     lang_config = LANGUAGE_CONFIG.get(lang, LANGUAGE_CONFIG["en"])
     base_prompt = f"""You are a journalist writing the {next_day.strftime('%Y-%m-%d')} edition of 'Tomorrow News'. \
 First, read today's ({timestamp.strftime('%Y-%m-%d')}) real newspaper using the tool to understand the current situation. \
@@ -101,7 +103,18 @@ After creating the visual design and content, ensure the HTML is well-structured
 
 Output: Pure HTML code without anything extra! (not even ```html at start and ``` at the end) that includes all of the above elements in a clean, readable, and responsive format. your response will be parsed directly in a browser, so should be rendered correctly as an HTML"""
 
-    return base_prompt + lang_config["prompt_suffix"]
+    return base_prompt + rules_block(timestamp.date()) + past_block(past or {}) + lang_config["prompt_suffix"]
+
+
+def _last_editions(lang, before):
+    """{day: html} of the last few editions in this language, oldest first."""
+    keys = sorted(k for k in list_edition_keys() if k.endswith(f"_00_{lang}") and k[:8] < before)[-DAYS:]
+    pages = {}
+    for key in keys:
+        row = get_row(key)
+        if row and row.get("html_content"):
+            pages[f"{key[:4]}-{key[4:6]}-{key[6:8]}"] = row["html_content"]
+    return pages
 
 
 def _extract_html(message):
@@ -137,13 +150,18 @@ def _generate_single(parsed_date, lang="en"):
     timestamp = datetime.utcnow()
     next_day = timestamp + timedelta(days=1)
     graph = news_graphs.get(lang, news_graphs["en"])
-    prompt = _build_system_prompt(timestamp, next_day, lang)
+    prompt = _build_system_prompt(timestamp, next_day, lang, _last_editions(lang, get_flat_date(timestamp)))
 
     for event in graph.stream({"messages": [("system", prompt)]}):
         print("event: ", event)
         for value in event.values():
             print("Assistant:", value["messages"][-1].content)
     content = _extract_html(value["messages"][-1])
+    try:
+        real = [item["title"] for item in read_feed(RSS_URLS[lang])]
+    except Exception:
+        real = []
+    content = protect_real_names(content, real, create_llm(os.environ["AZURE_OPENAI_MODEL"]))
 
     rowkey = _get_rowkey(parsed_date, lang)
     insert_history(rowkey=rowkey, html_content=content, language=lang)

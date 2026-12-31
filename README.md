@@ -98,6 +98,8 @@ By feeding real news as input, this project generates predictions and outcomes f
 
 #### Key Features:
 - **Autonomous AI Predictions**: Uses real-time news data to predict plausible future events.
+- **It Remembers Its Own Stories**: each edition knows the last five days, follows up on its own earlier stories and avoids repeating them.
+- **Invented Trouble for Invented Names Only**: real companies and private people don't get made-up bad news.
 - **Generative AI Agents**: Powered by Azure OpenAI, the system creates detailed and imaginative newspaper articles.
 - **Responsive HTML Layout**: The final output is a beautifully designed newspaper page optimized for both desktop and mobile screens.
 - **Dynamic Image Generation**: Incorporates AI-generated images that complement the headlines, ensuring a cohesive and engaging visual experience.

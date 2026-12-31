@@ -239,6 +239,23 @@ sees only titles says which candidates repeat a recent post. Code takes the firs
   paper from the blog's own ideas went from 5 to 8 out of 10 up to 9, faithful to the paper from 4 to
   7 up to 8.
 
+## TomorrowNews remembers itself (`memory.py`, since 2027-01-01)
+
+Each edition was written without knowing what the last ones said. Now the prompt carries the headlines
+of the last 5 days in that language (`past_block`: don't repeat them, follow up on one or two), three
+rotating desks (`desks_for`) and the rules (`rules_block`): real companies and private people never get
+invented bad news, invented ones can.
+
+- **The rule is also checked after the writing.** `protect_real_names` asks a second call which real
+  names got invented harm, and code swaps them in the text between tags only, never in a link or an
+  attribute. On the Dec 30 edition it replaced the real chain that "enters administration" and nothing
+  else. If the check fails, the page is printed as written.
+- **The mood line is there for a reason.** The first version only said "never invent anything damaging about
+  real names", and the paper turned into good news from top to bottom (0 or 1 tense stories in four test
+  editions, against 3 to 5 before). Count the tense stories again after touching `rules_block`.
+- On the same feed, 3 editions each: different subjects per edition went from 6 or 7 up to 9 to 11,
+  countries from 5 or 6 up to 10 or 11, tense stories stayed at about half. About 15% more tokens.
+
 ## ComicBook art style (`ComicBook/style.py`)
 
 The arc's look is a `StyleCard`, not a label, and it is injected into every image prompt **by
