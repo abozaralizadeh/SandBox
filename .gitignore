@@ -7,3 +7,6 @@ __pycache__
 .claude
 
 old.env
+
+# Wrangler caches details of the connection it ran on
+.wrangler/
