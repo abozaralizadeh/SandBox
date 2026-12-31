@@ -8,7 +8,7 @@ from AIBlog.tools.settitle import set_title
 from AIBlog.tools.getimage import get_image_by_text
 from AIBlog.tools.searchinternet import *
 from AIBlog.tools.browseweb import *
-from langchain_core.messages import BaseMessage
+from langchain_core.messages import BaseMessage, ToolMessage
 from typing_extensions import TypedDict
 
 from langgraph.graph import StateGraph
@@ -78,12 +78,54 @@ def _resilient_tool(tool):
     return tool
 
 
-async def get_react_agent():
+BROWSE_CALLS, BROWSE_CHARS = 6, 30_000
+
+
+def _on_a_budget(tools, calls=BROWSE_CALLS, chars=BROWSE_CHARS):
+    """At most `calls` uses of the browser per post, and at most `chars` of each page.
+
+    Every page stays in the conversation and is sent again with each later step. Measured on
+    2026-12-31: 16 to 23 page visits, up to 2.3 million input tokens, for ONE post."""
+    used = [0]
+
+    def wrap(tool):
+        original = tool.ainvoke
+
+        async def ainvoke(*args, **kwargs):
+            used[0] += 1
+            if used[0] > calls:
+                call = args[0] if args and isinstance(args[0], dict) else {}
+                text = "You have opened enough pages. Write the post now with what you have."
+                if call.get("type") != "tool_call":
+                    return text
+                return ToolMessage(content=text, name=tool.name, tool_call_id=call["id"])
+            out = await original(*args, **kwargs)
+            body = getattr(out, "content", out)
+            if isinstance(body, str) and len(body) > chars:
+                body = body[:chars] + "\n[the rest of the page was left out]"
+                if hasattr(out, "content"):
+                    out.content = body
+                else:
+                    out = body
+            return out
+
+        object.__setattr__(tool, "ainvoke", ainvoke)
+        return tool
+
+    return [wrap(t) for t in tools]
+
+
+async def get_react_agent(browse=True):
+    """`browse=False` when the paper's text is already in the prompt: web search is enough then."""
     savetitletool = set_title
     imagetool = get_image_by_text
     tools = [{"type": "web_search"}, imagetool, savetitletool]
-    browse_tools, browser_aclose = await get_browsewebtools()
-    tools += browse_tools
+    async def browser_aclose():
+        return None
+
+    if browse:
+        browse_tools, browser_aclose = await get_browsewebtools()
+        tools += _on_a_budget(browse_tools)
     tools = [_resilient_tool(t) for t in tools]
 
     max_input_tokens = int(os.environ.get("AZURE_OPENAI_MAX_INPUT_TOKENS", "270000"))

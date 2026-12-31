@@ -230,7 +230,9 @@ first n, so the "avoid these" list held the oldest posts of 2025. Now `recent_po
 newest titles and sources (two columns), and `choose_paper` runs first: a scout with web search
 proposes one paper for each of 5 fields (15 fields, rotated by date), code opens every page and
 compares the arXiv title, drops any paper in a recent post's `source` column, and a second call that
-sees only titles says which candidates repeat a recent post. Code takes the first that is left.
+sees only titles says which candidates repeat a recent post and how much each would interest an
+outsider. Code takes the day's first field within one point of the best (plain "highest wins" gave
+physics 3 days of 6), and only a paper whose full text it can read.
 
 - `None` (nothing usable, or an error) falls back to the writer searching for itself, as before.
 - The chosen link is saved in the row's `source` (posts before this have none), and `with_source`
@@ -238,6 +240,17 @@ sees only titles says which candidates repeat a recent post. Code takes the firs
 - Each post has a short "From the paper / Added here" box. Checked blind on 3 posts each: telling the
   paper from the blog's own ideas went from 5 to 8 out of 10 up to 9, faithful to the paper from 4 to
   7 up to 8.
+- **The paper's text goes into the prompt, and then there is no browser** (`paper.py`, since the evening
+  of 2026-12-31). The browser version read well but opened 16 to 23 pages per post, each sent again
+  with every later step: 1.4 to 4.95 USD at list price for ONE post (4 runs). With the text supplied: 0.21.
+  Blind, 5 papers: 75 of 75 checked statements true; against the published posts readers learned more in
+  5 of 6 comparisons and never less; against the browser version slightly less (3 to 7, 2 open).
+- Without a readable text the browser comes back with a budget (`_on_a_budget`: 6 uses, 30,000 characters each).
+- **Test the blog with `playwright` on the PATH.** Without it the browser silently disappears, which made the
+  first comparison of that day worthless and hid the price.
+- Tried and NOT shipped: a rewritten prompt (start with the finding, one worked case, plain headings, 1100 to
+  1700 words). It beat the published posts but taught less than the old instructions with the same text
+  (1 to 8) and was not easier to finish (0 of 12 decided).
 
 ## GenBox: short decisions with a past (`world.py`, since the Jan 7, 2027 slot)
 

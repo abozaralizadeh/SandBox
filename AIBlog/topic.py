@@ -6,8 +6,11 @@ December 2026 seven posts were about one and the same paper. Now:
 
 1. a scout with web search proposes papers from fields that change every day,
 2. code drops any whose page doesn't exist, or whose paper a recent post already used,
-3. a reader who only sees titles says which of the rest repeat a recent post's subject,
-4. code takes the first one left. The writer gets that paper and nothing to choose.
+3. a reader who only sees titles says which of the rest repeat a recent post's subject, and how
+   much each would interest somebody from outside its field,
+4. code takes one of the most interesting ones left whose full text it can read (paper.py). The writer
+   gets that paper and nothing to choose.
+   (Two days in a row never share a field, and the first field of the day wins close calls.)
 """
 import asyncio
 import json
@@ -15,6 +18,7 @@ import os
 import re
 from datetime import date
 from difflib import SequenceMatcher
+from html import unescape
 from typing import Any, Dict, List, Optional
 
 import requests
@@ -49,7 +53,9 @@ Reply with ONLY a JSON object: {{"papers": [{{"field": "...", "title": "<the pap
 
 _COMPARE = """Below are the titles of recent blog posts and some candidate papers. For each candidate, decide
 whether a regular reader would feel the blog had already covered it: the same paper, the same method, or
-the same narrow question, even in other words. The same broad field is fine.
+the same narrow question, even in other words. The same broad field is fine. Then give it 1 to 10 for how
+gladly somebody who follows AI, but works in another corner of it, would read a whole article about it:
+a surprising or useful finding you can explain with an example scores high, a small gain on a benchmark low.
 
 RECENT POSTS
 {recent}
@@ -57,8 +63,9 @@ RECENT POSTS
 CANDIDATES
 {candidates}
 
-Reply with ONLY a JSON object: {{"repeats": ["<title of the recent post it repeats, or an empty string>", ...]}}
-with exactly {n} entries."""
+Reply with ONLY a JSON object, one entry per candidate, {n} in total:
+{{"candidates": [{{"n": <its number>, "repeats": "<title of the recent post it repeats, or an empty string>",
+"interest": <1 to 10>}}, ...]}}"""
 
 
 def fields_for(day: date) -> List[str]:
@@ -99,7 +106,7 @@ def real_title(url: str, claimed: str) -> str:
     found = re.search(r'name="citation_title" content="([^"]+)"', page.text)
     if page.status_code != 200 or not found:
         return ""
-    title = " ".join(found.group(1).split())
+    title = " ".join(unescape(found.group(1)).split())
     return title if SequenceMatcher(None, title.lower(), claimed.lower()).ratio() >= 0.6 else ""
 
 
@@ -109,12 +116,16 @@ def _model(search: bool):
 
     llm = AzureChatOpenAI(azure_deployment=os.environ["AZURE_OPENAI_MODEL"],
                           api_version=os.environ["AZURE_OPENAI_API_VERSION"], use_responses_api=True,
-                          output_version="responses/v1", max_retries=3, **STATELESS_CHAT_KWARGS)
+                          output_version="responses/v1", max_retries=2,
+                          timeout=240,      # without it one lost reply hangs the day's run
+                          **STATELESS_CHAT_KWARGS)
     return llm.bind_tools([{"type": "web_search"}]) if search else llm
 
 
 async def choose_paper(recent: List[Dict[str, str]], today: date) -> Optional[Dict[str, str]]:
-    """{title, url, field, finding}, or None when no candidate survives. Never raises."""
+    """{title, url, field, finding, text}, or None when no candidate survives. Never raises.
+    `text` is missing when no candidate's full text can be reached."""
+    from AIBlog.paper import read_paper
     titles = "\n".join(f"- {p['title']}" for p in recent) or "- (none)"
     try:
         reply = await _model(True).ainvoke(_SCOUT.format(
@@ -129,11 +140,29 @@ async def choose_paper(recent: List[Dict[str, str]], today: date) -> Optional[Di
         reply = await _model(False).ainvoke(_COMPARE.format(
             recent=titles, n=len(fresh), candidates="\n".join(f"{i}. {p['title']}: {p.get('finding', '')}"
                                                               for i, p in enumerate(fresh, 1))))
-        repeats = _parse(reply.content).get("repeats") or []
-        for paper, repeat in zip(fresh, repeats):
-            print(f"AIBlog candidate: {paper['title'][:90]} | {'repeats ' + repeat[:60] if repeat else 'new'}")
+        left = []
+        # By number, not by position: one skipped entry would shift every verdict after it.
+        for v in _parse(reply.content).get("candidates") or []:
+            n = v.get("n")
+            if not isinstance(n, int) or not 1 <= n <= len(fresh):
+                continue
+            paper, repeat = fresh[n - 1], v.get("repeats")
+            pull = v["interest"] if isinstance(v.get("interest"), (int, float)) else 0
+            print(f"AIBlog candidate: {paper['title'][:90]} | {pull} | {'repeats ' + repeat[:60] if repeat else 'new'}")
             if not repeat:
-                return paper
+                left.append((pull, n, paper))
+        # One point is noise. Within one point of the best, the day's first field goes first; without
+        # this, physics won 3 days of 6.
+        best = max((pull for pull, _, _ in left), default=0)
+        ranked = [p for _, _, p in sorted(left, key=lambda x: (x[0] < best - 1, x[1] if x[0] >= best - 1 else -x[0]))]
+        for paper in ranked:
+            text = await asyncio.to_thread(read_paper, paper["url"])
+            if text:
+                print(f"AIBlog: chose {paper['title'][:90]}, read {len(text)} characters")
+                return {**paper, "text": text}
+        if ranked:
+            print("AIBlog: no full text of any candidate, the writer has to open the paper itself")
+            return ranked[0]
     except Exception as exc:
         print(f"AIBlog topic choice failed ({type(exc).__name__}: {exc}); the writer will look for one")
     return None

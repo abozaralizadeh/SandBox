@@ -22,6 +22,20 @@ real test was the change of the year itself.
 A small thing from the drafts: the paper showed a snowy Welsh village under a headline about Cuba.
 Nice picture, wrong story. Now the headline and the picture always come from the same article.
 
+## New Year's Eve 2026: the test that lied to me
+
+I rewrote the blog's instructions, compared old and new blind, and the new one won 18 to 0. Perfect,
+ship it! Except that my test had no browser. In the real run the writer opens web pages, in my test that
+tool was quietly missing, so I had beaten a writer with its glasses off.
+
+With the browser back, the old version won. And it showed something worse: for one post it opened
+about twenty pages, and every page was sent along again with each next step. One post cost between
+1.4 and 5 dollars at list price. That version would have gone live the same night.
+
+The fix is almost boring. The code now downloads the paper and puts the full text in front of the
+writer, so it doesn't have to go looking for it. Same instructions, 21 cents, and all 75 statements I
+had checked against the papers were right. My lovely new instructions went in the bin.
+
 ## Jan 2027: from prettier pages to better content
 
 After weeks of polishing how the pages look, a fair question came up: did the results get any

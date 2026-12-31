@@ -41,17 +41,24 @@ class Topic(unittest.TestCase):
     def test_missing_used_and_repeated_papers_are_skipped(self):
         papers = [{"field": "a", "title": t, "url": f"https://arxiv.org/abs/2612.0000{i}", "finding": ""}
                   for i, t in enumerate(("gone", "used", "again", "good"))]
-        replies = iter([{"papers": papers}, {"repeats": ["old post", ""]}])
+        # The verdicts come out of order and one is missing: "dull" loses, "locked" can't be read.
+        papers += [{"field": "a", "title": t, "url": f"https://arxiv.org/abs/2612.0001{i}", "finding": ""}
+                   for i, t in enumerate(("locked", "dull", "no verdict"))]
+        replies = iter([{"papers": papers}, {"candidates": [
+            {"n": 3, "repeats": "", "interest": 10}, {"n": 1, "repeats": "old post", "interest": 10},
+            {"n": 2, "repeats": "", "interest": 8}, {"n": 4, "repeats": "", "interest": 3}]}])
 
         class Model:
             async def ainvoke(self, prompt):
                 import json
                 return types.SimpleNamespace(content=[{"type": "text", "text": json.dumps(next(replies))}])
         with mock.patch.object(topic, "_model", lambda search: Model()), \
-                mock.patch.object(topic, "real_title", lambda url, claimed: "" if claimed == "gone" else claimed):
+                mock.patch.object(topic, "real_title", lambda url, claimed: "" if claimed == "gone" else claimed), \
+                mock.patch.dict("sys.modules", {"AIBlog.paper": types.SimpleNamespace(
+                    read_paper=lambda url: None if url.endswith("00010") else "the whole paper")}):
             got = asyncio.run(topic.choose_paper([{"title": "old post", "source": "https://arxiv.org/pdf/2612.00001"}],
                                                  date(2027, 1, 1)))
-        self.assertEqual(got["title"], "good")
+        self.assertEqual((got["title"], got["text"]), ("good", "the whole paper"))
 
     def test_the_paper_is_always_linked(self):
         paper = {"title": "A & B", "url": "https://arxiv.org/abs/2612.00001"}
