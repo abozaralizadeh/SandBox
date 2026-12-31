@@ -584,6 +584,13 @@ GitHub Actions secret is what production uses, the stopped App Service holds a c
   the full script and every run finished, about 50 s slower. Never remove that recovery.
 - AIOPS parses its reply with `strict=False`: models put raw line breaks inside the JSON string
   that holds `html_content`, which lost days on gpt-6-luna and on the router alike.
+- **Compared with gpt-6-luna on 2026-12-31** (one router day against 14 stored luna days, plus
+  unpublished runs). List prices per 1M tokens in/out: gpt-6-luna 0.10/0.50, gpt-5.6-luna 0.20/1.20,
+  gpt-5-mini 0.25/2, gpt-6.1-sol 2/10, plus 0.14 per 1M input for the router itself. One day of text
+  came to about 1.2 USD on the router against 0.5 on gpt-6-luna, before cache discounts. The English
+  newspaper went to gpt-6.1-sol in every run looked at: 3 minutes instead of 1.5, and more than
+  twice as long. AIOPS notes are 60% longer on fewer tokens. Blog sources were real papers on both.
+  Production also needed the Storyteller recovery on 5 of 14 gpt-6-luna days, so it is not new.
 - Not on the router: GenBox's topic and decision (`OAIENDPOINT`, a full URL to `gpt-5.4`).
 - `traide.html` still says gpt-6-luna as a fallback label. That names the trAIde bot's own model,
   not ours: leave it unless the bot changes.
