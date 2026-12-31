@@ -10,8 +10,11 @@
 // manifests (title, recap, image and when the content last changed, per page). A request costs
 // at most four storage reads, well inside a Worker's subrequest budget.
 
+import { AIOPS, problemRoute } from "./aiops";
+
 export interface SeoEnv {
   BLOB_BASE: string;
+  PAGES_BASE?: string; // only for local testing: where the static pages are
 }
 
 export const ORIGIN = "https://sandboxes.live";
@@ -632,7 +635,8 @@ async function blogFeed(env: SeoEnv): Promise<Response> {
 
 const newest = (values: (string | undefined)[]) => values.filter(Boolean).sort().pop() as string | undefined;
 
-export function sitemapXml(comics: Manifest<ComicEntry>, blogs: Manifest<BlogEntry>, tnLatest?: string, gbLive?: string): string {
+export function sitemapXml(comics: Manifest<ComicEntry>, blogs: Manifest<BlogEntry>, tnLatest?: string, gbLive?: string,
+  problems: { slug: string; updated: string }[] = []): string {
   const urls: string[] = [];
   const add = (loc: string, lastmod?: string, alts: [string, string][] = []) =>
     urls.push(`<url><loc>${esc(loc)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}${alts
@@ -647,7 +651,8 @@ export function sitemapXml(comics: Manifest<ComicEntry>, blogs: Manifest<BlogEnt
   add(`${ORIGIN}/aiblog/archive`, blogNewest);
   add(`${ORIGIN}/tomorrownews`, tnLatest);
   add(`${ORIGIN}/genbox`, gbLive);
-  add(`${ORIGIN}/ai-open-problem-solver`);
+  add(`${ORIGIN}${AIOPS}`, newest(problems.map((p) => p.updated)));
+  for (const p of problems) add(`${ORIGIN}${AIOPS}/${p.slug}`, p.updated);
 
   const days = [...new Set(Object.keys(comics).map((k) => k.slice(0, 8)))].sort().reverse();
   for (const flat of days) {
@@ -664,14 +669,15 @@ ${urls.join("\n")}
 }
 
 async function sitemap(env: SeoEnv): Promise<Response> {
-  const [comics, blogs, tn, gb] = await Promise.all([
+  const [comics, blogs, tn, gb, ps] = await Promise.all([
     getJson<Manifest<ComicEntry>>(env, "comicbook/pages.json"),
     getJson<Manifest<BlogEntry>>(env, "aiblog/pages.json"),
     getJson<{ latest?: { en?: string } }>(env, "tomorrownews/index.json"),
     getJson<{ live?: string }>(env, "genbox/channels.json"),
+    getJson<{ problems: { slug: string; updated: string }[] }>(env, "aiops/overview.json"),
   ]);
   const tnLatest = tn?.latest?.en ? `${tn.latest.en.slice(0, 10)}` : undefined;
-  return xml(sitemapXml(comics ?? {}, blogs ?? {}, tnLatest, gb?.live), "application/xml");
+  return xml(sitemapXml(comics ?? {}, blogs ?? {}, tnLatest, gb?.live, ps?.problems), "application/xml");
 }
 
 function notFound(project: "comicbook" | "aiblog"): Response {
@@ -701,6 +707,11 @@ export function seoRoute(path: string): SeoHandler | null {
   if (m) {
     const iso = m[1];
     return (env) => blogDay(env, iso);
+  }
+  m = /^\/ai-open-problem-solver\/([a-z0-9]+(?:-[a-z0-9]+)+)$/.exec(path);
+  if (m && m[1] !== "problem-details") {
+    const slug = m[1];
+    return (env) => problemRoute(env, slug);
   }
   switch (path) {
     case "/comicbook/archive":

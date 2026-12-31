@@ -1,0 +1,22 @@
+{
+  "about": "Turns working-note wording into plain words on the public page. Read by history.py (new entries) and worker/src/wording.ts (old ones, at display time; the stored text is never changed). Patterns must work in both Python and JavaScript, so no groups in the replacement. cap: upper-case the letter that follows.",
+  "rules": [
+    {"find": "(?:Following|As required by|Per|In line with|Obeying|Because of|Given) (?:the|today['’]s) (?:STOP|pivot|rut) (?:directive|instruction|rule|notice)s?,? ?", "with": "", "cap": true},
+    {"find": "\\bthe (?:STOP|pivot|rut) (?:directive|instruction|notice)\\b", "with": "the rule against staying too long on one idea"},
+    {"find": " ?\\((?:label|see|field|recorded|listed|stored|given|tracked)? ?(?:label )?(?:in|as) (?:the )?(?:output )?JSON(?: below| above| output| field)?\\)", "with": ""},
+    {"find": "\\bNew line label \\(focus\\)", "with": "New line of attack"},
+    {"find": "\\b(?:the|this) JSON (?:<code>)?experiments(?:</code>)? (?:field|array|list)\\b", "with": "the list of experiments"},
+    {"find": "\\bin (?:the )?JSON (?:below|output|object|response)\\b", "with": "below"},
+    {"find": "(?:the )?(?:<code>)?\\b(?:python_math_sandbox)\\b(?:</code>)?(?: (?:environment|tool))?", "with": "Python"},
+    {"find": "(?:<code>)?\\bsymbolic_calculator\\b(?:</code>)?(?: tool)?", "with": "computer algebra"},
+    {"find": "(?:<code>)?\\bdead_ends\\b(?:</code>)?", "with": "the dead ends"},
+    {"find": "(?:<code>)?\\bnext_steps\\b(?:</code>)?", "with": "the next steps"},
+    {"find": "(?:<code>)?\\bopen_leads\\b(?:</code>)?", "with": "the open leads"},
+    {"find": "(?:<code>)?\\b(?:progress_percent|progress_comment)\\b(?:</code>)?", "with": "the score"},
+    {"find": "(?:<code>)?\\brelation_to_problem\\b(?:</code>)?", "with": "the link to the problem"},
+    {"find": "\\bthe the\\b", "with": "the"},
+    {"find": "\\b(?:the|my|our) (?:accumulated )?research memory\\b", "with": "the notes from earlier days"},
+    {"find": "\\bresearch memory\\b", "with": "notes from earlier days"},
+    {"find": "\\bto break the research rut\\b", "with": "to try something new"}
+  ]
+}

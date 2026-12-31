@@ -32,6 +32,7 @@ export interface Env {
 type Handler = (req: Request, url: URL, env: Env) => Promise<Response>;
 
 import { ORIGIN, seoRoute } from "./seo";
+import { AIOPS, publicEntry } from "./aiops";
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -413,7 +414,7 @@ const aiopsHistory: Handler = async (_req, url, env) => {
   const window = keys.slice(offset, end);
   const entries = (
     await Promise.all(window.map((k) => blobJson<Record<string, unknown>>(env, `aiops/${slug}/e/${k}.json`, 300)))
-  ).filter((e): e is Record<string, unknown> => e !== null);
+  ).filter((e): e is Record<string, unknown> => e !== null).map(publicEntry);
 
   const first = offset === 0 ? entries[0] : undefined;
   return json({
@@ -426,6 +427,25 @@ const aiopsHistory: Handler = async (_req, url, env) => {
     // because you opened the page".
     generating: false,
   });
+};
+
+const SHA1_RE = /^[0-9a-f]{40}$/;
+
+/** The small files the overview and the graphs read. */
+const aiopsFile = (name: string, perProblem: boolean): Handler => async (_req, url, env) => {
+  const id = url.searchParams.get("id") ?? "";
+  if (perProblem && !SHA1_RE.test(id)) return json({ error: "Bad id." }, 400);
+  const body = await blob(env, `aiops/${perProblem ? `${id}/` : ""}${name}.json`, 300);
+  return body === null ? json({ error: "Not found." }, 404) : new Response(body, { headers: jsonHeaders(300) });
+};
+
+/** One day's full entry, by its key from scores.json. */
+const aiopsEntry: Handler = async (_req, url, env) => {
+  const id = url.searchParams.get("id") ?? "";
+  const key = url.searchParams.get("key") ?? "";
+  if (!SHA1_RE.test(id) || !/^[0-9_]{8,15}$/.test(key)) return json({ error: "Bad id or key." }, 400);
+  const entry = await blobJson<Record<string, unknown>>(env, `aiops/${id}/e/${key}.json`, 300);
+  return entry === null ? json({ error: "Not found." }, 404) : json(publicEntry(entry), 200, 300);
 };
 
 // ---------------------------------------------------------------------------
@@ -690,6 +710,10 @@ const ROUTES: Record<string, Handler> = {
   "/ai-open-problem-solver/problems": aiopsProblems,
   "/ai-open-problem-solver/problem-details": aiopsDetails,
   "/ai-open-problem-solver/history": aiopsHistory,
+  "/ai-open-problem-solver/overview": aiopsFile("overview", false),
+  "/ai-open-problem-solver/scores": aiopsFile("scores", true),
+  "/ai-open-problem-solver/results": aiopsFile("results", true),
+  "/ai-open-problem-solver/entry": aiopsEntry,
   "/traide/live": traideLive,
   "/traide/equity": traideEquity,
   "/traide/feed": traideFeed,
@@ -761,7 +785,7 @@ export default {
     if (req.method !== "GET" && req.method !== "HEAD") return text("Method Not Allowed", 405);
     // "/comicbook/" and "/aiblog/" reach this Worker through the per-day routes; the reader
     // pages themselves live on Pages without the slash.
-    if (path === "/comicbook" || path === "/aiblog") {
+    if (path === "/comicbook" || path === "/aiblog" || path === AIOPS) {
       return url.pathname.endsWith("/") ? Response.redirect(`${ORIGIN}${path}`, 301) : fetch(req);
     }
 

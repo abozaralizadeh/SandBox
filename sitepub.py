@@ -24,6 +24,9 @@ Flask routes used and writes a copy that the Worker can serve without credential
       aiops/{sha1}/details.json               what /problem-details returned
       aiops/{sha1}/keys.json                  every iteration RowKey, newest first
       aiops/{sha1}/e/{RowKey}.json            one formatted iteration
+      aiops/overview.json                     the first page: scores, changes, current line
+      aiops/{sha1}/scores.json                one short row per day, for the graphs
+      aiops/{sha1}/results.json               what each day proved, checked or ruled out
 
 The two `pages.json` files are what the Worker needs to build the per-day pages, the archive,
 the feeds and the sitemap (`/comicbook/2026-12-10`, `/aiblog/archive`, `/sitemap.xml`, ...)
@@ -511,8 +514,17 @@ def publish_aiops(sink: Sink, full: bool = False):
         iteration_rowkeys,
         list_problems,
     )
+    from AIOpenProblemSolver.history import day_row, merge, overview
     from AIOpenProblemSolver.prompt import _format_entity
 
+    def stored(name):
+        try:
+            return json.loads(sink.read(name) or "null")
+        except ValueError:
+            return None
+
+    compact = lambda obj: json.dumps(obj, ensure_ascii=False, separators=(",", ":"))  # noqa: E731
+    for_overview = []
     problems = list_problems()
     sink.put("aiops/problems.json", _dumps({"problems": problems}), JSON, max_age=300)
 
@@ -529,14 +541,29 @@ def publish_aiops(sink: Sink, full: bool = False):
         fresh = set(keys[:3])
         todo = [k for k in keys if f"{prefix}e/{k}.json" not in have or k in fresh]
 
-        def one(key, problem=problem, prefix=prefix):
+        # The graphs' files are topped up with the days they do not have yet, so a normal run
+        # reads three entries per problem and never the whole history.
+        old_scores = stored(f"{prefix}scores.json")
+        charted = {r["k"] for r in (old_scores or {}).get("days", [])}
+        upload = set(todo)
+        need = [k for k in keys if k in upload or k not in charted]
+
+        def one(key, problem=problem, prefix=prefix, upload=upload):
             rows = _fetch_iterations(problem, [key])
             if not rows:
-                return 0
-            sink.put(f"{prefix}e/{key}.json", _dumps(_format_entity(rows[0])), JSON, max_age=300)
-            return 1
+                return None
+            entry = _format_entity(rows[0])
+            entry["metadata"].pop("raw_response", None)   # a second copy of the same text
+            if key in upload:
+                sink.put(f"{prefix}e/{key}.json", _dumps(entry), JSON, max_age=300)
+            return entry
 
-        total += sum(_parallel(one, todo))
+        entries = [e for e in _parallel(one, need) if e]
+        total += sum(e["rowKey"] in upload for e in entries)
+        scores, results = merge(old_scores, stored(f"{prefix}results.json"),
+                                [day_row(e) for e in entries], set(keys))
+        sink.put(f"{prefix}scores.json", compact(scores), JSON, max_age=300)
+        sink.put(f"{prefix}results.json", compact(results), JSON, max_age=300)
 
         details = get_problem_details(problem) or {}
         progress = get_problem_progress(problem)
@@ -548,6 +575,9 @@ def publish_aiops(sink: Sink, full: bool = False):
         }), JSON)
         # Keys last, so a page never asks for an entry that is not uploaded yet.
         sink.put(f"{prefix}keys.json", _dumps(keys), JSON)
+        for_overview.append({"name": problem, "description": entry.get("description"),
+                             "id": slug, "scores": scores})
+    sink.put("aiops/overview.json", compact(overview(for_overview)), JSON, max_age=300)
     print(f"[sitepub] aiops: {len(problems)} problems, {total} entries written")
 
 

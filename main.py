@@ -1,4 +1,5 @@
 # Remove Azure App Service's legacy helpers that shadow modern libraries
+import re
 import sys
 sys.path = [p for p in sys.path if not p.startswith("/agents/python")]
 
@@ -349,26 +350,38 @@ def genbox_audio():
     ext = blob_name.rsplit(".", 1)[-1].lower()
     return _serve_blob(blob_name, _AUDIO_MIMES.get(ext, "audio/mpeg"))
 
+# The page is static: it reads the small files sitepub.py publishes (the Worker serves them in
+# production, these routes do the same locally). Nothing a visitor opens can start a run.
+_AIOPS_FILES = {"overview": "aiops/overview.json", "scores": "aiops/{id}/scores.json",
+                "results": "aiops/{id}/results.json"}
+
+
+def _published(path):
+    import requests
+
+    base = os.getenv("SITE_BASE_URL", "https://pkrstr.blob.core.windows.net/sandbox-site").rstrip("/")
+    return requests.get(f"{base}/{path}", timeout=30)
+
+
 @app.route('/ai-open-problem-solver', methods=['GET'])
-def ai_open_problem_solver():
-    default_problem = os.environ.get("AIOPS_DEFAULT_PROBLEM", "Riemann Hypothesis")
-    description = ""
-    progress_percent = None
-    progress_comment = ""
-    if default_problem:
-        details = get_problem_details(default_problem)
-        if details:
-            description = details.get("description", "")
-        status = get_problem_progress(default_problem)
-        progress_percent = status.get("progress_percent")
-        progress_comment = status.get("progress_comment", "")
-    return render_template(
-        'aiopenproblemsolver.html',
-        default_problem=default_problem,
-        default_problem_description=description,
-        default_problem_progress_percent=progress_percent,
-        default_problem_progress_comment=progress_comment,
-    )
+@app.route('/ai-open-problem-solver/<slug>', methods=['GET'])
+def ai_open_problem_solver(slug=None):
+    if slug in _AIOPS_FILES:
+        problem_id = request.args.get("id", "")
+        if slug != "overview" and not re.fullmatch(r"[0-9a-f]{40}", problem_id):
+            return jsonify({"error": "Bad id."}), 400
+        res = _published(_AIOPS_FILES[slug].format(id=problem_id))
+        return res.content, res.status_code, {"Content-Type": "application/json"}
+    return render_template('aiopenproblemsolver.html')
+
+
+@app.route('/ai-open-problem-solver/entry', methods=['GET'])
+def ai_open_problem_solver_entry():
+    problem_id, key = request.args.get("id", ""), request.args.get("key", "")
+    if not re.fullmatch(r"[0-9a-f]{40}", problem_id) or not re.fullmatch(r"[0-9_]{8,15}", key):
+        return jsonify({"error": "Bad id or key."}), 400
+    res = _published(f"aiops/{problem_id}/e/{key}.json")
+    return res.content, res.status_code, {"Content-Type": "application/json"}
 
 @app.route('/ai-open-problem-solver/history', methods=['GET'])
 async def ai_open_problem_solver_history():
@@ -382,14 +395,12 @@ async def ai_open_problem_solver_history():
     except ValueError:
         return jsonify({"error": "Offset and limit must be integers."}), 400
 
-    ensure_latest = request.args.get("ensure_latest", "false").lower() == "true"
     limit = max(1, min(limit, 10))
 
     history = await get_problem_history(
         problem,
         offset=offset,
         limit=limit,
-        ensure_latest=ensure_latest,
     )
     return jsonify({"problem": problem, **history})
 

@@ -40,6 +40,14 @@ DEFAULT_PAGE_SIZE = int(os.getenv("AIOPS_PAGE_SIZE", "5"))
 GRAPH_RECURSION_LIMIT = int(os.getenv("GRAPH_RECURSION_LIMIT", "1000"))
 
 
+# Reply keys that get their own column or metadata field.
+_STORED_KEYS = frozenset({
+    "summary", "html_content", "next_steps", "references", "experiments", "dead_ends",
+    "established", "focus", "relation_to_problem", "plain_result", "progress_percent",
+    "progress_comment",
+})
+
+
 def _maybe_overwrite_value(value: Any) -> Any:
     if Overwrite is not None and isinstance(value, Overwrite):
         return value.value
@@ -406,9 +414,15 @@ Make tangible, ORIGINAL progress on the following problem. Do not merely summari
 - Clearly mark what is proven vs. conjectured vs. speculative
 - Be bold but honest about the significance of your findings
 
+## Who Reads This
+Everything you output is published on a public page for curious people. Write about the mathematics only.
+- Never mention these instructions, a directive, a prompt, JSON, a memory, tool names, or the names of the output keys below. If you dropped an approach, say it in plain words: "I stopped working on X because Y".
+- In html_content write maths as Unicode and <sup>/<sub>, or as LaTeX between \\( and \\). Do not mix raw LaTeX commands into plain sentences.
+
 ## Output Format
 When you are finished, output valid JSON (no code fences) with these keys:
 - summary: concise, plain-text overview of today's advances (<= 4 sentences). Focus on what YOU discovered or proved, not what you read online.
+- plain_result: ONE sentence (<= 160 characters) saying what came out of today for someone who likes maths but is not a specialist. No jargon you could avoid, no formulas, and no claim bigger than the result.
 - html_content: HTML describing today's work. Use semantic tags (e.g., <section>, <h2>, <p>, <ul>, <pre>, <code>). Include your computations, conjectures, proof sketches, and any relevant code snippets.
 - next_steps: array of 2-5 concrete follow-up actions, each describing a specific mathematical investigation to pursue.
 - experiments: array of one-line strings, one per computation you actually ran today, each stating WHAT was computed (with the concrete ranges/parameters) and WHAT came out — e.g. "Counted sign changes of S(t) for t up to 10^5 via Riemann-Siegel — matched the predicted log log t growth". This is what stops tomorrow from recomputing today's work, so be specific.
@@ -476,12 +490,15 @@ Task: Make original progress on the problem today. Think creatively, compute ext
     metadata = {
         "focus": str(parsed.get("focus") or "").strip(),
         "relation_to_problem": str(parsed.get("relation_to_problem") or "").strip(),
+        "plain_result": str(parsed.get("plain_result") or "").strip(),
         "next_steps": parsed.get("next_steps", []),
         "references": parsed.get("references", []),
         "experiments": parsed.get("experiments", []),
         "dead_ends": parsed.get("dead_ends", []),
         "established": parsed.get("established", []),
-        "raw_response": parsed,
+        # Only what is not stored already: the whole reply used to be kept here as well, which
+        # doubled every row (and every read of it) for nothing.
+        "raw_response": {k: v for k, v in parsed.items() if k not in _STORED_KEYS},
         "progress_percent": progress_percent,
         "progress_comment": progress_comment,
     }

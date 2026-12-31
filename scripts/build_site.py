@@ -1,8 +1,7 @@
 """Render the seven pages to static files for GitHub Pages.
 
-The pages were Flask templates, but only two use Jinja for anything: the landing page hides
-the trAIde card behind HIDE_TRAIDE_PAGE, and the AIOPS page is seeded with the default
-problem. Everything else they show comes from fetch() calls to the data paths, which the
+The pages were Flask templates, but only the landing page still uses Jinja for anything: it
+hides the trAIde card behind HIDE_TRAIDE_PAGE. Everything else they show comes from fetch() calls to the data paths, which the
 Cloudflare Worker answers on the same origin. So the build renders each template once and
 copies static/ next to them, plus robots.txt.
 
@@ -40,7 +39,6 @@ def _flag(name: str, default: bool) -> bool:
 
 def pages() -> dict[str, tuple[str, dict]]:
     """Output file -> (template, context). Mirrors the page routes in main.py."""
-    problem = os.getenv("AIOPS_DEFAULT_PROBLEM", "Riemann Hypothesis")
     return {
         "index.html": ("index.html", {"hide_traide": _flag("HIDE_TRAIDE_PAGE", True)}),
         "tomorrownews.html": ("tomorrownews.html", {}),
@@ -48,14 +46,7 @@ def pages() -> dict[str, tuple[str, dict]]:
         "aiblog.html": ("aiblog.html", {}),
         "genbox.html": ("tv.html", {}),
         "traide.html": ("traide.html", {}),
-        # The description and progress were read from storage at request time. The page's
-        # own script already loads both (problem list, then history), so they start empty.
-        "ai-open-problem-solver.html": ("aiopenproblemsolver.html", {
-            "default_problem": problem,
-            "default_problem_description": "",
-            "default_problem_progress_percent": None,
-            "default_problem_progress_comment": "",
-        }),
+        "ai-open-problem-solver.html": ("aiopenproblemsolver.html", {}),
     }
 
 
