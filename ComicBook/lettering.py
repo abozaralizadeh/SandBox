@@ -54,6 +54,12 @@ def reading_order_rule(count: int, lang: str = "en") -> str:
     )
 
 
+# Labels inside a character's description that look like a name before a colon.
+_FIELD = re.compile(r"(exact |full |key |main |signature |distinctive )?(visual|outfit|appearance|look|clothing|clothes|costume|wear|"
+                    r"hair|face|build|body|age|role|personality|motivation|flaw|goal|traits?|features?|props?|accessor|colou?rs?|"
+                    r"palette|skin|eyes|voice|arc|name|notes?|relationship|expression|supporting|characters?|background|secret)", re.I)
+
+
 def cast_block(characters: str, limit: int = 6) -> str:
     """Condense the arc's character roster into 'NAME: what they look like' lines.
 
@@ -65,13 +71,14 @@ def cast_block(characters: str, limit: int = 6) -> str:
     """
     if not characters:
         return ""
-    # A record starts with an all-caps name, possibly several words and a "NICKNAME" in quotes,
-    # followed by a dash.
-    head = re.compile(
-        r'([\u201c\u201d"\u2019\']?[A-Z][A-Z\u2019\u201c\u201d\'"\.\-]*'
-        r'(?:\s+[\u201c\u201d"\u2019\']?[A-Z][A-Z\u2019\u201c\u201d\'"\.\-]*)*)'
-        r'\s*[\u2014\u2013]\s*')
-    marks = list(head.finditer(characters))
+    # A record starts a line or a sentence with a name, maybe a note in brackets, then a dash or a
+    # colon. The Director writes it differently every time: "ADA BELL — ", "Elian Voss — ",
+    # "Sayo: ", "General Qin (the retiring door guardian): ", "Marta Varga (38), ". Only the first form was understood
+    # until 2027, so most arcs were lettered with no cast at all and the lines were guessed.
+    word = r"[\"'\u2018\u2019\u201c\u201d]?[A-Z\u00c0-\u00de][\w\u2019\u201c\u201d'\".\-]*"
+    head = re.compile(r"(?:^|(?<=[.!?;\n]\s)|(?<=\n)|(?<=[-*)]\s))[*_]*(" + word + r"(?:\s+(?:(?:of|the|de|van|bin|al)\s+)?" + word
+                      + r"){0,4})[*_]*\s*(?:\([^)]{0,160}\)|,[^.:\n\u2014]{0,40})?[*_]*\s*(?:[\u2014\u2013]|:|\s-\s|(?<=\)),)[*_]*\s*")
+    marks = [m for m in head.finditer(characters) if not _FIELD.match(m.group(1))]
     lines: List[str] = []
     for i, m in enumerate(marks):
         name = re.sub(r"\s+", " ", m.group(1)).strip()
@@ -86,11 +93,16 @@ def cast_block(characters: str, limit: int = 6) -> str:
         else:
             desc = body.strip()
         desc = re.sub(r"\s+", " ", desc).strip().rstrip(".")
+        # Clothes first: they are what tells two people apart in a small picture, and the tail is cut.
+        worn = re.search(r"\b(?:Wears|Wearing:?|Exact outfit:)\s+", desc)
+        if worn and worn.start():
+            desc = f"wears {desc[worn.end():].rstrip('. ')}. {desc[:worn.start()].strip()}"
         if desc:
             lines.append(f"- {name}: {desc[:300]}")
         if len(lines) >= limit:
             break
-    return "\n".join(lines)
+    # Better the raw text than nobody at all.
+    return "\n".join(lines) or re.sub(r"\s+", " ", characters).strip()[:1800]
 
 
 def _split_speaker(raw: str) -> tuple:
@@ -101,10 +113,36 @@ def _split_speaker(raw: str) -> tuple:
     return "", (raw or "").strip()
 
 
+def one_line_per_speaker(dialogue: Any) -> str:
+    """Put every speaker's words on their own line.
+
+    A script sometimes arrives with a whole exchange on one line ("RUE: ... ELIAN: ... RUE: ...").
+    It was drawn as ONE balloon with the names printed inside (2026-12-22). A name counts as a
+    new speaker when it is in capitals, or already spoke in this panel, and ends in a colon.
+    """
+    text = "\n".join(dialogue) if isinstance(dialogue, list) else str(dialogue or "")
+    known = {_split_speaker(line)[0] for line in text.split("\n")} - {""}
+    names = "|".join(re.escape(n) for n in sorted(known, key=len, reverse=True))
+    caps = r"[A-ZÀ-Þ][A-ZÀ-Þ'’.\-]+(?: [A-ZÀ-Þ][A-ZÀ-Þ'’.\-]+){0,2}"
+    cut = re.compile(r"(?<=\S)\s+(?=(?:" + (names + "|" if names else "") + caps + r")\s*:\s)")
+    lines = [part.strip() for line in text.split("\n") for part in cut.split(line)]
+    return "\n".join(line for line in lines if line)
+
+
+def _look_of(speaker: str, cast: str) -> str:
+    """A few words on what this speaker looks like, to put right next to their line. With the look
+    only in the cast list, about one panel in twenty had two characters' lines swapped."""
+    for row in cast.split("\n"):
+        name, _, look = row.lstrip("- ").partition(": ")
+        if speaker and look and set(speaker.lower().split()) & set(name.lower().replace('"', " ").split()):
+            return look[:110].rsplit(" ", 1)[0].rstrip(",;. ")
+    return ""
+
+
 def build_lettering_prompt(panel: Dict[str, Any], cast: str, lang: str = "en") -> Optional[str]:
     """The edit prompt for one panel, or None when there is nothing to letter."""
     dialogue = panel.get("dialogue") or ""
-    lines_in = [l for l in (dialogue.split("\n") if isinstance(dialogue, str) else dialogue) if l.strip()]
+    lines_in = one_line_per_speaker(dialogue).split("\n") if dialogue else []
     caption = (panel.get("caption") or "").strip()
     sfx = (panel.get("sfx") or "").strip()
     if not (lines_in or caption or sfx):
@@ -128,10 +166,17 @@ def build_lettering_prompt(panel: Dict[str, Any], cast: str, lang: str = "en") -
         for n, raw in enumerate(lines_in, 1):
             speaker, text = _split_speaker(raw)
             who = f"the character called {speaker}" if speaker else "the character who is speaking"
+            look = _look_of(speaker, cast)
+            who += f" ({look})" if look else ""
             parts.append(f"{n}. A balloon for {who}, tail pointing at them, containing exactly "
                          f"this and nothing else: {text}")
         if len(lines_in) > 1:
             parts.append("\n" + reading_order_rule(len(lines_in), lang))
+            parts.append(f"The panel must show exactly {len(lines_in)} balloons. Count them before you finish: a missing "
+                         "balloon is a missing line of the story.")
+        parts.append("The names above only tell you who speaks. Never write a name inside a balloon. If a speaker isn't "
+                     "a person you can see (a voice from outside, an object, a door), the tail points at that thing or "
+                     "off the edge of the panel, never at someone else.")
     if caption:
         first = re.split(r"(?<=[.!?])\s", caption)[0].strip()
         parts.append(
@@ -147,7 +192,9 @@ def build_lettering_prompt(panel: Dict[str, Any], cast: str, lang: str = "en") -
     parts.append(
         "Copy the wording exactly: nothing added, nothing dropped, nothing abbreviated and "
         "nothing paraphrased. No signature, no watermark, no page number, no extra text of any "
-        "kind. Balloons sit on empty background and must never cover a face, and no tail "
-        "crosses another tail or a face."
+        "kind. Balloons sit on empty background and must never cover a face, not even partly. "
+        "FACES COME FIRST, before height and before being close: look where every face is, also small ones and those at "
+        "the edge, and keep them all fully visible. When the free space above a head is taken, hang that balloon BELOW "
+        "the face, over the chest, legs or scenery, with its tail pointing up. No tail crosses another tail or a face."
     )
     return "\n".join(parts)

@@ -591,6 +591,18 @@ Things that matter if you touch this:
   that said "balloon 1 at the top right" made the model redraw the Persian panel with a copied
   character on the right to aim it at. The Cartoonist is also told to stage the first speaker
   on the left and leave headroom, which is how letterers expect the art to arrive.
+- **The cast list must not be empty.** `cast_block` only understood "ADA BELL (dash) ...", and the
+  Director writes the roster differently every time, so 36 of 39 arcs were lettered without the model
+  knowing who anyone was, and lines went to the wrong person. It now reads every form used so far (a
+  test lists them), puts clothes first, falls back to the raw text, and each balloon line carries the
+  speaker's look. Check `cast_block` on a new arc when a line sits on the wrong person.
+- **Faces come before order.** With every line on the right person, the height rule alone pushed a
+  balloon onto a face in 3 of 3 tries on a crowded panel. The prompt now says faces win and a balloon may
+  hang below one. The exact number of balloons is stated too, because one was once left out.
+- **One line per speaker** (`one_line_per_speaker`): the Cartoonist sometimes sends a whole exchange on
+  one line, which became one balloon with the names printed in it.
+- Tried and NOT shipped (2026-12-31): Director and Storyteller rules against replaying moments, for
+  tracking objects and for shorter captions. Judged blind on real episodes it was no better than chance.
 - **Failure is per panel and never fatal.** `letter_image` returns None on any error, including
   moderation, and unlike `create_image_with_reference` it does NOT fall back to a prompt-only
   generate: the prompt describes balloons, so a fallback would throw the artwork away and draw

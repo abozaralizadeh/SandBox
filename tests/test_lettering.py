@@ -1,7 +1,7 @@
 """The lettering prompt must tell the image model the order to read the balloons in."""
 import unittest
 
-from ComicBook.lettering import build_lettering_prompt, reading_order_rule
+from ComicBook.lettering import build_lettering_prompt, cast_block, one_line_per_speaker, reading_order_rule
 
 
 class ReadingOrderTest(unittest.TestCase):
@@ -26,6 +26,37 @@ class ReadingOrderTest(unittest.TestCase):
     def test_single_line_needs_no_order_rule(self):
         p = build_lettering_prompt({"dialogue": "SAYO: Hi."}, "", "en")
         self.assertNotIn("READING ORDER", p)
+
+    def test_an_exchange_on_one_line_becomes_one_balloon_each(self):
+        raw = "RUE: A little water might help. ELIAN: I know. I'm checking. RUE: You can't negotiate with it."
+        self.assertEqual(one_line_per_speaker(raw).split("\n"), [
+            "RUE: A little water might help.", "ELIAN: I know. I'm checking.", "RUE: You can't negotiate with it."])
+        self.assertIn("3. A balloon for the character called RUE", build_lettering_prompt({"dialogue": raw}, "", "en"))
+        self.assertEqual(one_line_per_speaker("سایو: کجاست؟ تومه: بالا!\nتومه: ببین"),
+                         "سایو: کجاست؟\nتومه: بالا!\nتومه: ببین")
+
+    def test_ordinary_colons_are_left_alone(self):
+        for line in ("MAYA: Remember one thing: never pull.", "QIN: One rule. The time: 10:30.", "No speaker here."):
+            self.assertEqual(one_line_per_speaker(line), line)
+
+    def test_every_way_the_cast_was_ever_written(self):
+        names = lambda text: [line[2:].split(":")[0] for line in cast_block(text).split("\n")]  # noqa: E731
+        self.assertEqual(names("ADA BELL \u2014 calm. Visual: black braid. VESPER QUILL \u2014 loud. Visual: red coat."),
+                         ["ADA BELL", "VESPER QUILL"])
+        self.assertEqual(names("Elian Voss \u2014 precise. Visual: silver hair. Wears: a coat. Rue Bell \u2014 dry. Visual: curls."),
+                         ["Elian Voss", "Rue Bell"])
+        self.assertEqual(names("Sayo: 16, wiry, a red coat. Aunt Tomoe: 50, grey bun."), ["Sayo", "Aunt Tomoe"])
+        self.assertEqual(names("General Qin (the old guard): proud. Visual: a helmet.\n\nMa Dahu (a dancer): round."),
+                         ["General Qin", "Ma Dahu"])
+        self.assertEqual(names("Marta Varga (38), the eldest: tall. Ivo Varga (31), her brother: short."),
+                         ["Marta Varga", "Ivo Varga"])
+        self.assertTrue(cast_block("Rue Bell: dark curls. Wears a green jacket.").startswith("- Rue Bell: wears a green jacket. dark"))
+        self.assertIn("a tall man in red", cast_block("there is a tall man in red"))
+
+    def test_the_look_stands_next_to_the_line(self):
+        cast = '- RUE BELL: dark curls in a high bun, green jacket\n- ELIAN VOSS: tall, white hair, long cream coat'
+        p = build_lettering_prompt({"dialogue": "ELIAN: One."}, cast, "en")
+        self.assertIn("called ELIAN (tall, white hair, long cream", p)
 
 
 if __name__ == "__main__":

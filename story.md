@@ -35,6 +35,12 @@ one, so that version never went out.
 and most of them stopped mid-sentence because they were too long. From Jan 7 it decides one thing, says it
 in the first line, and then has to look back at an older decision and admit what went wrong with it.
 
+**The comic** was already the best of the five, so I read three full stories and looked for what was
+clearly wrong. Every now and then a character said somebody else's line. It turned out the artist who
+draws the speech bubbles was supposed to get a description of each character, and in 36 of 39 stories
+that description was empty, because names weren't written in capitals. It had been guessing, and guessing
+surprisingly well. I also tried new rules for the writers. They made no difference, so they stayed out.
+
 ## Dec 2026: ten problems, one page, and a very flat line
 
 The Open Problem Solver had been writing one note a day per problem for more than a year, and

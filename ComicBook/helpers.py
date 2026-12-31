@@ -5,6 +5,8 @@ import logging
 import re
 from typing import List
 
+from ComicBook.lettering import one_line_per_speaker
+
 # Pure, stateless helpers shared by the pipeline (agents.py) and the agent tools
 # (tools/agent_tools.py): episode summaries, art-style normalization, comic-page
 # HTML assembly, and the Reteller manifest mapping.
@@ -338,7 +340,7 @@ def _assemble_html(
 
         bottom_parts = []
         if dialogue:
-            for line in dialogue.split("\n"):
+            for line in one_line_per_speaker(dialogue).split("\n"):
                 line = line.strip()
                 if line:
                     bottom_parts.append(f'<div class="speech-bubble">{_escape_html(line)}</div>')
