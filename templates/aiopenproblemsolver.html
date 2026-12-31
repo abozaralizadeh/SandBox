@@ -463,7 +463,7 @@ footer{padding:28px 16px;text-align:center;font-size:14px;color:var(--mut);borde
           var ul = el('ul');
           all.filter(function (p) { return maps[p.slug][iso] != null; }).sort(function (a, b) { return maps[b.slug][iso] - maps[a.slug][iso]; }).forEach(function (p) {
             var k = el('span', { class: 'key' }), before = maps[p.slug][addDays(iso, -1)], v = maps[p.slug][iso]; k.style.background = color(p.slug);
-            var c = before == null || DATA.scales.some(function (s) { return s.from === iso; }) ? '' : Math.abs(v - before) < 1e-9 ? '' : ' (' + (v > before ? '+' : '−') + trim(Math.abs(v - before)) + ')';
+            var c = before == null || DATA.scales.some(function (s) { return !s.same && s.from === iso; }) ? '' : Math.abs(v - before) < 1e-9 ? '' : ' (' + (v > before ? '+' : '−') + trim(Math.abs(v - before)) + ')';
             ul.append(el('li', {}, el('span', {}, k, p.short), el('span', {}, el('b', { text: pct(v) }), c)));
           });
           return el('div', {}, el('span', { class: 'd', text: nice(iso) }), ul);
@@ -504,7 +504,7 @@ footer{padding:28px 16px;text-align:center;font-size:14px;color:var(--mut);borde
     function change(r) {
       var b = days[r.i - 1];
       if (!b || b.p == null || r.p == null) return null;
-      return DATA.scales.some(function (s) { return b.d < s.from && r.d >= s.from; }) ? undefined : r.p - b.p;
+      return DATA.scales.some(function (s) { return !s.same && b.d < s.from && r.d >= s.from; }) ? undefined : r.p - b.p;
     }
     function changeText(r) { var v = change(r); return v === undefined ? 'the scoring changed here' : v == null ? '' : move(v); }
     function nearest(iso) { if (by[iso]) return by[iso]; var best = days[0]; days.forEach(function (r) { if (Math.abs(dayNo(r.d) - dayNo(iso)) < Math.abs(dayNo(best.d) - dayNo(iso))) best = r; }); return best; }

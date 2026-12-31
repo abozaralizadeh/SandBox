@@ -34,8 +34,13 @@ SCALES = [
     {"from": "2026-11-04", "label": "Running total",
      "note": "Since this day the score builds on the day before. Earlier it was a fresh guess "
              "every day, which is why it jumped around."},
+    # `same`: still the same running total, so changes across this day count as usual.
+    {"from": "2026-12-31", "label": "New AI model", "same": True,
+     "note": "A different AI model took over and raised seven of the ten scores on its first day, "
+             "though most of its own notes say nothing direct came of it. Since the day after, the "
+             "score only goes up when the note names something it settled about the problem itself."},
 ]
-CURRENT_SCALE = SCALES[-1]["from"]
+CURRENT_SCALE = "2026-11-04"
 
 SHORT_NAMES = {
     "birch-swinnerton-dyer-conjecture": "Birch and Swinnerton-Dyer",
@@ -111,6 +116,16 @@ _CHECKED = re.compile(r"^\W*(verified|numerically|computationally|exhaustively)\
 # Its own one-line verdict on what the day gave toward the real problem ("Nothing direct yet").
 _NOTHING_DIRECT = re.compile(
     r"^\W*(nothing|no|not|none)\b|\b(nothing|no|not) (new )?direct\b|\bgroundwork\b|^this is only\b", re.I)
+
+
+def hold_score(previous: Optional[float], new: Optional[float], direct_gain: Any, relation: str) -> Optional[float]:
+    """The score only rises on a named direct gain. The prompt says so too, but a new model once
+    raised seven of ten on a day with none, so code has the last word. Going down is allowed."""
+    if previous is None or new is None or new <= previous:
+        return new
+    gain = direct_gain.strip() if isinstance(direct_gain, str) else ""
+    named = gain and not re.match(r"^\W*(none|no|nothing|not|n/?a|empty)\b", gain, re.I)
+    return new if named and not _NOTHING_DIRECT.search(relation or "") else previous
 
 
 def day_row(entry: Dict[str, Any]) -> Dict[str, Any]:

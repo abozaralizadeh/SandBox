@@ -15,6 +15,7 @@ from AIOpenProblemSolver.azurestorage import (
     try_acquire_iteration_lock,
 )
 from AIOpenProblemSolver.graph import get_open_deep_search_agent
+from AIOpenProblemSolver.history import hold_score
 from AIOpenProblemSolver.memory import (
     MAX_LINE_DAYS,
     active_line,
@@ -43,7 +44,7 @@ GRAPH_RECURSION_LIMIT = int(os.getenv("GRAPH_RECURSION_LIMIT", "1000"))
 # Reply keys that get their own column or metadata field.
 _STORED_KEYS = frozenset({
     "summary", "html_content", "next_steps", "references", "experiments", "dead_ends",
-    "established", "focus", "relation_to_problem", "plain_result", "progress_percent",
+    "established", "focus", "relation_to_problem", "plain_result", "direct_gain", "progress_percent",
     "progress_comment",
 })
 
@@ -294,24 +295,15 @@ def _rut_terms(problem: str, days: int) -> tuple:
     return tuple(sorted(carried))[:6], len(summaries)
 
 
-def _latest_progress(problem: str) -> str:
-    """The last cumulative progress figure, for the prompt to anchor against.
-
-    Without it the agent invents a fresh number every day, so the page's headline bounced
-    0.3 -> 0.1 -> 0.01 -> 0.02 and looked like the work was going backwards.
-    """
-    try:
-        history, _ = get_iteration_slice(problem, offset=0, limit=1)
-    except Exception:
-        return "unknown"
+def _latest_score(problem: str) -> Optional[float]:
+    """The last recorded score, or None when there is no entry or no number in it."""
+    history, _ = get_iteration_slice(problem, offset=0, limit=1)
     if not history:
-        return "none yet (this is the first iteration)"
-    meta = _decode_metadata(history[0].get("metadata", ""))
-    value = meta.get("progress_percent")
+        return None
     try:
-        return f"{float(value):g}%"
+        return float(_decode_metadata(history[0].get("metadata", "")).get("progress_percent"))
     except (TypeError, ValueError):
-        return "unknown"
+        return None
 
 
 async def _run_iteration(problem: str, today: datetime) -> Dict[str, Any]:
@@ -322,7 +314,10 @@ async def _run_iteration(problem: str, today: datetime) -> Dict[str, Any]:
     memory = load_or_seed_memory(problem)
     memory_snippet = render_memory(memory)
     lines_snippet = render_attack_lines(memory)
-    previous_progress = _latest_progress(problem)
+    # Without the last figure the agent invents a fresh number every day, so the page's headline
+    # bounced 0.3 -> 0.1 -> 0.01 -> 0.02 and looked like the work was going backwards.
+    previous_score = _latest_score(problem)
+    previous_progress = "not recorded" if previous_score is None else f"{previous_score:g}%"
 
     # Two independent reads on "are we going in circles": the ledger (what the agent said it
     # was working on) and the summaries (what it actually wrote). Either one can raise the flag.
@@ -431,7 +426,8 @@ When you are finished, output valid JSON (no code fences) with these keys:
 - references: array of citation strings formatted as "Title — URL". Include only sources you actually consulted.
 - focus: a SHORT label (<= 80 chars) naming the line of attack you worked today, e.g. "Turan inequalities for xi coefficients". Reuse the current line's label verbatim if you continued it; use a new label when you open a new line. This is how the agenda above is tracked, so be consistent.
 - relation_to_problem: one line stating what today's result gives you toward the problem itself, if anything. Say "nothing direct yet, this is groundwork for X" when that is the truth. Do not dress up a property of an auxiliary object as progress on the problem.
-- progress_percent: number between 0 and 100 representing CUMULATIVE progress toward fully solving the problem, counting everything established to date, not just today. The last recorded value was {previous_progress}. It should normally be greater than or equal to that. Going below it means you are retracting earlier work, which is legitimate but must be said in progress_comment. Be conservative and honest: a genuine novel partial result moves this by a fraction of a percent. Do not inflate.
+- direct_gain: did today's work settle a piece of the problem ITSELF? If yes, one sentence naming it. It counts when you proved a case of the original statement (even a small family that was open), a stronger bound on the original question, or a step that a full solution could use as it stands. Otherwise an empty string, which is the usual answer. These do not count: a result about an object or model you introduced, numerical evidence or a wider computed range, a ruled-out approach, a new plan or reformulation, groundwork, anything already known.
+- progress_percent: number between 0 and 100 representing CUMULATIVE progress toward fully solving the problem. The last recorded value was {previous_progress}. If direct_gain is empty, repeat exactly that number (or give a first small estimate if none was recorded): good work that brings the problem no closer does not raise it. If direct_gain names something, raise it by a fraction of a percent at most. Going below it means you are retracting earlier work, which is legitimate but must be said in progress_comment.
 - progress_comment: short (<= 120 characters) status note contextualizing the progress_percent value. Describe what was achieved, not what was attempted.
 
 Never wrap the JSON in code fences.
@@ -482,6 +478,10 @@ Task: Make original progress on the problem today. Think creatively, compute ext
     if progress_percent is not None:
         progress_percent = max(0.0, min(100.0, progress_percent))
 
+    direct_gain = str(parsed.get("direct_gain") or "").strip()
+    progress_percent = hold_score(previous_score, progress_percent, direct_gain,
+                                  str(parsed.get("relation_to_problem") or ""))
+
     progress_comment = parsed.get("progress_comment", "")
     if not isinstance(progress_comment, str):
         progress_comment = str(progress_comment or "")
@@ -491,6 +491,7 @@ Task: Make original progress on the problem today. Think creatively, compute ext
         "focus": str(parsed.get("focus") or "").strip(),
         "relation_to_problem": str(parsed.get("relation_to_problem") or "").strip(),
         "plain_result": str(parsed.get("plain_result") or "").strip(),
+        "direct_gain": direct_gain,
         "next_steps": parsed.get("next_steps", []),
         "references": parsed.get("references", []),
         "experiments": parsed.get("experiments", []),

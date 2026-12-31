@@ -305,6 +305,13 @@ a readable summary (`worker/src/aiops.ts`), and lists them in the sitemap.
   comparable: 2026-05-06 (stricter rules), 2026-09-24 (new model, all ten fell overnight),
   2026-11-04 (running total). If you change how `progress_percent` is asked for, or the model and
   all scores jump together, add a line there. Never rescale or smooth old scores.
+- **The score only rises on a direct gain.** On its first day model-router raised 7 of 10 scores
+  while most of its own notes said nothing direct came of it. The reply now has `direct_gain` (what
+  the day settled about the problem itself, usually empty) and `hold_score` in `history.py` keeps
+  the old number when that is empty or `relation_to_problem` contradicts it. Going down is still
+  allowed. A scale with `"same": True` is only a mark on the graph: changes are still counted
+  across it. If you reword the rule, also test that a real gain still raises the score: a wording
+  that never lets it rise passes every other check.
 - **Stored metadata has start dates**: results and dead ends since 2026-08-12, approach (`focus`) and
   `relation_to_problem` since 2026-11-04, `plain_result` since 2027-01-01. Missing stays missing.
 - **Public wording.** `public_wording.json` is one list of rules used by both Python (`clean`) and

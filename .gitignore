@@ -8,5 +8,17 @@ __pycache__
 
 old.env
 
-# Wrangler caches details of the connection it ran on
+# Local caches and tool folders. Wrangler's holds details of the connection it ran on.
 .wrangler/
+.dev.vars*
+node_modules/
+.cache/
+.*_cache/
+.langgraph_api/
+.playwright*/
+.azure/
+.idea/
+.cursor/
+.env.*
+*.log
+*.pem

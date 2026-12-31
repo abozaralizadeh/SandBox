@@ -60,6 +60,22 @@ class History(unittest.TestCase):
         self.assertEqual(p["series"], [.5, .1, .11, None, .12])
         self.assertEqual(out["start"], "2026-11-03")
 
+    def test_score_only_rises_on_a_direct_gain(self):
+        gain = "Proved the conjecture for all even n below the new bound."
+        self.assertEqual(h.hold_score(.05, .06, "", "Would help"), .05)
+        self.assertEqual(h.hold_score(.05, .06, "None.", "Would help"), .05)
+        self.assertEqual(h.hold_score(.05, .06, gain, "Nothing direct yet"), .05)   # it contradicts itself
+        self.assertEqual(h.hold_score(.05, .06, gain, "Settles one case"), .06)
+        self.assertEqual(h.hold_score(.05, .04, "", ""), .04)                       # a retraction
+        self.assertEqual(h.hold_score(None, .01, "", ""), .01)
+        self.assertIsNone(h.hold_score(.05, None, "", ""))
+
+    def test_a_new_model_on_the_same_total_keeps_its_changes(self):
+        scores, _ = build(entry("2026-12-30", .05), entry("2026-12-31", .06))
+        out = h.overview([{"name": "Riemann Hypothesis", "description": "", "id": "x", "scores": scores}])
+        self.assertEqual((out["current"], out["problems"][0]["change"]["1"]), ("2026-11-04", .01))
+        self.assertTrue(next(s for s in out["scales"] if s["from"] == "2026-12-31")["same"])
+
 
 if __name__ == "__main__":
     unittest.main()
