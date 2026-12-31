@@ -238,37 +238,37 @@ def list_edition_keys():
         return []
 
 
-def get_last_n_rows(n=10):
+def recent_posts(n=60):
+    """The newest `n` posts as {title, source}, newest first. Only those two columns are read.
+
+    This replaces a function that sorted ascending and took the first n, so the writer was told
+    to avoid the oldest posts in the archive and never saw what it had written last week."""
     try:
-        # Query all entities
-        partition_key = "getimagetool"
-        entities = table_client.query_entities(query_filter=f"PartitionKey eq '{partition_key}'", results_per_page=1000)
-
-        # Convert the entities to a sorted list by RowKey (descending order)
-        sorted_entities = sorted(
-            entities,
-            key=lambda x: x["RowKey"],  # Sort by RowKey
-            reverse=False               # Ascending order
-        )
-
-        last_n_rows = [
-            {key: value for key, value in row.items() if key not in ["PartitionKey", "RowKey"]}
-            for row in sorted_entities[:n]
-        ]
-
-        return last_n_rows
-
+        rows = list(table_client.query_entities(
+            query_filter="PartitionKey eq 'getimagetool'",
+            select=["RowKey", "title", "source"], results_per_page=1000))
     except Exception as e:
-        print(f"Error retrieving rows: {e}")
-        return None
-    
+        print(f"Error retrieving recent posts: {e}")
+        return []
+    rows.sort(key=lambda r: r["RowKey"], reverse=True)
+    return [{"title": r["title"], "source": r.get("source") or ""} for r in rows if r.get("title")][:n]
+
+
+def save_source(rowkey, source):
+    """Remember which paper the day's post is about, so it is never picked twice."""
+    try:
+        table_client.upsert_entity(entity={"PartitionKey": "getimagetool", "RowKey": rowkey, "source": source},
+                                   mode=UpdateMode.MERGE)
+    except Exception as e:
+        print(f"Error saving the source: {e}")
+
 
 def get_row(rowkey):
     try:
         # Retrieve the entity (row) using the PartitionKey and RowKey
         entity = table_client.get_entity(partition_key="getimagetool", row_key=rowkey)
         entity = _hydrate_html_content(entity)
-        print(f"Row retrieved successfully: {entity}")
+        print(f"Row retrieved: {rowkey}")
         return entity
     except Exception as e:
         print(f"Error retrieving row: {e}")

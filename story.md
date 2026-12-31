@@ -19,6 +19,12 @@ small program. On the last three days before the change, seven results were call
 were textbook facts and one was really new. The page will show fewer big words from now on, and I
 like it better that way.
 
+**The blog** wrote about the same paper seven times in December. I had given it a list of posts to
+avoid, and the list was sorted the wrong way round: it was carefully avoiding what it wrote in
+January 2025. One word in a sort, eleven months of not noticing. Now the paper is picked first, from
+a different corner of AI every day, checked that it exists, and compared with the last 60 posts.
+Each post also says what comes from the paper and what the blog made up itself.
+
 ## Dec 2026: ten problems, one page, and a very flat line
 
 The Open Problem Solver had been writing one note a day per problem for more than a year, and

@@ -105,7 +105,7 @@ async def get_react_agent():
         api_version=os.environ["AZURE_OPENAI_API_VERSION"],  # or your api version
         temperature=1,
         max_tokens=None,
-        timeout=None,
+        timeout=600,       # seconds per call. None let one lost reply hang a whole run
         max_retries=3,
         output_version=os.environ.get("AZURE_OPENAI_OUTPUT_VERSION", "responses/v1"),
         **STATELESS_CHAT_KWARGS,

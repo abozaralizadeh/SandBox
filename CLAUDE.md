@@ -223,6 +223,22 @@ rules keep that from breaking, and both must hold for anything new:
   script; `StyleForensics` catalogues the sheet image knowing nothing about the intended style,
   and `StyleAuditor` compares the two descriptions without ever seeing the image.
 
+## AIBlog: the paper is chosen before the writing (`topic.py`, since 2027-01-01)
+
+Seven December 2026 posts were about one paper. `get_last_n_rows` sorted ascending and took the
+first n, so the "avoid these" list held the oldest posts of 2025. Now `recent_posts(60)` reads the
+newest titles and sources (two columns), and `choose_paper` runs first: a scout with web search
+proposes one paper for each of 5 fields (15 fields, rotated by date), code opens every page and
+compares the arXiv title, drops any paper in a recent post's `source` column, and a second call that
+sees only titles says which candidates repeat a recent post. Code takes the first that is left.
+
+- `None` (nothing usable, or an error) falls back to the writer searching for itself, as before.
+- The chosen link is saved in the row's `source` (posts before this have none), and `with_source`
+  adds it to the post if the writer forgot it.
+- Each post has a short "From the paper / Added here" box. Checked blind on 3 posts each: telling the
+  paper from the blog's own ideas went from 5 to 8 out of 10 up to 9, faithful to the paper from 4 to
+  7 up to 8.
+
 ## ComicBook art style (`ComicBook/style.py`)
 
 The arc's look is a `StyleCard`, not a label, and it is injected into every image prompt **by

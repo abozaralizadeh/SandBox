@@ -3,8 +3,9 @@ import re
 import asyncio
 from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable, List
-from AIBlog.azurestorage import get_row, upsert_history, get_last_n_rows, list_edition_keys
+from AIBlog.azurestorage import get_row, upsert_history, recent_posts, save_source, list_edition_keys
 from AIBlog.graph import *
+from AIBlog.topic import choose_paper, with_source
 from utils import get_flat_date, get_flat_date_hour, parse_flat_date_hour, strtobool
 
 
@@ -112,21 +113,33 @@ async def getaiblog(parsed_date):
     # date can never create a back-dated row.
     flat_date_hour = today_key
 
-    lastdayblogs = get_last_n_rows(30)
-    lastdayblogstitles = [row.get("title", "") for row in lastdayblogs]
+    recent = recent_posts(60)
+    paper = await choose_paper(recent, timestamp.date())
+    if paper:
+        topic_part = f"""
+    Today's Paper (already chosen, do not change it):
 
-    react_agent, browser_aclose = await get_react_agent()
-    prompt = f"""
+    - Title: {paper["title"]}
+    - Page: {paper["url"]}
+    - What it found: {paper.get("finding", "")}
+    - Read the paper itself first, in full if you can reach it. If it turns out to say something else than the line above, follow the paper.
+    """
+    else:
+        topic_part = f"""
     Search and Identify a Narrow Topic:
 
     - Search for: "AI {timestamp.strftime('%Y-%b-%d')} site:arxiv.org OR site:nature.com OR site:openai.com/blog OR site:deepmind.google/blog OR site:huggingface.co/posts".
-    - Exclude topics covered or similar in the last 30 blog posts, here is the list to exclude: {str(lastdayblogstitles)}
-    - Review the results, read summaries or abstracts, and select one recent, narrowly-focused advancement in AI or Generative AI (e.g., a new training method, algorithmic improvement, novel application, or architectural innovation such as transformers, attention mechanisms, diffusion models, or multimodal systems).
+    - Do not pick the subject or the paper of any of these recent posts, not even in other words: {str([p["title"] for p in recent])}
+    - Review the results, read summaries or abstracts, and select one recent, narrowly-focused advancement in AI.
     - Ensure the topic is recent, technically detailed, and specific enough for an in-depth scientific discussion.
+    """
 
+    react_agent, browser_aclose = await get_react_agent()
+    prompt = f"""
+    {topic_part}
     Deep Research and Data Collection:
 
-    - Conduct a second detailed search specifically about your chosen narrow topic using academic and credible resources, including but not limited to: arxiv.org, nature.com, science.org, deepmind.google/blog, openai.com/blog, ai.googleblog.com, and other reputable sources.
+    - Conduct a second detailed search specifically about this paper and what others found on the same question, using academic and credible resources, including but not limited to: arxiv.org, nature.com, science.org, deepmind.google/blog, openai.com/blog, ai.googleblog.com, and other reputable sources.
     - Carefully read and extract detailed information, including technical specifics, algorithms, experimental results, figures, and key insights from multiple authoritative sources. to navigating the results use the tools provided by the react agent: 
            (ClickTool,
             NavigateTool,
@@ -140,6 +153,13 @@ async def getaiblog(parsed_date):
     - Collect the most relevant and significant findings, methods, and implications of the advancement.
     - Search for critical reviews or discussions about the advancement to understand its impact and limitations.
     - Reference the sources of information and avoid plagiarism.
+    - Link at least three real sources you opened, next to the statements they support: the paper itself, and others that confirm, question or came before it.
+
+    What Is the Paper's and What Is Yours:
+
+    - Every number, result and quote must come from a source you opened. Never invent results, tables or figures.
+    - When you add your own explanation, example, code or opinion, say so in plain words right there ("this example is mine, not from the paper").
+    - After the introduction, add a short box with two lines: "From the paper:" what it really shows and on what evidence, and "Added here:" what is this blog's own explanation or guess.
 
     Content and Structure of the Blog:
 
@@ -188,6 +208,9 @@ async def getaiblog(parsed_date):
     last_message = value["messages"][-1]
     # When the web_search tool is active, responses arrive as structured chunks.
     content = _extract_text_from_last_message(last_message)
+    content = with_source(content, paper)
     if not strtobool(os.environ.get("DEBUG", False)) or strtobool(os.environ.get("DEBUG_SAVE", False)):
         upsert_history(rowkey=flat_date_hour, html_content=content)
+        if paper:
+            save_source(flat_date_hour, paper["url"])
     return content, timestamp
