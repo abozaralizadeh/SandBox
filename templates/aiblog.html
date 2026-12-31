@@ -295,19 +295,53 @@
         .date-picker-actions button.apply:hover {
             background-color: #2980b9;
         }
+
+        /* ---- top bar and layout ---- */
+        body { display: flex; flex-direction: column; background: var(--paper); }
+        iframe { flex: 1 1 auto; height: auto; min-height: 0; background-color: var(--paper); }
+        .control-line {
+            box-sizing: border-box; height: auto; margin: 0; padding: 8px 14px; gap: 8px; flex: none;
+            background: var(--paper); color: var(--ink); font-family: var(--bar-font); border-bottom: var(--rule);
+        }
+        .bar-side { flex: 1 1 0; display: flex; align-items: center; min-width: 0; }
+        .bar-side.right { justify-content: flex-end; }
+        .home-button { position: static; padding: 8px 6px; font-size: 15px; color: var(--ink); white-space: nowrap; }
+        .home-button:hover { color: var(--accent); text-decoration: underline; }
+        .control-line button {
+            width: 40px; height: 40px; margin: 0; padding: 0; font-size: 13px; color: var(--ink);
+            background: transparent; border: 1px solid var(--line); border-radius: 50%;
+        }
+        .control-line button:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .date-display {
+            margin: 0; padding: 6px 8px; min-width: 9.5em; font: 600 17px/1.2 var(--bar-font);
+            color: var(--ink); background: none; border: 0; text-align: center; white-space: nowrap;
+        }
+        .control-line :focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .language-select { margin: 0; padding: 8px 6px; background: transparent; color: var(--ink); border-color: var(--line); font-family: inherit; }
+        .date-picker-container { font-family: var(--bar-font); border-radius: 10px; }
+        .calendar-grid .day.selected, .date-picker-actions button.apply { background-color: var(--accent); }
+        .spinner { box-sizing: border-box; width: 44px; height: 44px; border-width: 4px; border-color: var(--line); border-top-color: var(--accent); }
+        @media (max-width: 600px) {
+            .control-line { margin-top: 0; padding: 6px 8px; gap: 4px; }
+            .date-display { font-size: 15px; min-width: 7.6em; padding: 6px 2px; }
+            .language-select { max-width: 78px; font-size: 13px; }
+        }
+
+        :root { --paper: #ffffff; --ink: #10223b; --line: #cfd8e3; --accent: #0b7f86; --rule: 1px solid #dfe6ee;
+                --bar-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
     </style>
 </head>
 
 <body>
 
-    <a href="/" class="home-button">H⌂me</a>
-    <a href="/aiblog/archive" class="home-button" style="left:auto;right:10px">Archive</a>
 
     <!-- Control Line -->
     <div class="control-line">
-        <button id="previousBtn">◀</button>
-        <span class="date-display" id="currentDate">2025-01-01 00:00</span>
-        <button id="nextBtn">▶</button>
+        <div class="bar-side"><a href="/" class="home-button" aria-label="Home">H⌂me</a></div>
+        <button id="previousBtn" aria-label="Previous edition">◀</button>
+        <button class="date-display" id="currentDate" style="width:auto;border-radius:8px;border:0" title="Pick a date" aria-label="Pick a date">&nbsp;</button>
+        <button id="nextBtn" aria-label="Next edition">▶</button>
+        <div class="bar-side right"><a href="/aiblog/archive" class="home-button">Archive</a></div>
     </div>
 
     <!-- Date Picker Container -->
@@ -360,6 +394,17 @@
     </div> -->
 
     <script>
+        // "Thu, 31 Dec 2026" the way the reader's language writes it. Only the early hourly
+        // editions (before 25 Jan 2025) also show their hour.
+        function showDate(date) {
+            const options = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' };
+            if (date < new Date('2025-01-25T00:00:00')) Object.assign(options, { weekday: undefined, hour: '2-digit', minute: '2-digit' });
+            const label = date.toLocaleString(undefined, options);
+            const el = document.getElementById('currentDate');
+            el.textContent = label;
+            el.setAttribute('aria-label', `${label}. Pick a date`);
+        }
+
         // Function to get URL hash fragment
         function getUrlHash() {
             return window.location.hash.substring(1); // Remove the # symbol
@@ -514,7 +559,7 @@
                     } else {
                         currentDate.setMinutes(0, 0, 0);
                     }
-                    document.getElementById('currentDate').textContent = currentDate.toLocaleString();
+                    showDate(currentDate);
                     return response.text();
                 })
                 .then(htmlContent => {

@@ -102,3 +102,10 @@ export async function serveMedia(req: Request, path: string, account: string): P
   }
   return new Response("Not found", { status: 404, headers: { "cache-control": "public, max-age=3600" } });
 }
+
+/** Some generated pages carry source links as raw markdown, "([ohchr.org](https://...))". Make
+ *  them real links while the page is served. */
+export function fixMarkdownLinks(html: string): string {
+  return html.replace(/\[([^\[\]<>"]{1,120})\]\((https?:\/\/[^\s()<>"']+(?:\([^\s()<>"']*\)[^\s()<>"']*)?)\)/g,
+    (_m, label: string, url: string) => `<a href="${url}" rel="nofollow noopener" target="_blank">${label}</a>`);
+}

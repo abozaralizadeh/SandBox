@@ -11,7 +11,7 @@
 // at most four storage reads, well inside a Worker's subrequest budget.
 
 import { AIOPS, problemRoute } from "./aiops";
-import { previewImage, rewriteMedia } from "./media";
+import { fixMarkdownLinks, previewImage, rewriteMedia } from "./media";
 
 export interface SeoEnv {
   BLOB_BASE: string;
@@ -533,7 +533,7 @@ ${footer()}</div>`;
     .replace(/<body[^>]*>/i, (m) => `${m}\n${bar}`)
     .replace(/<\/body>/i, `${tail}\n</body>`);
   if (!/<title>/i.test(html)) html = html.replace(/<head[^>]*>/i, (m) => `${m}\n<title>${esc(title)} | AI Blog</title>`);
-  return page(rewriteMedia(eagerFirstImage(html)));
+  return page(fixMarkdownLinks(rewriteMedia(eagerFirstImage(html))));
 }
 
 async function blogArchive(env: SeoEnv): Promise<Response> {

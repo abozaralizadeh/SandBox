@@ -1461,7 +1461,7 @@
         return `<div class="vstat"><div class="vh">${name}</div>
           <div class="vrow"><span>Win rate</span><b>${wr}</b></div>
           <div class="vrow"><span>Wins / Losses</span><b>${b.wins||0} / ${b.losses||0}</b></div>
-          <div class="vrow"><span>Trades</span><b>${b.totalTrades||0}</b></div></div>`;
+          <div class="vrow"><span>Trades</span><b>${Math.max(b.totalTrades||0, (b.wins||0) + (b.losses||0))}</b></div></div>`;
       }
       box.innerHTML = block('Spot', kpis.spot) + block('Futures', kpis.futures);
     }
@@ -2414,7 +2414,9 @@
       el('kRetSub').textContent = 'index ' + lastIdx.toFixed(2);
 
       el('kClosed').textContent = (k.closedWithPnl != null ? k.closedWithPnl : (k.totalTrades || 0));
-      el('kClosedSub').textContent = (k.totalTrades || 0) + ' total';
+      // totalTrades covers a shorter window than closedWithPnl, so "196" once sat above "48 total".
+      const closedN = k.closedWithPnl != null ? k.closedWithPnl : (k.totalTrades || 0);
+      el('kClosedSub').textContent = (k.totalTrades || 0) >= closedN ? (k.totalTrades || 0) + ' total' : 'with a known result';
 
       const open = (s.positions || []).length;
       el('kOpen').textContent = open;

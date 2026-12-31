@@ -33,7 +33,7 @@ type Handler = (req: Request, url: URL, env: Env) => Promise<Response>;
 
 import { ORIGIN, seoRoute } from "./seo";
 import { AIOPS, publicEntry } from "./aiops";
-import { MEDIA, rewriteMedia, serveMedia } from "./media";
+import { fixMarkdownLinks, MEDIA, rewriteMedia, serveMedia } from "./media";
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -171,7 +171,7 @@ const tomorrownewsContent: Handler = async (req, url, env) => {
   const base = tnBase(dt);
 
   const html = await blob(env, `tomorrownews/${base}_${lang}.html`, 300);
-  if (html !== null) return text(rewriteMedia(html), 200, { Timestamp: stamp(base), "Edition-Missing": "0" }, 300);
+  if (html !== null) return text(fixMarkdownLinks(rewriteMedia(html)), 200, { Timestamp: stamp(base), "Edition-Missing": "0" }, 300);
 
   // Not published. A date past the newest edition is "today, before its run" (or the reader's
   // clock is ahead of UTC): show the newest edition under its own date, which the page then
@@ -181,7 +181,7 @@ const tomorrownewsContent: Handler = async (req, url, env) => {
   if (latest && (!dt || base > isoToKey(latest))) {
     const lbase = isoToKey(latest);
     const lhtml = await blob(env, `tomorrownews/${lbase}_${lang}.html`, 300);
-    if (lhtml !== null) return text(rewriteMedia(lhtml), 200, { Timestamp: stamp(lbase), "Edition-Missing": "0" }, 60);
+    if (lhtml !== null) return text(fixMarkdownLinks(rewriteMedia(lhtml)), 200, { Timestamp: stamp(lbase), "Edition-Missing": "0" }, 60);
   }
   return text(missingEditionPage("Tomorrow News", base), 200,
     { Timestamp: stamp(base), "Edition-Missing": "1" }, 60);
@@ -208,13 +208,13 @@ const aiblogContent: Handler = async (req, url, env) => {
   const key = flatDate(dt ?? nowUtc());
 
   const html = await blob(env, `aiblog/${key}.html`, 300);
-  if (html !== null) return text(rewriteMedia(html), 200, { Timestamp: stamp(key), "Edition-Missing": "0" }, 300);
+  if (html !== null) return text(fixMarkdownLinks(rewriteMedia(html)), 200, { Timestamp: stamp(key), "Edition-Missing": "0" }, 300);
 
   const index = await blobJson<{ latest?: string }>(env, "aiblog/index.json");
   const latest = index?.latest ? isoToKey(index.latest).slice(0, 8) : null;
   if (latest && (!dt || key > latest)) {
     const lhtml = await blob(env, `aiblog/${latest}.html`, 300);
-    if (lhtml !== null) return text(rewriteMedia(lhtml), 200, { Timestamp: stamp(latest), "Edition-Missing": "0" }, 60);
+    if (lhtml !== null) return text(fixMarkdownLinks(rewriteMedia(lhtml)), 200, { Timestamp: stamp(latest), "Edition-Missing": "0" }, 60);
   }
   return text(missingEditionPage("AI Blog", key), 200, { Timestamp: stamp(key), "Edition-Missing": "1" }, 60);
 };

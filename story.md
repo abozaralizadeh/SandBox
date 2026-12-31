@@ -30,6 +30,23 @@ directive", broken citation codes), so the page now cleans that up when it shows
 graphs never open the big notes: one 31 KB file draws the whole first page, where the notes
 themselves are 84 MB.
 
+## Dec 2026: the crawlers were downloading everything
+
+Two weeks after every comic episode got its own page for search engines, the storage account was
+sending out up to 14 GB a day instead of 0.3. The pages told crawlers which picture to use as a
+preview, and that picture was the 2.7 MB original. Search engines and link previews did
+exactly what they were asked to do, thousands of times a day.
+
+Now all pictures, video and audio come from our own address with a cached copy in between, and
+the preview is a light version. The first try broke video for Safari, by the way: the cache
+answered "give me these bytes" with the whole file. A quick test caught it a few minutes later.
+
+The newspaper and the blog also got a proper top bar, with a date a person would write instead
+of "31/12/2026, 00:00:00", and the TV has a Read button for people who don't want to chase green
+text up a tiny screen.
+
+![The newspaper on a phone](docs/story/2026-12-31-news-phone.jpg)
+
 ## Dec 2026: letting something else pick the model
 
 Until now every text agent on the site used one model, and changing it meant changing it for

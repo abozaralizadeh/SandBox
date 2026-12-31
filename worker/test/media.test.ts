@@ -1,6 +1,6 @@
 // Media on our own domain: link rewriting and the fallback order.
 import { describe, expect, it } from "vitest";
-import { candidates, previewImage, rewriteMedia, serveMedia } from "../src/media";
+import { candidates, fixMarkdownLinks, previewImage, rewriteMedia, serveMedia } from "../src/media";
 
 const B = "https://pkrstr.blob.core.windows.net";
 
@@ -13,6 +13,11 @@ describe("media links", () => {
   it("gives news and blog photos the lighter copy", () => {
     expect(rewriteMedia(`<img src='${B}/tomorrownewsphotos/x_1.png'>`)).toBe("<img src='https://sandboxes.live/media/tomorrownewsphotos/x_1_w1200_q82.webp'>");
     expect(previewImage(`${B}/aiblogphotos/x.png`)).toBe("https://sandboxes.live/media/aiblogphotos/x_w1200_q82.webp");
+  });
+  it("turns raw markdown sources into links", () => {
+    expect(fixMarkdownLinks("<p>x ([ohchr.org](https://www.ohchr.org/a_(b)?q=1&amp;r=2))</p>"))
+      .toBe('<p>x (<a href="https://www.ohchr.org/a_(b)?q=1&amp;r=2" rel="nofollow noopener" target="_blank">ohchr.org</a>)</p>');
+    for (const t of ["a[0](x)", '<a href="https://x.org">y</a>', "[1] (https://x.org)"]) expect(fixMarkdownLinks(t)).toBe(t);
   });
   it("leaves other links alone", () => {
     for (const u of [`${B}/aismm-media/x.png`, "https://arxiv.org/a.png", "https://sandboxes.live/static/og-card.jpg"]) expect(rewriteMedia(u)).toBe(u);

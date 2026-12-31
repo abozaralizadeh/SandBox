@@ -334,6 +334,17 @@ Cloudflare turns into a full GET, and 80% of the panels had no phone-size copy (
 - The drop in table reads on 2026-12-25 was not from here: AISM²'s publish sweep (its commit
   e3e03db) used to read every staged post once a minute, about 4.6 GB a day.
 
+## Reader pages (since 2026-12-31)
+
+- `tomorrownews.html` and `aiblog.html` share one top-bar block of CSS (marked `top bar and
+  layout`); only the variables under it differ (paper and serif against white and teal). Change
+  both together. Dates go through `showDate`, never a bare `toLocaleString()`.
+- Generated news and blog pages sometimes carry sources as raw markdown, `([site](https://...))`
+  (120 stored pages, both models). `fixMarkdownLinks` in `worker/src/media.ts` turns them into
+  links while serving; stored pages are not edited.
+- GenBox's "Read" button shows the bulletin in a `<dialog>`. Its viewport is a fixed 800 on phones,
+  so the TV fills the screen; sizes for phones are under `@media (pointer: coarse)`.
+
 ## Table egress: read keys, then rows
 
 The storage account `pkrstr` is in West Europe and the web app moved to North Europe on

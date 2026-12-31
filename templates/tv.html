@@ -23,7 +23,7 @@
     });
   </script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=1000">
+  <meta name="viewport" content="width=800">
   <title>GenBox | An AI governs a virtual world on an old TV</title>
   <meta name="description" content="A thought experiment on a retro TV: an AI acts as the government of a virtual world and announces a new decision every week, with a short news video.">
   <link rel="canonical" href="https://sandboxes.live/genbox">
@@ -60,6 +60,7 @@
   }
 }
   </script>
+  <link rel="preload" as="image" href="/static/sandboxtv-q72.webp" fetchpriority="high">
   <meta name="license" content="MIT License">
   <meta name="copyright" content="Copyright (c) 2024 Abozar Alizadeh">
   <meta name="author" content="Abozar Alizadeh">
@@ -85,12 +86,12 @@
       height: 100vh;
       width: 100vw;
       margin: 0;
-      animation: fadeIn 2s ease-in-out;
+      animation: fadeIn 0.6s ease-out;
       /* Apply fade-in animation */
     }
 
     #tv {
-      background-image: url('static/sandboxtv-q72.webp');
+      background-image: url('/static/sandboxtv-q72.webp');
       background-size: cover;
       background-position: center;
       width: 3200px;
@@ -453,6 +454,28 @@
       opacity: 1;
       transform: translateY(-50%) translateX(10px);
     }
+
+    /* Read the bulletin as a plain page: the CRT text is small and moves. */
+    .read-button { right: 54px; width: auto; padding: 0 12px; border-radius: 15px; font-size: 14px; }
+    #reader {
+      width: min(680px, 88vw); max-height: 80vh; padding: 0; border: 1px solid #8a6d4a; border-radius: 10px;
+      background: #f3e6cf; color: #2c2116; box-shadow: 0 12px 50px rgba(0, 0, 0, 0.7);
+    }
+    #reader::backdrop { background: rgba(0, 0, 0, 0.6); }
+    #reader header { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 18px; background: #e8d6b6; font: bold 17px Georgia, serif; }
+    #reader header button { font: 15px Georgia, serif; padding: 8px 14px; border: 1px solid #8a6d4a; border-radius: 6px; background: #f3e6cf; color: inherit; cursor: pointer; }
+    #readerText { padding: 16px 20px 26px; font: 18px/1.65 Georgia, serif; white-space: pre-line; overflow-wrap: anywhere; }
+    #readerText a { color: #7a3d12; }
+    @media (pointer: coarse) {
+      .help-button { height: 52px; font-size: 26px; }
+      .help-button:not(.read-button) { width: 52px; }
+      .read-button { right: 78px; border-radius: 26px; padding: 0 22px; }
+      .home-button { font-size: 28px; }
+      #reader header, #reader header button { font-size: 28px; }
+      #readerText { font-size: 34px; }
+      .knob-help-label { font-size: 20px; }
+    }
+    @media (prefers-reduced-motion: reduce) { body { animation: none; } }
   </style>
 </head>
 
@@ -460,6 +483,11 @@
 
   <a href="/" class="home-button">H⌂me</a>
   <button id="helpButton" class="help-button" title="How does this work?">?</button>
+  <button id="readButton" class="help-button read-button" hidden>Read</button>
+  <dialog id="reader" aria-labelledby="readerTitle">
+    <header><span id="readerTitle"></span><button id="readerClose">Close</button></header>
+    <div id="readerText"></div>
+  </dialog>
 
   <div id="tv">
     <div id="screen">
@@ -559,7 +587,7 @@
       return new Promise((resolve) => {
         setTimeout(() => {
           getContent(date).then(commandLineText => resolve(commandLineText));
-        }, 1000);
+        }, 150);
       });
     }
 
@@ -915,6 +943,7 @@
       void contentEl.offsetHeight;   // commit the instant hide
       contentEl.style.transition = '';
       stopTvStatic();
+      document.getElementById('readButton').hidden = true;   // until this channel has a bulletin
       showText();
       const contentDiv = document.getElementById('content');
       let scrollingText = document.getElementById('scrollingText');
@@ -943,6 +972,10 @@
         setupScroll(scrollingText);   // size the scroll to this text's length
         textRevealed = true;
         contentEl.style.opacity = '1';
+        document.getElementById('readerTitle').textContent = 'Bulletin of '
+          + channelDay.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+        document.getElementById('readerText').innerHTML = clean;
+        document.getElementById('readButton').hidden = false;
         return true;
       };
 
@@ -1102,6 +1135,11 @@
     }
 
     helpButton.addEventListener('click', () => { userInteracted = true; showHelp(); });
+
+    const reader = document.getElementById('reader');
+    document.getElementById('readButton').addEventListener('click', () => { reader.showModal(); reader.scrollTop = 0; });
+    document.getElementById('readerClose').addEventListener('click', () => reader.close());
+    reader.addEventListener('click', (e) => { if (e.target === reader) reader.close(); });
 
     // Tune to the newest channel on load. That is the live slot, which is today only on a
     // publication day; otherwise the last published bulletin stays on air.
