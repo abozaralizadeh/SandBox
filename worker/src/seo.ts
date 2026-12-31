@@ -11,6 +11,7 @@
 // at most four storage reads, well inside a Worker's subrequest budget.
 
 import { AIOPS, problemRoute } from "./aiops";
+import { previewImage, rewriteMedia } from "./media";
 
 export interface SeoEnv {
   BLOB_BASE: string;
@@ -171,7 +172,7 @@ interface Head {
 
 function head(h: Head): string {
   const alt = (h.alternates ?? []).map(([l, u]) => `<link rel="alternate" hreflang="${l}" href="${esc(u)}">`).join("\n");
-  const image = h.image || SITE_CARD;
+  const image = previewImage(h.image || SITE_CARD);
   return `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(h.title)}</title>
@@ -196,7 +197,6 @@ ${h.published ? `<meta property="article:published_time" content="${h.published}
 ${h.imageAlt ? `<meta name="twitter:image:alt" content="${esc(h.imageAlt)}">` : ""}
 <link rel="icon" type="image/png" sizes="96x96" href="${h.icon}">
 <link rel="apple-touch-icon" href="${h.icon.replace("-96.png", "-180.png")}">
-<link rel="preconnect" href="https://pkrstr.blob.core.windows.net">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 ${ldJson(h.jsonld)}
 ${analytics(h.clarity)}`;
@@ -341,7 +341,7 @@ async function comicDay(env: SeoEnv, iso: string, lang: Lang): Promise<Response>
         ...(updated ? { dateModified: updated } : {}),
         inLanguage: lang,
         description: facts.recap,
-        ...(facts.image ? { image: [facts.image] } : {}),
+        ...(facts.image ? { image: [previewImage(facts.image)] } : {}),
         isAccessibleForFree: true,
         isPartOf: { "@type": "ComicSeries", name: facts.title },
         publisher: PUBLISHER,
@@ -372,7 +372,7 @@ ${head({
 <div class="sbx-langs" aria-label="Language">${langLinks}</div>
 </div>
 <main>
-${steadyFonts(eagerFirstImage(html))}
+${rewriteMedia(steadyFonts(eagerFirstImage(html)))}
 <div class="sbx-pager" role="navigation" aria-label="Episodes">${link(eps[i - 1], "prev", t.prev)}<a href="${reader}">${t.reader}</a>${link(eps[i + 1], "next", t.next)}</div>
 <p class="sbx-about">${esc(t.about)}</p>
 </main>
@@ -500,7 +500,7 @@ async function blogDay(env: SeoEnv, iso: string): Promise<Response> {
         url,
         headline: clip(title, 110),
         description: facts.description,
-        ...(facts.image ? { image: [facts.image] } : {}),
+        ...(facts.image ? { image: [previewImage(facts.image)] } : {}),
         datePublished: iso,
         ...(updated ? { dateModified: updated } : {}),
         inLanguage: "en",
@@ -533,7 +533,7 @@ ${footer()}</div>`;
     .replace(/<body[^>]*>/i, (m) => `${m}\n${bar}`)
     .replace(/<\/body>/i, `${tail}\n</body>`);
   if (!/<title>/i.test(html)) html = html.replace(/<head[^>]*>/i, (m) => `${m}\n<title>${esc(title)} | AI Blog</title>`);
-  return page(eagerFirstImage(html));
+  return page(rewriteMedia(eagerFirstImage(html)));
 }
 
 async function blogArchive(env: SeoEnv): Promise<Response> {
@@ -612,7 +612,7 @@ async function comicFeed(env: SeoEnv): Promise<Response> {
     const e = manifest[k];
     const iso = isoOf(k);
     const url = comicUrl(iso, "en");
-    const body = `${e.image ? `<p><img src="${esc(e.image)}" alt="${esc(e.title)}"></p>` : ""}<p>${esc(e.recap)}</p>`;
+    const body = `${e.image ? `<p><img src="${esc(previewImage(e.image))}" alt="${esc(e.title)}"></p>` : ""}<p>${esc(e.recap)}</p>`;
     return `<item><title>${esc(`${e.title}, Episode ${e.number ?? ""}`)}</title><link>${url}</link><guid isPermaLink="true">${url}</guid><pubDate>${rfc822(iso)}</pubDate><description>${cdata(body)}</description></item>`;
   });
   return xml(rss("ComicBook, a daily AI comic", `${ORIGIN}/comicbook`, `${ORIGIN}/comicbook/feed.xml`,
@@ -626,7 +626,7 @@ async function blogFeed(env: SeoEnv): Promise<Response> {
     const e = manifest[k];
     const iso = isoOf(k);
     const url = blogUrl(iso);
-    const body = `${e.image ? `<p><img src="${esc(e.image)}" alt="${esc(e.image_alt || e.title)}"></p>` : ""}<p>${esc(e.description)}</p>`;
+    const body = `${e.image ? `<p><img src="${esc(previewImage(e.image))}" alt="${esc(e.image_alt || e.title)}"></p>` : ""}<p>${esc(e.description)}</p>`;
     return `<item><title>${esc(e.title || `AI Blog, ${iso}`)}</title><link>${url}</link><guid isPermaLink="true">${url}</guid><pubDate>${rfc822(iso)}</pubDate><description>${cdata(body)}</description></item>`;
   });
   return xml(rss("AI Blog on SandBoxes.live", `${ORIGIN}/aiblog`, `${ORIGIN}/aiblog/feed.xml`,

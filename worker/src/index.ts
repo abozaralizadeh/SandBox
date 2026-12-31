@@ -33,6 +33,7 @@ type Handler = (req: Request, url: URL, env: Env) => Promise<Response>;
 
 import { ORIGIN, seoRoute } from "./seo";
 import { AIOPS, publicEntry } from "./aiops";
+import { MEDIA, rewriteMedia, serveMedia } from "./media";
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -170,7 +171,7 @@ const tomorrownewsContent: Handler = async (req, url, env) => {
   const base = tnBase(dt);
 
   const html = await blob(env, `tomorrownews/${base}_${lang}.html`, 300);
-  if (html !== null) return text(html, 200, { Timestamp: stamp(base), "Edition-Missing": "0" }, 300);
+  if (html !== null) return text(rewriteMedia(html), 200, { Timestamp: stamp(base), "Edition-Missing": "0" }, 300);
 
   // Not published. A date past the newest edition is "today, before its run" (or the reader's
   // clock is ahead of UTC): show the newest edition under its own date, which the page then
@@ -180,7 +181,7 @@ const tomorrownewsContent: Handler = async (req, url, env) => {
   if (latest && (!dt || base > isoToKey(latest))) {
     const lbase = isoToKey(latest);
     const lhtml = await blob(env, `tomorrownews/${lbase}_${lang}.html`, 300);
-    if (lhtml !== null) return text(lhtml, 200, { Timestamp: stamp(lbase), "Edition-Missing": "0" }, 60);
+    if (lhtml !== null) return text(rewriteMedia(lhtml), 200, { Timestamp: stamp(lbase), "Edition-Missing": "0" }, 60);
   }
   return text(missingEditionPage("Tomorrow News", base), 200,
     { Timestamp: stamp(base), "Edition-Missing": "1" }, 60);
@@ -207,13 +208,13 @@ const aiblogContent: Handler = async (req, url, env) => {
   const key = flatDate(dt ?? nowUtc());
 
   const html = await blob(env, `aiblog/${key}.html`, 300);
-  if (html !== null) return text(html, 200, { Timestamp: stamp(key), "Edition-Missing": "0" }, 300);
+  if (html !== null) return text(rewriteMedia(html), 200, { Timestamp: stamp(key), "Edition-Missing": "0" }, 300);
 
   const index = await blobJson<{ latest?: string }>(env, "aiblog/index.json");
   const latest = index?.latest ? isoToKey(index.latest).slice(0, 8) : null;
   if (latest && (!dt || key > latest)) {
     const lhtml = await blob(env, `aiblog/${latest}.html`, 300);
-    if (lhtml !== null) return text(lhtml, 200, { Timestamp: stamp(latest), "Edition-Missing": "0" }, 60);
+    if (lhtml !== null) return text(rewriteMedia(lhtml), 200, { Timestamp: stamp(latest), "Edition-Missing": "0" }, 60);
   }
   return text(missingEditionPage("AI Blog", key), 200, { Timestamp: stamp(key), "Edition-Missing": "1" }, 60);
 };
@@ -253,7 +254,7 @@ const comicbookContent: Handler = async (req, url, env) => {
     const [arc, html] = splitArc(file);
     // Without a date the page reads the day back from this header in UTC.
     const ts = dtStamp || `${key.slice(0, 4)}-${key.slice(4, 6)}-${key.slice(6, 8)}T00:00:00Z`;
-    return text(html, 200, { Timestamp: ts, "Arc-Id": arc }, 300);
+    return text(rewriteMedia(html), 200, { Timestamp: ts, "Arc-Id": arc }, 300);
   }
 
   const index = await blobJson<{ episodes: { date: string }[] }>(env, "comicbook/index.json");
@@ -266,7 +267,7 @@ const comicbookContent: Handler = async (req, url, env) => {
     if (lfile !== null) {
       const [arc, html] = splitArc(lfile);
       const ts = `${latest.slice(0, 4)}-${latest.slice(4, 6)}-${latest.slice(6, 8)}T00:00:00Z`;
-      return text(html, 200, { Timestamp: ts, "Arc-Id": arc }, 60);
+      return text(rewriteMedia(html), 200, { Timestamp: ts, "Arc-Id": arc }, 60);
     }
   }
   // With a date picked the page keeps that date on screen, so never swap in another day.
@@ -285,34 +286,19 @@ export function derivedName(blobName: string, width: number | null, quality: num
   return `${stem}${width ? `_w${width}` : ""}_q${quality}.webp`;
 }
 
-const cbimg: Handler = async (_req, url, env) => {
-  // The publisher transcodes every panel when it publishes an episode, so this is only a
-  // redirect. It still refuses anything outside the comic container (no open relay).
+const account = (env: Env) => new URL(env.BLOB_BASE).origin;
+
+/** The panel address pages used before /media/. Browsers and other sites may still ask for it. */
+const cbimg: Handler = async (req, url, env) => {
   const u = url.searchParams.get("u") || "";
   const prefix = `${env.COMIC_CONTAINER_URL}/`;
-  if (!u.startsWith(prefix)) return text("Not found", 404);
+  if (!u.startsWith(prefix)) return text("Not found", 404); // no open relay
   const name = u.slice(prefix.length).split("?")[0];
   let q = parseInt(url.searchParams.get("q") || "92", 10);
   q = Number.isFinite(q) ? Math.max(1, Math.min(100, q)) : 92;
   let w: number | null = parseInt(url.searchParams.get("w") || "", 10);
   w = Number.isFinite(w) ? Math.max(1, Math.min(4096, w as number)) : null;
-  const webp = prefix + derivedName(name, w, q);
-  const head = await fetch(webp, { method: "HEAD", cf: { cacheTtl: 86400, cacheEverything: true } });
-  if (head.ok) {
-    return new Response(null, {
-      status: 302,
-      headers: { location: webp, "cache-control": "public, max-age=31536000, immutable" },
-    });
-  }
-  // A small copy (srcset) that was never made, e.g. on a day published before phones got
-  // one: the full-size WebP, cached briefly so the small one wins once it exists.
-  if (w !== null) {
-    const full = prefix + derivedName(name, null, 92);
-    const fullHead = await fetch(full, { method: "HEAD", cf: { cacheTtl: 86400, cacheEverything: true } });
-    if (fullHead.ok) return new Response(null, { status: 302, headers: { location: full, "cache-control": "public, max-age=3600" } });
-  }
-  // No WebP (yet): the original PNG, but only cached briefly so the WebP wins once it exists.
-  return new Response(null, { status: 302, headers: { location: prefix + name, "cache-control": "public, max-age=3600" } });
+  return serveMedia(req, `${MEDIA}comicbook-html/${derivedName(name, w, q)}`, account(env));
 };
 
 // ---------------------------------------------------------------------------
@@ -362,13 +348,12 @@ async function genboxStatus(env: Env, value: string | null) {
 
 const genboxVideoStatus: Handler = async (_req, url, env) => json(await genboxStatus(env, url.searchParams.get("date")));
 
-/** The media is in a public container, so a redirect is enough (Range requests go there). */
-const genboxMedia = (kind: "video" | "audio"): Handler => async (_req, url, env) => {
+/** Streamed through our own cache; a player's Range requests are answered with 206. */
+const genboxMedia = (kind: "video" | "audio"): Handler => async (req, url, env) => {
   const st = await genboxStatus(env, url.searchParams.get("date"));
   const ready = kind === "video" ? st.status === "ready" && st.video_url : st.audio_status === "ready" && st.audio_url;
   if (!ready) return text(kind === "video" ? "Video not ready" : "Audio not ready", 404);
-  const target = kind === "video" ? st.video_url : st.audio_url;
-  return new Response(null, { status: 302, headers: { location: target, "cache-control": "no-store" } });
+  return serveMedia(req, MEDIA + new URL(kind === "video" ? st.video_url : st.audio_url).pathname.slice(1), account(env));
 };
 
 // ---------------------------------------------------------------------------
@@ -724,7 +709,7 @@ const ROUTES: Record<string, Handler> = {
 
 // Routes whose answer depends only on the URL (the Referer guards run before the cache).
 // Anything time-relative ("today", "no date") is cached short by its own max-age.
-const CACHEABLE = new Set(Object.keys(ROUTES).filter((p) => p !== "/genbox-video" && p !== "/genbox-audio"));
+const CACHEABLE = new Set(Object.keys(ROUTES).filter((p) => !["/genbox-video", "/genbox-audio", "/cbimg"].includes(p)));
 
 // ---------------------------------------------------------------------------
 // The generation trigger (cron)
@@ -788,6 +773,8 @@ export default {
     if (path === "/comicbook" || path === "/aiblog" || path === AIOPS) {
       return url.pathname.endsWith("/") ? Response.redirect(`${ORIGIN}${path}`, 301) : fetch(req);
     }
+
+    if (path.startsWith(MEDIA)) return serveMedia(req, path, account(env));
 
     // The crawlable per-day pages, archives, feeds and sitemap (seo.ts). Public and the same
     // for everyone, so they go through the edge cache like the data paths.

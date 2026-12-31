@@ -205,6 +205,74 @@ def _parallel(fn, items, workers: int = 8):
 
 
 # ---------------------------------------------------------------------------
+# Lighter copies of the news and blog photos
+# ---------------------------------------------------------------------------
+# The originals are 2.7 MB PNGs. The Worker (worker/src/media.ts) shows `{name}_w1200_q82.webp`,
+# about 20 times lighter, and falls back to the PNG when the copy is missing. Originals stay.
+
+PHOTO_WIDTH, PHOTO_QUALITY = 1200, 82
+_PHOTO_RE = re.compile(r"/(tomorrownewsphotos|aiblogphotos)/([\w-]+)\.png")
+# Older photos without a copy, newest first: {container: [name without .png]}. Each daily run
+# takes a few, so the download from Azure stays small and free.
+PHOTO_BACKLOG = "media/backlog.json"
+BACKLOG_PER_RUN = int(os.getenv("SITEPUB_BACKLOG_PER_RUN", "150"))
+
+
+def make_photo_copy(container, stem: str) -> bool:
+    """Make the WebP copy of one photo. True when it exists afterwards."""
+    from io import BytesIO
+
+    from PIL import Image
+
+    copy = container.get_blob_client(f"{stem}_w{PHOTO_WIDTH}_q{PHOTO_QUALITY}.webp")
+    if copy.exists():
+        return True
+    try:
+        data = container.get_blob_client(f"{stem}.png").download_blob().readall()
+    except ResourceNotFoundError:
+        return False            # the original is gone too: nothing to copy, ever
+    img = Image.open(BytesIO(data)).convert("RGB")
+    if img.width > PHOTO_WIDTH:
+        img = img.resize((PHOTO_WIDTH, round(img.height * PHOTO_WIDTH / img.width)), Image.LANCZOS)
+    buf = BytesIO()
+    img.save(buf, format="WEBP", quality=PHOTO_QUALITY, method=6)
+    copy.upload_blob(buf.getvalue(), overwrite=True, content_settings=ContentSettings(
+        content_type="image/webp", cache_control="public, max-age=31536000, immutable"))
+    return True
+
+
+def publish_photo_copies(sink: Sink, pages: list[str], name: str):
+    """Copies for the photos of the pages just published, plus a few from the backlog.
+    Never fails a publish: a page without copies still shows the originals."""
+    if sink.out_dir:
+        return                                  # a dry run must not write to storage
+    service = BlobServiceClient.from_connection_string(os.environ["connection_string"])
+    container = service.get_container_client(name)
+    stems = {m.group(2) for html in pages for m in _PHOTO_RE.finditer(html) if m.group(1) == name}
+
+    def one(stem):
+        try:
+            make_photo_copy(container, stem)
+            return stem
+        except Exception as exc:
+            print(f"[sitepub] {name}: no copy of {stem}: {type(exc).__name__}")
+            return None
+
+    made = [s for s in _parallel(one, sorted(stems), workers=4) if s]
+    backlog = json.loads(sink.read(PHOTO_BACKLOG) or "{}")
+    waiting = backlog.get(name) or []
+    if waiting and BACKLOG_PER_RUN:
+        batch = waiting[:BACKLOG_PER_RUN]
+        done = {s for s in _parallel(one, batch, workers=4) if s}
+        # Read again: the other project may have written its own list meanwhile.
+        backlog = json.loads(sink.read(PHOTO_BACKLOG) or "{}")
+        backlog[name] = [s for s in backlog.get(name) or [] if s not in done]
+        sink.put(PHOTO_BACKLOG, _dumps(backlog), JSON)
+        print(f"[sitepub] {name}: {len(done)} older copies made, {len(backlog[name])} to go")
+    print(f"[sitepub] {name}: {len(made)}/{len(stems)} photo copies in place")
+
+
+# ---------------------------------------------------------------------------
 # TomorrowNews
 # ---------------------------------------------------------------------------
 
@@ -240,6 +308,8 @@ def publish_tomorrownews(sink: Sink, full: bool = False):
     recent = _recent_flat_dates()
     todo = [(b, l, k) for (b, l), k in sorted(rows.items()) if full or b[:8] in recent]
 
+    pages: list[str] = []
+
     def one(item):
         base, lang, key = item
         row = get_row(key)
@@ -247,6 +317,7 @@ def publish_tomorrownews(sink: Sink, full: bool = False):
         if not html:
             return False
         sink.put(f"tomorrownews/{base}_{lang}.html", html, HTML, max_age=300)
+        pages.append(html)
         return True
 
     done = sum(_parallel(one, todo))
@@ -254,6 +325,7 @@ def publish_tomorrownews(sink: Sink, full: bool = False):
     sink.put("tomorrownews/index.json", _dumps(index), JSON)
     print(f"[sitepub] tomorrownews: {done}/{len(todo)} editions, "
           + ", ".join(f"{l}={len(editions[l])}" for l in TN_LANGS))
+    publish_photo_copies(sink, pages, "tomorrownewsphotos")
 
 
 # ---------------------------------------------------------------------------
@@ -273,6 +345,7 @@ def publish_aiblog(sink: Sink, full: bool = False):
 
     recent = _recent_flat_dates()
     todo = [k for k in keys if full or k[:8] in recent]
+    pages: list[str] = []
 
     def one(key):
         row = get_row(key)
@@ -280,6 +353,7 @@ def publish_aiblog(sink: Sink, full: bool = False):
         if not html:
             return None
         sink.put(f"aiblog/{key[:8]}.html", html, HTML, max_age=300)
+        pages.append(html)
         return key
 
     published = {k for k in _parallel(one, todo) if k}
@@ -291,6 +365,7 @@ def publish_aiblog(sink: Sink, full: bool = False):
     sink.put("aiblog/index.json", _dumps(index), JSON)
     print(f"[sitepub] aiblog: {len(published)}/{len(todo)} posts, {len(editions)} in index")
     publish_page_manifest(sink, "aiblog/")
+    publish_photo_copies(sink, pages, "aiblogphotos")
 
 
 # ---------------------------------------------------------------------------

@@ -136,7 +136,7 @@ def upload_video_bytes_to_blob(video_bytes: bytes, flat_date: str) -> str:
     blob_client.upload_blob(
         BytesIO(video_bytes),
         overwrite=True,
-        content_settings=ContentSettings(content_type="video/mp4"),
+        content_settings=ContentSettings(content_type="video/mp4", cache_control="public, max-age=31536000, immutable"),
     )
     return blob_client.url
 
@@ -156,7 +156,8 @@ def upload_audio_bytes_to_blob(audio_bytes: bytes, flat_date: str, fmt: str = "m
     blob_client.upload_blob(
         BytesIO(audio_bytes),
         overwrite=True,
-        content_settings=ContentSettings(content_type=_AUDIO_CONTENT_TYPES.get(fmt, "audio/mpeg")),
+        content_settings=ContentSettings(content_type=_AUDIO_CONTENT_TYPES.get(fmt, "audio/mpeg"),
+                                         cache_control="public, max-age=31536000, immutable"),
     )
     return blob_client.url
 

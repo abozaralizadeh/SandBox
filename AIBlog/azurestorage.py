@@ -1,4 +1,4 @@
-from azure.storage.blob import BlobServiceClient, BlobClient, ContainerClient
+from azure.storage.blob import BlobServiceClient, ContentSettings, BlobClient, ContainerClient
 from azure.data.tables import TableServiceClient, TableEntity
 from azure.data.tables import UpdateMode
 from utils import get_flat_date_hour, get_flat_date_full
@@ -28,6 +28,11 @@ else:
     print("WARNING: AIBlog Azure connection_string not set — storage functions will fail at call time")
 
 MAX_TABLE_PROPERTY_CHARS = 32000
+
+
+# Photo names carry a random id and are never reused, so any copy can be kept for good.
+PNG_SETTINGS = ContentSettings(content_type="image/png",
+                               cache_control="public, max-age=31536000, immutable")
 
 
 def _ensure_container(client):
@@ -122,7 +127,7 @@ def save_photo_to_blob(photo_url):
     # Upload the image to Blob Storage
     blob_name = blob_name = f"{get_flat_date_full()}_{uuid.uuid4()}.png"
     blob_client = container_client.get_blob_client(blob_name)
-    blob_client.upload_blob(BytesIO(response.content), overwrite=True)
+    blob_client.upload_blob(BytesIO(response.content), overwrite=True, content_settings=PNG_SETTINGS)
 
     # Construct the blob URL
     blob_url = blob_client.url
@@ -148,7 +153,7 @@ def upload_image_bytes_to_blob(image_bytes):
     
     # Upload image
     blob_client = container_client.get_blob_client(blob_name)
-    blob_client.upload_blob(BytesIO(image_bytes), overwrite=True)
+    blob_client.upload_blob(BytesIO(image_bytes), overwrite=True, content_settings=PNG_SETTINGS)
 
     return blob_client.url
 

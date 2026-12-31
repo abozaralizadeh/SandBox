@@ -20,6 +20,8 @@ routes = [
   { pattern = "sandboxes.live/comicbookcontent*", zone_name = "sandboxes.live" },
   { pattern = "sandboxes.live/comicbookindex*", zone_name = "sandboxes.live" },
   { pattern = "sandboxes.live/cbimg*", zone_name = "sandboxes.live" },
+  # Pictures, video and audio, cached at Cloudflare (src/media.ts).
+  { pattern = "sandboxes.live/media/*", zone_name = "sandboxes.live" },
   { pattern = "sandboxes.live/get-string*", zone_name = "sandboxes.live" },
   { pattern = "sandboxes.live/genbox-*", zone_name = "sandboxes.live" },
   { pattern = "sandboxes.live/ai-open-problem-solver/*", zone_name = "sandboxes.live" },

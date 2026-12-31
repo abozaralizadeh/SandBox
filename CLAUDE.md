@@ -59,8 +59,8 @@ and every generator keeps its own `azurestorage.py` unchanged.
   It was checked URL by URL against the Flask test client and then against the live App
   Service before the cut-over: same bodies, status codes and `Timestamp` / `Edition-Missing` /
   `Arc-Id` headers. Keep it that way when changing either. Deliberate differences:
-  `/ai-open-problem-solver/history` always says `generating:false`, and `/genbox-audio` is a
-  302 to the public blob instead of streaming it. Three more routes are not data paths: the
+  `/ai-open-problem-solver/history` always says `generating:false`, and pictures, video and audio
+  come from `/media/` (see *Media* below). Three more routes are not data paths: the
   SEO pages under `/comicbook/*`, `/aiblog/*` and `/sitemap.xml` (see *SEO* below).
 - **trAIde candles from a Worker.** Cloudflare's egress IPs are shared: KuCoin answers about
   half the calls with 429 and Binance refuses them outright (403), which never happened from
@@ -312,6 +312,27 @@ a readable summary (`worker/src/aiops.ts`), and lists them in the sitemap.
   is SHOWN. Stored text is never changed. Patterns must be valid in both languages.
 - A visit can't start a run: the Worker only reads files, and the Flask route ignores
   `ensure_latest` now. Runs start from `jobs/run.py` only.
+
+## Media: `/media/`, never a blob address (since 2026-12-31)
+
+From 2026-12-15, when the per-day SEO pages went live, anonymous blob downloads went from
+0.3 GB to 3 to 14 GB a day: the pages named the 2.7 MB original PNG as their preview image, so
+every crawler visit downloaded one from Azure. `/cbimg` also checked each file with a HEAD, which
+Cloudflare turns into a full GET, and 80% of the panels had no phone-size copy (the 4xx).
+
+- `worker/src/media.ts` serves `/media/{container}/{file}` for the four public media containers
+  from Cloudflare's cache (a year, immutable: names carry a random id). `rewriteMedia` changes the
+  links while a stored page is served, so stored pages are never edited. A missing copy falls back
+  to the full WebP, then the PNG, cached for an hour only.
+- **Range requests need the Cache API.** `fetch()` with `cacheEverything` ignores Range and answers
+  200 with the whole file, and Safari plays nothing without a 206. Test both after any change.
+- Copies: comic `_q92.webp` and `_w800_q80.webp`, news and blog photos `_w1200_q82.webp`
+  (`sitepub.publish_photo_copies`). Older photos wait in `media/backlog.json` in `sandbox-site`;
+  each daily run takes 150 of them (`SITEPUB_BACKLOG_PER_RUN`) to keep the download small.
+- Old `/cbimg` and direct Azure links still work. Anything new must link to `/media/`.
+- 48 photos from January 2025 editions no longer exist in storage; those pages show a gap.
+- The drop in table reads on 2026-12-25 was not from here: AISM²'s publish sweep (its commit
+  e3e03db) used to read every staged post once a minute, about 4.6 GB a day.
 
 ## Table egress: read keys, then rows
 
@@ -675,8 +696,8 @@ resource on 2026-09-23 (gpt-image-2 vs gpt-image-2.5-sunburst, api-version 2025-
   5-panel window is only possible because panels are generated **sequentially** — a parallel call
   has nothing finished to reference. More references buy character/scene consistency and cost
   style fidelity (each one pulls the render toward its own look), so treat the count as a dial.
-- ComicBook panel images are served through `/cbimg`, a lazy WebP transcode/302 proxy with an
-  open-relay guard (`imageproxy.py`) — comic HTML must go through `rewrite_comic_images()`.
+- Locally (Flask), ComicBook panels go through `/cbimg`, a lazy WebP transcode/302 proxy with an
+  open-relay guard (`imageproxy.py`). Live, the Worker turns those links into `/media/`.
 - The image API distinguishes **moderation blocks** (`ContentModerationError` — rewrite the
   prompt, don't retry) from transient failures (retry/fallback). Preserve that split.
   `COMICBOOK_IMAGE_ATTEMPTS` (default 3) drives the transient retry; it was effectively 1

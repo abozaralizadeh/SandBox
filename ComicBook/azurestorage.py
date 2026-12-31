@@ -7,7 +7,7 @@ from io import BytesIO
 import requests
 
 from azure.data.tables import TableServiceClient, UpdateMode
-from azure.storage.blob import BlobServiceClient
+from azure.storage.blob import BlobServiceClient, ContentSettings
 from dotenv import load_dotenv
 
 from utils import get_flat_date, get_flat_date_full
@@ -53,6 +53,11 @@ if DEBUG:
 MAX_TABLE_PROPERTY_CHARS = 32000
 
 
+# Photo names carry a random id and are never reused, so any copy can be kept for good.
+PNG_SETTINGS = ContentSettings(content_type="image/png",
+                               cache_control="public, max-age=31536000, immutable")
+
+
 def _ensure_container():
     try:
         container_client.create_container()
@@ -79,7 +84,7 @@ def save_photo_to_blob(photo_url: str) -> str:
     _ensure_container()
     blob_name = f"{get_flat_date_full()}_{uuid.uuid4()}.png"
     blob_client = container_client.get_blob_client(blob_name)
-    blob_client.upload_blob(BytesIO(response.content), overwrite=True)
+    blob_client.upload_blob(BytesIO(response.content), overwrite=True, content_settings=PNG_SETTINGS)
     return blob_client.url
 
 
@@ -88,7 +93,7 @@ def upload_image_bytes_to_blob(image_bytes: bytes) -> str:
     _ensure_container()
     blob_name = f"{get_flat_date_full()}_{uuid.uuid4()}.png"
     blob_client = container_client.get_blob_client(blob_name)
-    blob_client.upload_blob(BytesIO(image_bytes), overwrite=True)
+    blob_client.upload_blob(BytesIO(image_bytes), overwrite=True, content_settings=PNG_SETTINGS)
     return blob_client.url
 
 
@@ -118,13 +123,13 @@ def download_blob_bytes(blob_name: str) -> bytes:
 
 def upload_blob_bytes(blob_name: str, data: bytes, content_type: str) -> str:
     """Upload raw bytes with an explicit content-type; return the blob's public URL."""
-    from azure.storage.blob import ContentSettings
     _ensure_container()
     blob_client = container_client.get_blob_client(blob_name)
     blob_client.upload_blob(
         BytesIO(data),
         overwrite=True,
-        content_settings=ContentSettings(content_type=content_type),
+        content_settings=ContentSettings(content_type=content_type,
+                                         cache_control=PNG_SETTINGS.cache_control),
     )
     return blob_client.url
 
