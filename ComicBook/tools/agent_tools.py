@@ -45,7 +45,8 @@ from ComicBook.style import (
     scrub_generic_style_tokens,
     starved_families,
 )
-from ComicBook.lettering import build_lettering_prompt, cast_block
+from ComicBook.balloons import digits, number_panel
+from ComicBook.lettering import build_lettering_prompt, cast_block, one_line_per_speaker
 from ComicBook.panel_images import closest, missing_images, register_image, resolve_panel_images
 from ComicBook.tools.getimage import (
     ContentModerationError,
@@ -125,7 +126,9 @@ async def letter_panels(panels: list, lang: str, arc: Optional[dict],
 
     async def run(panel, base, prompt):
         async with sem:
-            url = await letter_image(base, prompt, panel.get("size", "square"), quality=quality)
+            url = await letter_image(
+                base, prompt, panel.get("size", "square"), quality=quality,
+                finish=lambda lettered, plain: number_panel(lettered, plain, panel.get("dialogue"), lang, cast))
         if url:
             panel["image_url"] = url
             panel["lettered"] = True
@@ -139,7 +142,15 @@ async def letter_panels(panels: list, lang: str, arc: Optional[dict],
     return done
 
 
-def panels_for_html(panels: list) -> list:
+def describe_panel(panel: dict, lang: str = "en") -> str:
+    """The panel's words in reading order, for whoever hears the page or doesn't get the picture."""
+    label = {"it": "Vignetta", "fa": "قاب"}.get(lang, "Panel")
+    words = [str(panel.get("caption") or "").strip(), *one_line_per_speaker(panel.get("dialogue") or "").split("\n")]
+    words = " ".join(w for w in words if w)
+    return f"{label} {digits(panel.get('number') or '', lang)}".strip() + (f": {words}" if words else "")
+
+
+def panels_for_html(panels: list, lang: str = "en") -> list:
     """Copies for rendering, with the text stripped from panels the model already lettered.
 
     The words are inside the picture now, so leaving them in the HTML too would print every
@@ -150,6 +161,8 @@ def panels_for_html(panels: list) -> list:
     for panel in panels:
         copy = dict(panel)
         if copy.get("lettered"):
+            # The words are only in the picture now, so its description has to carry them.
+            copy["alt"] = describe_panel(panel, lang)
             copy["dialogue"] = ""
             copy["caption"] = ""
             copy["sfx"] = ""
@@ -923,6 +936,9 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
             native,
             title=main_title,
         )
+        state[f"speakers_{lang}"] = [
+            row.split(":", 1)[0].strip() for p in t_panels
+            for row in one_line_per_speaker(p.get("dialogue") or "").split("\n") if ":" in row]
         # Letter this language from the ORIGINAL art. `_apply_reteller_output` rebuilds the
         # panels from the English ones, which by now carry the English lettering in image_url,
         # so the untouched base has to be carried across by panel number.
@@ -936,7 +952,7 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
         await letter_panels(t_panels, lang, a, quality=_PANEL_QUALITY)
         html = _assemble_html(
             t_title, state["episode_number"], target_date,
-            t_recap, t_teaser, panels_for_html(t_panels), lang=lang,
+            t_recap, t_teaser, panels_for_html(t_panels, lang), lang=lang,
             theme=_parse_arc_theme(a), subtitle=episode_subtitle,
         )
         state[f"html_{lang}"] = html

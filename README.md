@@ -25,6 +25,7 @@ ComicBook produces a daily AI-generated comic strip on the **OpenAI Agents SDK**
 - **Local debug mode**: `DEBUG=true` isolates all reads/writes to a separate `arc_debug` partition (and lock) so local tests never touch production; `DEBUG_SAVE=false` is a pure dry run.
 - **Arc Memory**: Azure Table Storage tracks arc metadata, outlines, glossaries, key panels, and episode summaries so each strip honors continuity.
 - **Responsive Comic Layout**: comic-book styling (speech bubbles, caption boxes, SFX) that adapts to mobile and desktop.
+- **Reading order and names**: panels with several speech bubbles carry tiny numbers in the order of the talk, and the character sheet shows everyone's name in the reader's language.
 - **Frontend**: `/comicbook` fetches the latest strip (or a selected date) and renders the comic page.
 
 #### Tech Stack

@@ -520,7 +520,8 @@ def get_arc_list() -> List[dict]:
     """Return all arcs sorted by start_date."""
     arcs = list(arcs_table.query_entities(
         f"PartitionKey eq '{_ARC_PARTITION}'",
-        select=["RowKey", "title", "status", "start_date", "episodes_count", "character_sheet_url"],
+        select=["RowKey", "title", "status", "start_date", "episodes_count", "character_sheet_url",
+                "sheet_cast", "sheet_cast_for"],
         results_per_page=100,
     ))
     arcs.sort(key=lambda x: x.get("start_date", ""))
@@ -532,9 +533,22 @@ def get_arc_list() -> List[dict]:
             "start_date": a.get("start_date", ""),
             "episodes_count": int(a.get("episodes_count", 0)),
             "character_sheet_url": a.get("character_sheet_url", ""),
+            "cast": _sheet_cast(a),
         }
         for a in arcs
     ]
+
+
+def _sheet_cast(arc: dict) -> list:
+    """Who stands where on the arc's sheet, unless the record was made for another picture."""
+    sheet = (arc.get("character_sheet_url") or "").rsplit("/", 1)[-1]
+    if not sheet or arc.get("sheet_cast_for") != sheet:
+        return []
+    try:
+        import json
+        return json.loads(arc.get("sheet_cast") or "[]")
+    except ValueError:
+        return []
 
 
 def get_recent_arc_summaries(limit: int = 10) -> List[dict]:

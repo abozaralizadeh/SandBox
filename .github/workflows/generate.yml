@@ -103,6 +103,8 @@ jobs:
           TOMORROWNEWS_MODEL_EN: gpt-6-luna
           # The solver's second reader. Remove the line to use AZURE_OPENAI_MODEL.
           AIOPS_REVIEW_MODEL: gpt-6-luna
+          # Reads the speech bubbles (their order) and the character sheet (who is who).
+          COMICBOOK_READER_MODEL: gpt-6-luna
           AZURE_OPENAI_MODEL_DALLE: ${{ secrets.AZURE_OPENAI_MODEL_DALLE }}
           AZURE_OPENAI_MODEL_NAME: ${{ secrets.AZURE_OPENAI_MODEL_NAME }}
           AZURE_OPENAI_MODEL_TTS: ${{ secrets.AZURE_OPENAI_MODEL_TTS }}

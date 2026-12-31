@@ -264,7 +264,7 @@ async def create_image_with_reference(prompt: str, reference_url: str, size: str
 
 
 async def letter_image(reference_url: str, prompt: str, size: str = "square",
-                       quality: str = "high") -> Optional[str]:
+                       quality: str = "high", finish=None) -> Optional[str]:
     """Draw lettering onto an EXISTING panel and return the new blob URL, or None.
 
     Deliberately unlike `create_image_with_reference`: that one falls back to a prompt-only
@@ -272,6 +272,9 @@ async def letter_image(reference_url: str, prompt: str, size: str = "square",
     balloons and dialogue, not a scene, so a fallback would throw the panel's artwork away and
     draw something else entirely. Lettering is an enhancement, so every failure path returns
     None and the caller keeps the original art plus the HTML overlay.
+
+    `finish(lettered, base)` may return a changed picture (the balloon numbers) before it is
+    stored. Whatever goes wrong in there, the lettered panel is kept as it came.
     """
     model = _get_model()
     if model == "dall-e-3":
@@ -293,7 +296,13 @@ async def letter_image(reference_url: str, prompt: str, size: str = "square",
                 quality=_resolve_quality(quality),
                 image=ref,
             )
-            url = await asyncio.to_thread(_upload_result, result)
+            data = base64.b64decode(result.data[0].b64_json)
+            if finish:
+                try:
+                    data = await finish(data, reference_bytes) or data
+                except Exception as exc:
+                    print(f"[ComicBook:getimage] lettered panel kept without numbers: {str(exc)[:180]}")
+            url = await asyncio.to_thread(upload_image_bytes_to_blob, data)
             _set_span_output(span, url)
             return url
 

@@ -56,6 +56,7 @@ from ComicBook.helpers import (
     _parse_arc_theme,
     _summarize_episodes,
 )
+from ComicBook.sheet_names import name_sheet
 from ComicBook.style import (
     STYLE_CARD_VERSION,
     ObservedStyle,
@@ -1481,6 +1482,7 @@ def run_comic_pipeline(target_date: datetime) -> Dict[str, Any]:
         #    because that sheet is reference image #1 for every panel of every episode: if it
         #    drifted to the model's default look, the whole arc inherits that drift.
         await _audit_arc_style(_run)
+        await _name_the_cast()
 
         return plan, script
 
@@ -1530,6 +1532,31 @@ def run_comic_pipeline(target_date: datetime) -> Dict[str, Any]:
             logger.info("Character sheet backfilled for the arc: %s", url[:120])
         except Exception as exc:
             logger.warning("Could not persist the backfilled character sheet: %s", str(exc)[:200])
+
+    async def _name_the_cast() -> None:
+        """Find who stands where on the arc's sheet, so the page can write their names over it in
+        the reader's language (sheet_names.py). The picture itself is never touched. Once per
+        sheet, and again only while a name is still missing in Persian. Never fatal."""
+        arc = state.get("arc")
+        sheet_url = (arc or {}).get("character_sheet_url", "")
+        if not sheet_url:
+            return
+        sheet = sheet_url.rsplit("/", 1)[-1]
+        if arc.get("sheet_cast_for") == sheet:
+            try:
+                if all(row.get("fa") for row in json.loads(arc.get("sheet_cast") or "[]")):
+                    return
+            except ValueError:
+                pass
+        try:
+            cast = await asyncio.to_thread(
+                name_sheet, arc, {lang: state.get(f"speakers_{lang}", []) for lang in ("it", "fa")})
+            stored = json.dumps(cast, ensure_ascii=False)
+            update_arc_metadata(arc["RowKey"], sheet_cast=stored, sheet_cast_for=sheet)
+            arc.update(sheet_cast=stored, sheet_cast_for=sheet)
+            logger.info("SHEET NAMES: %s", ", ".join(f"{c['en']} ({c['fa'] or '?'})" for c in cast) or "nobody recognised")
+        except Exception as exc:
+            logger.warning("SHEET NAMES unavailable, the sheet shows without names: %s", str(exc)[:200])
 
     async def _audit_arc_style(_run) -> None:
         """Check whether the arc's reference sheet actually renders as its declared style, and

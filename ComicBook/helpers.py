@@ -353,7 +353,7 @@ def _assemble_html(
 
         panel_html_parts.append(
             f'<div class="panel {size_class}" style="grid-area:{area_name}">'
-            f'<img src="{_escape_html(img)}" alt="Panel {num}" loading="lazy">'
+            f'<img src="{_escape_html(img)}" alt="{_escape_html(p.get("alt") or f"Panel {num}")}" loading="lazy">'
             f"{caption_section}"
             f"{overlay_section}"
             f"</div>"

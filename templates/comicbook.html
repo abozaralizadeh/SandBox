@@ -528,6 +528,21 @@
             max-height: 92vh;
             object-fit: contain;
         }
+        /* The characters' names, written over their sheet in the reader's language. */
+        .sheet-name {
+            position: absolute;
+            transform: translateX(-50%);
+            font-size: clamp(9px, 1.15vw, 14px);
+            font-weight: 600;
+            line-height: 1.1;
+            text-align: center;
+            color: #fff;
+            background: rgba(12,12,18,0.66);
+            border-radius: 3px;
+            padding: 1px 4px 2px;
+            pointer-events: none;
+        }
+        .sheet-name[lang="fa"] { font-family: Vazirmatn, "Segoe UI", Tahoma, system-ui, sans-serif; font-size: clamp(10px, 1.25vw, 15px); }
         .modal-close {
             position: absolute;
             top: 10px;
@@ -1008,14 +1023,70 @@
         });
 
         // Modal
-        function openModal(src)  { modalImg.src = src; imgModal.classList.add("open"); document.body.classList.add("modal-open"); }
-        function closeModal()    { imgModal.classList.remove("open"); modalImg.src = ""; document.body.classList.remove("modal-open"); }
+        const modalBox = imgModal.querySelector(".modal-content");
+        function openModal(src, alt) { clearNames(); modalImg.alt = alt || ""; modalImg.src = src; imgModal.classList.add("open"); document.body.classList.add("modal-open"); }
+        function closeModal()    { imgModal.classList.remove("open"); modalImg.src = ""; clearNames(); document.body.classList.remove("modal-open"); }
+
+        // Character sheet: the picture has no names in it (it is also what the panels are drawn from),
+        // so they are written over it here. x and y are the middle of each character's feet, as
+        // fractions of the picture, so they stay right at every size.
+        let sheetCast = [];
+        function clearNames() { sheetCast = []; modalBox.querySelectorAll(".sheet-name").forEach(n => n.remove()); }
+        function openSheet() {
+            const src = charSheetLink.dataset.src;
+            if (!src) return;
+            const arc = arcList.find(a => a.arc_id === currentArcId) || {};
+            const lang = currentLang || "en";
+            const cast = (arc.cast || []).filter(c => c[lang]).map(c => ({ x: c.x, y: c.y, name: c[lang] }));
+            const intro = { it: "I personaggi della storia", fa: "شخصیت‌های داستان" }[lang] || "The characters of the story";
+            const from = { it: ", da sinistra a destra: ", fa: "، از چپ به راست: " }[lang] || ", from left to right: ";
+            openModal(src, cast.length ? intro + from + cast.map(c => c.name).join(lang === "fa" ? "، " : ", ") : intro);
+            sheetCast = cast;
+            for (const c of cast) {
+                const tag = document.createElement("span");
+                tag.className = "sheet-name";
+                tag.lang = lang;
+                tag.dir = lang === "fa" ? "rtl" : "ltr";
+                tag.textContent = c.name;
+                tag.setAttribute("aria-hidden", "true"); // the picture's description already says them
+                tag.style.visibility = "hidden";
+                modalBox.insertBefore(tag, modalClose);
+            }
+            placeNames();
+        }
+        function placeNames() {
+            const w = modalImg.clientWidth, h = modalImg.clientHeight;
+            if (!sheetCast.length || !w || !modalImg.naturalWidth) return;
+            const placed = [];
+            modalBox.querySelectorAll(".sheet-name").forEach((tag, i) => {
+                const c = sheetCast[i];
+                // A long name wraps before it runs into the person standing next to it.
+                const near = sheetCast.filter((o, j) => j !== i && Math.abs(o.y - c.y) < 0.12).map(o => Math.abs(o.x - c.x));
+                const room = Math.min(...near, 2 * c.x, 2 * (1 - c.x)) * w - 4;
+                tag.style.width = "max-content";
+                tag.style.maxWidth = Math.max(room, 34) + "px";
+                tag.style.left = c.x * w + "px";
+                tag.style.top = Math.min(c.y * h + 2, h - tag.offsetHeight - 3) + "px";
+                // Someone standing in front of somebody else: the lower name moves out from under the other.
+                for (const other of placed) {
+                    const a = tag.getBoundingClientRect(), b = other.getBoundingClientRect();
+                    if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) {
+                        const below = other.offsetTop + other.offsetHeight + 1;
+                        tag.style.top = (below + tag.offsetHeight < h ? below : other.offsetTop - tag.offsetHeight - 1) + "px";
+                    }
+                }
+                placed.push(tag);
+                tag.style.visibility = "";
+            });
+        }
+        modalImg.addEventListener("load", placeNames);
+        window.addEventListener("resize", placeNames);
         modalClose.addEventListener("click", e => { e.stopPropagation(); closeModal(); });
         // Once a photo is full-screen, a click ANYWHERE — the backdrop or the image itself —
         // closes it. (The overlay covers the whole viewport, so every click lands on it.)
         imgModal.addEventListener("click", closeModal);
 
-        charSheetLink.addEventListener("click", () => { const s = charSheetLink.dataset.src; if (s) openModal(s); });
+        charSheetLink.addEventListener("click", openSheet);
         content.addEventListener("click", e => {
             // Tapping an actual text box (a speech bubble or caption) reads it — that must
             // NOT open the image. A tap anywhere else on the panel — the artwork itself OR
@@ -1028,7 +1099,7 @@
             // Zoom shows the full-resolution original (data-full, set by the WebP proxy
             // rewrite) when present, falling back to the displayed src.
             const full = img && (img.dataset.full || img.src);
-            if (full) openModal(full);
+            if (full) openModal(full, img.alt);
         });
 
         // Nav buttons

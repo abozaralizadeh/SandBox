@@ -55,7 +55,7 @@ def reading_order_rule(count: int, lang: str = "en") -> str:
 
 
 # Labels inside a character's description that look like a name before a colon.
-_FIELD = re.compile(r"(exact |full |key |main |signature |distinctive )?(visual|outfit|appearance|look|clothing|clothes|costume|wear|"
+_FIELD = re.compile(r"(exact |full |key |main |signature |distinctive )?(visual|coat\b|mane\b|fur\b|outfit|appearance|look|clothing|clothes|costume|wear|"
                     r"hair|face|build|body|age|role|personality|motivation|flaw|goal|traits?|features?|props?|accessor|colou?rs?|"
                     r"palette|skin|eyes|voice|arc|name|notes?|relationship|expression|supporting|characters?|background|secret)", re.I)
 
@@ -113,20 +113,30 @@ def _split_speaker(raw: str) -> tuple:
     return "", (raw or "").strip()
 
 
-def one_line_per_speaker(dialogue: Any) -> str:
+def one_line_per_speaker(dialogue: Any, cast: str = "") -> str:
     """Put every speaker's words on their own line.
 
     A script sometimes arrives with a whole exchange on one line ("RUE: ... ELIAN: ... RUE: ...").
     It was drawn as ONE balloon with the names printed inside (2026-12-22). A name counts as a
-    new speaker when it is in capitals, or already spoke in this panel, and ends in a colon.
+    new speaker when it is in capitals, already spoke in this panel or is in the `cast` list, and
+    ends in a colon. Semicolons between the lines are the script's, not the speaker's.
     """
     text = "\n".join(dialogue) if isinstance(dialogue, list) else str(dialogue or "")
     known = {_split_speaker(line)[0] for line in text.split("\n")} - {""}
+    for row in cast.split("\n"):
+        name = row[2:].partition(": ")[0] if row.startswith("- ") else ""
+        known |= {name, *(w for w in name.split() if len(w) > 2)} - {""}
     names = "|".join(re.escape(n) for n in sorted(known, key=len, reverse=True))
     caps = r"[A-ZÀ-Þ][A-ZÀ-Þ'’.\-]+(?: [A-ZÀ-Þ][A-ZÀ-Þ'’.\-]+){0,2}"
-    cut = re.compile(r"(?<=\S)\s+(?=(?:" + (names + "|" if names else "") + caps + r")\s*:\s)")
-    lines = [part.strip() for line in text.split("\n") for part in cut.split(line)]
-    return "\n".join(line for line in lines if line)
+    # The whole name is taken in one go, and a line's own name is set aside first: "CHIAMANTE
+    # MODEM-MA'AM:" is one speaker, not a balloon that says CHIAMANTE.
+    cut = re.compile(r"(?<=\S)\s+((?:" + (names + "|" if names else "") + caps + r")\s*:\s)")
+    lines = []
+    for line in text.split("\n"):
+        name, words = _split_speaker(line)
+        rest = cut.sub(r"\n\1", words)
+        lines += [part.strip() for part in (f"{name}: {rest}" if name else rest).split("\n")]
+    return "\n".join(line for line in (re.sub(r"(?<=[^\w\s]);$|;$", "", line).rstrip() for line in lines) if line)
 
 
 def _look_of(speaker: str, cast: str) -> str:
@@ -142,7 +152,7 @@ def _look_of(speaker: str, cast: str) -> str:
 def build_lettering_prompt(panel: Dict[str, Any], cast: str, lang: str = "en") -> Optional[str]:
     """The edit prompt for one panel, or None when there is nothing to letter."""
     dialogue = panel.get("dialogue") or ""
-    lines_in = one_line_per_speaker(dialogue).split("\n") if dialogue else []
+    lines_in = one_line_per_speaker(dialogue, cast).split("\n") if dialogue else []
     caption = (panel.get("caption") or "").strip()
     sfx = (panel.get("sfx") or "").strip()
     if not (lines_in or caption or sfx):

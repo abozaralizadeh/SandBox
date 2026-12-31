@@ -2,6 +2,22 @@
 
 Notes for blog posts and social posts about building SandBox (sandboxes.live). Newest first.
 
+## New Year's Eve 2026: who spoke first?
+
+In the comic it wasn't always clear which speech bubble to read first. The bubbles are drawn by an image
+model, and it puts them where there's room, not where the conversation wants them. So now each bubble
+gets a tiny number on its edge. The funny part is how the number finds its bubble: one step looks for
+white round shapes in the picture, another one reads the text in them without knowing the script, and
+plain code compares that with the script. If they don't clearly match, no numbers.
+
+![Before and after](docs/story/2026-12-31-comic-numbers.jpg)
+
+And the picture of the characters now has their names under it, in English, Italian or Persian. They're
+written by the page, not by the model, because that same picture is the example every panel is drawn
+from. Put letters in it and you'd find letters in the comic.
+
+![The same picture in three languages](docs/story/2026-12-31-comic-names.jpg)
+
 ## New Year's Eve 2026: a front door that knows what day it is
 
 The home page is getting a proper redesign, and three drafts are on the table. All of them show

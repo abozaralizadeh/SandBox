@@ -640,6 +640,17 @@ Things that matter if you touch this:
 - **Faces come before order.** With every line on the right person, the height rule alone pushed a
   balloon onto a face in 3 of 3 tries on a crowded panel. The prompt now says faces win and a balloon may
   hang below one. The exact number of balloons is stated too, because one was once left out.
+- **Tiny reading-order numbers** (`balloons.py`, since 2027-01-01), only in panels with two or more balloons.
+  Code finds the balloons in the pixels, a reader (`COMICBOOK_READER_MODEL`, gpt-6-luna) copies the text of
+  each cut-out WITHOUT seeing the script, code matches that with the script's order and prints the number with
+  Pillow on the upper edge (left, for Persian right, with Persian digits). Not sure = no numbers in that panel.
+  Replayed on 226 published panels: 221 numbered, 4 of the other 5 had the whole talk in one balloon.
+  `COMICBOOK_BALLOON_NUMBERS=false` turns it off. The `alt` of a lettered panel carries its words in order.
+- **Names on the character sheet** (`sheet_names.py`): the sheet is reference picture 1 for every panel, so it
+  never gets letters. The arc row holds `sheet_cast` (`[{x, y, en, it, fa}]`, feet as fractions) for the picture
+  named in `sheet_cast_for`, `/comicbookindex` passes it on as `cast`, and `comicbook.html` writes the names over
+  the picture. Two looks must agree on who is who, local spellings must exist in the story's glossary. Sheets of
+  the first 13 stories have names drawn in and get none. `scripts/name_comic_sheets.py` did the old ones.
 - **One line per speaker** (`one_line_per_speaker`): the Cartoonist sometimes sends a whole exchange on
   one line, which became one balloon with the names printed in it.
 - Tried and NOT shipped (2026-12-31): Director and Storyteller rules against replaying moments, for
