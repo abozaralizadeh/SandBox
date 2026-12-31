@@ -598,6 +598,9 @@ GitHub Actions secret is what production uses, the stopped App Service holds a c
   newspaper went to gpt-6.1-sol in every run looked at: 3 minutes instead of 1.5, and more than
   twice as long. AIOPS notes are 60% longer on fewer tokens. Blog sources were real papers on both.
   Production also needed the Storyteller recovery on 5 of 14 gpt-6-luna days, so it is not new.
+- **The English newspaper is back on gpt-6-luna** (2026-12-31, Abozar's choice after that
+  comparison). `TOMORROWNEWS_MODEL_EN` is plain text in `generate.yml`: remove the line and it
+  follows `AZURE_OPENAI_MODEL` again. `_FA` and `_IT` work the same way and are not set.
 - Not on the router: GenBox's topic and decision (`OAIENDPOINT`, a full URL to `gpt-5.4`).
 - `traide.html` still says gpt-6-luna as a fallback label. That names the trAIde bot's own model,
   not ours: leave it unless the bot changes.

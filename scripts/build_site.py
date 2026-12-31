@@ -67,4 +67,7 @@ def build(out_dir: str) -> None:
 
 
 if __name__ == "__main__":
-    build(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "_site"))
+    target = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "_site")
+    if len(sys.argv) > 2 or target.startswith("-"):
+        sys.exit("usage: build_site.py [OUT_DIR]   (`--out x` once made a folder called --out)")
+    build(target)

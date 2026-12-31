@@ -27,29 +27,38 @@ logger = logging.getLogger("TomorrowNews.graph")
 class State(TypedDict):
     messages: Annotated[list, add_messages]
 
-llm = AzureChatOpenAI(
-    azure_deployment=os.environ["AZURE_OPENAI_MODEL"],
-    api_version=os.environ["AZURE_OPENAI_API_VERSION"],
-    output_version="responses/v1",
-    use_responses_api=True,
-    # 1.3 is deliberate: a speculative newspaper wants variety. Reasoning deployments
-    # (and the production `model-router`, see llm_runtime.py) accept ONLY temperature 1 and reject anything
-    # else with "Unsupported parameter: 'temperature' is not supported with this model", so
-    # the value is dropped there rather than clamped -- omitting it sends the 1 they require.
-    **temperature_kwargs(1.3),
-    timeout=None,
-    max_retries=2,
-    **STATELESS_CHAT_KWARGS,
-)
+def model_for(lang: str) -> str:
+    """`TOMORROWNEWS_MODEL_EN` (or `_FA`, `_IT`) picks another deployment for one edition.
+    Unset or empty means the app-wide model."""
+    return os.environ.get(f"TOMORROWNEWS_MODEL_{lang.upper()}", "").strip() or os.environ["AZURE_OPENAI_MODEL"]
+
+
+def create_llm(model: str) -> AzureChatOpenAI:
+    return AzureChatOpenAI(
+        azure_deployment=model,
+        api_version=os.environ["AZURE_OPENAI_API_VERSION"],
+        output_version="responses/v1",
+        use_responses_api=True,
+        # 1.3 is deliberate: a speculative newspaper wants variety. Reasoning deployments
+        # (and the production `model-router`, see llm_runtime.py) accept ONLY temperature 1 and
+        # reject anything else with "Unsupported parameter: 'temperature' is not supported with
+        # this model", so the value is dropped there rather than clamped: omitting it sends the
+        # 1 they require.
+        **temperature_kwargs(1.3, model),
+        timeout=None,
+        max_retries=2,
+        **STATELESS_CHAT_KWARGS,
+    )
+
 
 imagetool = get_image_by_text
 
 
-def create_news_graph(news_tool, name="Tomorrow News"):
+def create_news_graph(news_tool, name="Tomorrow News", lang="en"):
     tools = [news_tool, imagetool]
     # web_search is an OpenAI server-side tool: bound to the model but never
     # routed through ToolNode (it produces content blocks, not tool_calls).
-    llm_with_tools = llm.bind_tools(tools + [{"type": "web_search"}])
+    llm_with_tools = create_llm(model_for(lang)).bind_tools(tools + [{"type": "web_search"}])
 
     graph_builder = StateGraph(State)
 
@@ -81,7 +90,7 @@ def create_news_graph(news_tool, name="Tomorrow News"):
 
 
 news_graphs = {
-    lang: create_news_graph(create_news_feed_tool(rss_url), name=f"Tomorrow News ({lang})")
+    lang: create_news_graph(create_news_feed_tool(rss_url), name=f"Tomorrow News ({lang})", lang=lang)
     for lang, rss_url in RSS_URLS.items()
 }
 

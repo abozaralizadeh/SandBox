@@ -99,6 +99,8 @@ jobs:
           AZURE_OPENAI_ENDPOINT_SORA: ${{ secrets.AZURE_OPENAI_ENDPOINT_SORA }}
           AZURE_OPENAI_MAX_TOKENS: ${{ secrets.AZURE_OPENAI_MAX_TOKENS }}
           AZURE_OPENAI_MODEL: ${{ secrets.AZURE_OPENAI_MODEL }}
+          # The English newspaper only. Remove this line to put it back on AZURE_OPENAI_MODEL.
+          TOMORROWNEWS_MODEL_EN: gpt-6-luna
           AZURE_OPENAI_MODEL_DALLE: ${{ secrets.AZURE_OPENAI_MODEL_DALLE }}
           AZURE_OPENAI_MODEL_NAME: ${{ secrets.AZURE_OPENAI_MODEL_NAME }}
           AZURE_OPENAI_MODEL_TTS: ${{ secrets.AZURE_OPENAI_MODEL_TTS }}
