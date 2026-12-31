@@ -578,8 +578,8 @@ GitHub Actions secret is what production uses, the stopped App Service holds a c
 `sync_github_secrets.sh` reads. **Rollback:** set both back to `gpt-6-luna` in both places.
 
 - It goes through the same APIM path as before (`/abopenailb/`, pool `ab-openai-lb-pool`:
-  veronica, pietro, mirko, anna, gioak). All five have the deployment. pietro runs router version
-  2025-08-07, which Microsoft retires on **2027-01-27**; the others run 2025-11-18. The pool
+  veronica, pietro, mirko, anna, gioak). All five have the deployment, on router version
+  2025-11-18 (pietro was upgraded from 2025-08-07 on 2026-12-30/31). The pool
   retries 400/401/429/5xx on another member, so a broken member shows up as latency first.
 - `supports_custom_temperature` treats it as a reasoning deployment, so no temperature is sent.
 - Measured 2026-12-30, all through that path: 95 of 95 multi-turn calls with `store=False` were
