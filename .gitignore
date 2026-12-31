@@ -19,6 +19,7 @@ node_modules/
 .azure/
 .idea/
 .cursor/
-.env.* !.env.example
+.env.*
+!.env.example
 *.log
 *.pem
