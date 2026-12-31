@@ -417,6 +417,32 @@ Cloudflare turns into a full GET, and 80% of the panels had no phone-size copy (
 - The drop in table reads on 2026-12-25 was not from here: AISM²'s publish sweep (its commit
   e3e03db) used to read every staged post once a minute, about 4.6 GB a day.
 
+## The home page's daily file (since 2026-12-31)
+
+`/home.json` (5 KB: today's card of each app, plus the shape of bitcoin's last 60 hours) and
+`/home-history.json` (13 KB: every day since 2024-12-08 as bits, comic arcs, old finds). As of
+2026-12-31 no page reads them yet: they are for the new home page, whose design is not chosen.
+
+- **One file per app, never a shared one.** `sitepub.publish` calls `home.publish_home_part` after each
+  project, which writes only `home/{project}.json`; the Worker joins the five on request. So
+  overlapping runs of different apps can't touch each other. Two runs of the same app are settled
+  by `Sink.swap` (a write that only goes through if the file has not changed since it was read) and
+  `home.newer` (an older day never replaces a newer one).
+- **A part that can't be built is not written.** The old one stays with its real `date`, the run goes
+  red, and `jobs/needed.py` plans one more run while a part is behind its app's index.
+- **The day changes at 00:00 UTC for everybody.** `day` in the answer is the only clock a page may
+  use, never the visitor's. A card is "today" only if its own `date` equals `day`. No answer is kept
+  past midnight (`keepFor`).
+- **Freshness:** storage copy, edge copy and browser copy live 4 minutes each, so 12 at worst. It
+  costs storage five small reads per 4 minutes and Cloudflare location, however many visitors.
+- **Last good answer:** the Worker keeps each part and the price shape for a week in the Cache API and
+  uses them when a file is broken or a source is down. Prices never leave the Worker, only 0 to 1.
+- **The newspaper's card takes headline and picture from the same `<article>`** (`lead_story`), the
+  first story with its own picture. Taking the first headline and the first picture put a snowy
+  Welsh village under a headline about Cuba.
+- `worker/test/home-days.test.ts` plays three days on a fake clock, `tests/test_home.py` the missed and
+  the overlapping runs. Rerun both after any change here.
+
 ## Reader pages (since 2026-12-31)
 
 - `tomorrownews.html` and `aiblog.html` share one top-bar block of CSS (marked `top bar and

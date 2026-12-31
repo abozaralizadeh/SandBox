@@ -34,6 +34,7 @@ type Handler = (req: Request, url: URL, env: Env) => Promise<Response>;
 import { ORIGIN, seoRoute } from "./seo";
 import { AIOPS, publicEntry } from "./aiops";
 import { fixMarkdownLinks, MEDIA, rewriteMedia, serveMedia } from "./media";
+import { HOME_PARTS, homeHistory, homeToday, keepFor, type Part, priceShape, type Shape } from "./home";
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -638,29 +639,33 @@ async function fromBinance(symbol: string, biv: string): Promise<Candle[]> {
   return out.sort((a, b) => a.t - b.t);
 }
 
-const traideCandles: Handler = async (req, url, env) => {
-  if (!traideGuard(req)) return forbidden();
-  const symbol = (url.searchParams.get("symbol") || "").toUpperCase().trim();
-  let interval = url.searchParams.get("interval") || "1hour";
-  if (!(interval in INTERVALS)) interval = "1hour";
-  if (!validSymbol(symbol)) return json({ symbol, interval, candles: [] }, 200, 45);
+/** Candles from the first source that answers; empty when none does. */
+async function freshCandles(symbol: string, interval: string): Promise<Candle[]> {
   const [ktype, okxBar, biv] = INTERVALS[interval];
   const sources: [string, () => Promise<Candle[]>][] = [
     ["kucoin", () => fromKucoin(symbol, ktype)],
     ["okx", () => fromOkx(symbol, okxBar)],
     ["binance", () => fromBinance(symbol, biv)],
   ];
-  const lastGoodKey = new Request(`https://candles.internal/${symbol}/${interval}`);
-  let candles: Candle[] = [];
   for (const [name, source] of sources) {
     try {
-      candles = (await source()).slice(-MAX_CANDLES);
-      if (candles.length) break;
+      const candles = (await source()).slice(-MAX_CANDLES);
+      if (candles.length) return candles;
     } catch (err) {
       console.log(`candles ${symbol} ${interval}: ${name} failed: ${(err as Error).message}`);
-      candles = [];
     }
   }
+  return [];
+}
+
+const traideCandles: Handler = async (req, url, env) => {
+  if (!traideGuard(req)) return forbidden();
+  const symbol = (url.searchParams.get("symbol") || "").toUpperCase().trim();
+  let interval = url.searchParams.get("interval") || "1hour";
+  if (!(interval in INTERVALS)) interval = "1hour";
+  if (!validSymbol(symbol)) return json({ symbol, interval, candles: [] }, 200, 45);
+  const lastGoodKey = new Request(`https://candles.internal/${symbol}/${interval}`);
+  const candles = await freshCandles(symbol, interval);
   if (candles.length) {
     await caches.default.put(lastGoodKey, json({ symbol, interval, candles }, 200, LAST_GOOD_TTL));
     return json({ symbol, interval, candles }, 200, 45);
@@ -673,6 +678,50 @@ const traideCandles: Handler = async (req, url, env) => {
   }
   // Nothing at all: keep the empty answer out of the edge cache for long.
   return json({ symbol, interval, candles: [] }, 200, 5);
+};
+
+// ---------------------------------------------------------------------------
+// The home page (home.ts)
+// ---------------------------------------------------------------------------
+
+/** Read something that may be down. A good answer is kept for a week, and served when the source
+ *  fails or sends rubbish, so one bad file or a price source that is down never empties the page. */
+async function orLastGood<T>(name: string, read: () => Promise<T | null>): Promise<T | null> {
+  const key = new Request(`https://home.internal/${name}`);
+  try {
+    const now = await read();
+    if (now) {
+      await caches.default.put(key, json(now, 200, 7 * 86400));
+      return now;
+    }
+  } catch (err) {
+    console.log(`home: ${name} failed: ${(err as Error).message}`);
+  }
+  const kept = await caches.default.match(key);
+  return kept ? ((await kept.json()) as T) : null;
+}
+
+const homeParts = (env: Env): Promise<(Part | null)[]> =>
+  Promise.all(HOME_PARTS.map((app) => orLastGood<Part>(app, async () => {
+    const part = await blobJson<Part>(env, `home/${app}.json`, keepFor(Date.now()));
+    return part?.date && part.card?.title ? part : null;
+  })));
+
+const home: Handler = async (_req, _url, env) => {
+  const [parts, price] = await Promise.all([
+    homeParts(env),
+    orLastGood<Shape>("price", async () => priceShape(await freshCandles("BTC-USDT", "1hour"))),
+  ]);
+  if (!parts.some(Boolean)) throw new Error("no part of the home page could be read");
+  const now = Date.now();
+  return json(homeToday(parts, price, now), 200, keepFor(now));
+};
+
+const homeDays: Handler = async (_req, _url, env) => {
+  const parts = await homeParts(env);
+  if (!parts.some(Boolean)) throw new Error("no part of the home page could be read");
+  const now = Date.now();
+  return json(homeHistory(parts, now), 200, keepFor(now));
 };
 
 // ---------------------------------------------------------------------------
@@ -705,6 +754,8 @@ const ROUTES: Record<string, Handler> = {
   "/traide/trades": traideTrades,
   "/traide/plans": traidePlans,
   "/traide/candles": traideCandles,
+  "/home.json": home,
+  "/home-history.json": homeDays,
 };
 
 // Routes whose answer depends only on the URL (the Referer guards run before the cache).
@@ -802,13 +853,20 @@ export default {
     const guarded = path.startsWith("/traide/")
       ? !traideGuard(req)
       : ["/tomorrownewscontent", "/tomorrownewsindex", "/aiblogcontent", "/aiblogindex",
-        "/comicbookcontent", "/genbox-channels"].includes(path) && !req.headers.get("referer");
-    if (guarded) return handler(req, url, env);
+        "/comicbookcontent", "/genbox-channels", "/home.json", "/home-history.json"].includes(path) && !req.headers.get("referer");
+    if (guarded) return path.startsWith("/home") ? forbidden() : handler(req, url, env);
 
     const cache = caches.default;
-    const cacheKey = new Request(url.toString(), { method: "GET" });
+    // The home files do not depend on the query, so "?x=1" must not make another copy.
+    const cacheKey = new Request(path.startsWith("/home") ? `${url.origin}${path}` : url.toString(), { method: "GET" });
     if (CACHEABLE.has(path)) {
       const hit = await cache.match(cacheKey);
+      // A home answer from the cache may be kept by the browser only as long as a new one.
+      if (hit && path.startsWith("/home")) {
+        const res = new Response(hit.body, hit);
+        res.headers.set("cache-control", `public, max-age=${keepFor(Date.now())}`);
+        return res;
+      }
       if (hit) return hit;
     }
     let res: Response;

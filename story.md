@@ -2,6 +2,26 @@
 
 Notes for blog posts and social posts about building SandBox (sandboxes.live). Newest first.
 
+## New Year's Eve 2026: a front door that knows what day it is
+
+The home page is getting a proper redesign, and three drafts are on the table. All of them show
+what the apps made today, which raises a boring question that turned out to be the interesting one:
+what is "today"?
+
+The newspaper comes out just after midnight, the comic a few hours later, the TV once a week. If one
+job collected everything, the page would wait for the slowest. If they all wrote into one file, two
+of them finishing together could wipe each other's news. So each app now writes its own little note
+when it's done, and the notes are only put together when somebody visits. If one app has a bad
+night, its old note stays there with its old date, and the page doesn't pretend.
+
+And the day changes at midnight UTC, for everybody. In Tokyo that's nine in the morning, in New York
+it's still last evening. A bit odd, but the apps live on that clock too, and it's better than a paper
+that is "today's" in Rome and "yesterday's" in Lisbon. I built this on December 31, so the first
+real test was the change of the year itself.
+
+A small thing from the drafts: the paper showed a snowy Welsh village under a headline about Cuba.
+Nice picture, wrong story. Now the headline and the picture always come from the same article.
+
 ## Jan 2027: from prettier pages to better content
 
 After weeks of polishing how the pages look, a fair question came up: did the results get any

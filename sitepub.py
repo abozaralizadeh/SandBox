@@ -27,6 +27,7 @@ Flask routes used and writes a copy that the Worker can serve without credential
       aiops/overview.json                     the first page: scores, changes, current line
       aiops/{sha1}/scores.json                one short row per day, for the graphs
       aiops/{sha1}/results.json               what each day proved, checked or ruled out
+      home/{project}.json                     that project's part of the home page (home.py)
 
 The two `pages.json` files are what the Worker needs to build the per-day pages, the archive,
 the feeds and the sitemap (`/comicbook/2026-12-10`, `/aiblog/archive`, `/sitemap.xml`, ...)
@@ -65,10 +66,17 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from azure.core.exceptions import ResourceExistsError, ResourceNotFoundError  # noqa: E402
+from azure.core import MatchConditions  # noqa: E402
+from azure.core.exceptions import (  # noqa: E402
+    HttpResponseError,
+    ResourceExistsError,
+    ResourceModifiedError,
+    ResourceNotFoundError,
+)
 from azure.storage.blob import BlobServiceClient, ContentSettings, PublicAccess  # noqa: E402
 from flask import Flask  # noqa: E402
 
+import home  # noqa: E402
 from utils import get_flat_date, parse_flat_date_hour  # noqa: E402
 
 SITE_CONTAINER = os.getenv("site_blob_name", "sandbox-site")
@@ -184,6 +192,39 @@ class Sink:
             )
         self.written += 1
 
+    def swap(self, name: str, decide, tries: int = 6) -> bool:
+        """Read, decide, write, but only if nobody else wrote in between; otherwise look again.
+        `decide(current text or None)` returns the new text, or None to leave the file alone."""
+        if self.out_dir:
+            new = decide(self.read(name))
+            if new is not None:
+                self.put(name, new, JSON)
+            return new is not None
+        client = self.container.get_blob_client(name)
+        for _ in range(tries):
+            try:
+                got = client.download_blob()
+                current, guard = got.readall().decode("utf-8"), {
+                    "etag": got.properties.etag, "match_condition": MatchConditions.IfNotModified}
+            except ResourceNotFoundError:
+                current, guard = None, {}   # overwrite=False below: only if still missing
+            new = decide(current)
+            if new is None:
+                return False
+            try:
+                client.upload_blob(new.encode("utf-8"), overwrite=current is not None, **guard,
+                                   content_settings=ContentSettings(
+                                       content_type=JSON, cache_control="public, max-age=60"))
+            except (ResourceModifiedError, ResourceExistsError):
+                continue                    # another run was faster: read what it wrote
+            except HttpResponseError as exc:
+                if exc.status_code in (409, 412):
+                    continue
+                raise
+            self.written += 1
+            return True
+        raise RuntimeError(f"{name}: could not write, other runs kept changing it")
+
 
 HTML = "text/html; charset=utf-8"
 JSON = "application/json"
@@ -218,13 +259,13 @@ PHOTO_BACKLOG = "media/backlog.json"
 BACKLOG_PER_RUN = int(os.getenv("SITEPUB_BACKLOG_PER_RUN", "150"))
 
 
-def make_photo_copy(container, stem: str) -> bool:
+def make_photo_copy(container, stem: str, width: int = PHOTO_WIDTH, quality: int = PHOTO_QUALITY) -> bool:
     """Make the WebP copy of one photo. True when it exists afterwards."""
     from io import BytesIO
 
     from PIL import Image
 
-    copy = container.get_blob_client(f"{stem}_w{PHOTO_WIDTH}_q{PHOTO_QUALITY}.webp")
+    copy = container.get_blob_client(f"{stem}_w{width}_q{quality}.webp")
     if copy.exists():
         return True
     try:
@@ -232,13 +273,29 @@ def make_photo_copy(container, stem: str) -> bool:
     except ResourceNotFoundError:
         return False            # the original is gone too: nothing to copy, ever
     img = Image.open(BytesIO(data)).convert("RGB")
-    if img.width > PHOTO_WIDTH:
-        img = img.resize((PHOTO_WIDTH, round(img.height * PHOTO_WIDTH / img.width)), Image.LANCZOS)
+    if img.width > width:
+        img = img.resize((width, round(img.height * width / img.width)), Image.LANCZOS)
     buf = BytesIO()
-    img.save(buf, format="WEBP", quality=PHOTO_QUALITY, method=6)
+    img.save(buf, format="WEBP", quality=quality, method=6)
     copy.upload_blob(buf.getvalue(), overwrite=True, content_settings=ContentSettings(
         content_type="image/webp", cache_control="public, max-age=31536000, immutable"))
     return True
+
+
+def make_thumbs(addresses: list[str]):
+    """Small copies for the pictures of old days on the home page. A missing one is no broken
+    picture (the Worker falls back to a bigger copy), so nothing here fails a run."""
+    service = BlobServiceClient.from_connection_string(os.environ["connection_string"])
+    width, quality = home.THUMB
+
+    def one(address):
+        _, _, name, file = address.split("/")
+        try:
+            make_photo_copy(service.get_container_client(name), file.split(f"_w{width}_")[0], width, quality)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[sitepub] no small copy of {file}: {type(exc).__name__}")
+
+    _parallel(one, addresses, workers=4)
 
 
 def publish_photo_copies(sink: Sink, pages: list[str], name: str):
@@ -682,6 +739,13 @@ def publish(projects, full: bool = False, out_dir: str | None = None,
         except Exception as exc:  # noqa: BLE001 - one project must not stop the others
             ok = False
             print(f"[sitepub] {name} FAILED: {type(exc).__name__}: {exc}")
+        # Its part of the home page, from what is published now. On any problem the old part
+        # stays as it was and the run shows up red.
+        try:
+            home.publish_home_part(sink, name, thumbs=None if out_dir else make_thumbs)
+        except Exception as exc:  # noqa: BLE001
+            ok = False
+            print(f"[home] {name} FAILED, keeping the last good part: {type(exc).__name__}: {exc}")
     print(f"[sitepub] wrote {sink.written} files")
     return ok
 

@@ -59,6 +59,24 @@ def _genbox_slot(today: date, interval: int) -> date:
     return today - timedelta(days=(today - anchor).days % max(1, interval))
 
 
+def home_part_behind(project: str) -> bool:
+    """Is that project's part of the home page (home.py) missing or older than what it has
+    published? Then one more publish is due, even though there is nothing left to generate."""
+    newest = {
+        "tomorrownews": lambda: _get("tomorrownews/index.json")["latest"]["en"][:10],
+        "aiblog": lambda: _get("aiblog/index.json")["latest"][:10],
+        "comicbook": lambda: max(e["date"] for e in _get("comicbook/index.json")["episodes"]),
+        "genbox": lambda: _get("genbox/channels.json")["live"],
+        "aiops": lambda: max(p["updated"] for p in _get("aiops/overview.json")["problems"]),
+    }[project]
+    try:
+        published = newest()
+    except (TypeError, KeyError, ValueError):
+        return False                        # nothing readable to compare with
+    part = _get(f"home/{project}.json") or {}
+    return str(part.get("date") or "").replace("-", "") < published.replace("-", "")
+
+
 def needed(project: str, today: date) -> bool:
     iso, flat = today.isoformat(), today.strftime("%Y%m%d")
 
@@ -111,7 +129,7 @@ def main(argv=None) -> int:
 
     force = args.force.lower() == "true"
     today = datetime.now(timezone.utc).date()
-    chosen = [p for p in wanted if force or needed(p, today)]
+    chosen = [p for p in wanted if force or needed(p, today) or home_part_behind(p)]
     for p in wanted:
         print(f"[needed] {p}: {'run' if p in chosen else 'already published for ' + today.isoformat()}",
               file=sys.stderr)

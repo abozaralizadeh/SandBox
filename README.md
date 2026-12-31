@@ -224,6 +224,11 @@ episode and language (`/comicbook/2026-12-15/it`), one per blog post (`/aiblog/2
 archive of each (`/comicbook/archive`, `/aiblog/archive`), RSS feeds (`/comicbook/feed.xml`,
 `/aiblog/feed.xml`) and `/sitemap.xml`. See `worker/src/seo.ts`.
 
+What the home page is going to show each day (the latest edition of every app, plus the whole
+archive in days) is at `/home.json` and `/home-history.json`. Each app writes its own small part
+right after it publishes (`home.py`) and the Worker puts the parts together (`worker/src/home.ts`).
+A new day starts at 00:00 UTC for everybody.
+
 This has been live since 2026-11-23. sandboxes.live's DNS is on Cloudflare, and the five Logic
 Apps that used to trigger generation are disabled. What it took, for the record (or to set it up
 again):

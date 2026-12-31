@@ -1,0 +1,163 @@
+// The whole Worker over three days on a fake clock: caches that expire, a missed run, a broken
+// file, storage down and every price source down.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import worker, { type Env } from "../src/index";
+
+const env = { BLOB_BASE: "https://acc.blob.core.windows.net/sandbox-site" } as Env;
+const APPS = ["tomorrownews", "genbox", "aiblog", "comicbook", "aiops"];
+let files: Record<string, string>;
+let storageUp = true;
+let pricesUp = true;
+let reads = 0;
+
+const store = new Map<string, { body: string; init: ResponseInit; until: number }>();
+const life = (r: Response) => Number(/max-age=(\d+)/.exec(r.headers.get("cache-control") ?? "")?.[1] ?? 0) * 1000;
+const cache = {
+  async match(req: Request) {
+    const hit = store.get(req.url);
+    return hit && hit.until > Date.now() ? new Response(hit.body, hit.init) : undefined;
+  },
+  async put(req: Request, res: Response) {
+    store.set(req.url, { until: Date.now() + life(res), init: { status: res.status, headers: [...res.headers] }, body: await res.text() });
+  },
+};
+// Cloudflare's own copy of a storage file, kept for as long as the Worker asks.
+const copies = new Map<string, { body: string; status: number; until: number }>();
+
+const publish = (app: string, date: string) => {
+  const n = Math.round((Date.parse(date) - Date.parse("2024-12-08")) / 86400000) + 1;
+  files[`home/${app}.json`] = JSON.stringify({ app, date, made: date, days: "1".repeat(n), card: { title: `${app} ${date}`, url: "/" } });
+};
+
+async function visit(path = "/home.json"): Promise<{ status: number; keep: number; data: any }> {
+  const jobs: Promise<unknown>[] = [];
+  const res = await worker.fetch(new Request(`https://sandboxes.live${path}`, { headers: { referer: "https://sandboxes.live/" } }), env,
+    { waitUntil: (p: Promise<unknown>) => jobs.push(p) } as unknown as ExecutionContext);
+  await Promise.all(jobs);
+  return { status: res.status, keep: life(res) / 1000, data: await res.json() };
+}
+const clock = (iso: string) => vi.setSystemTime(new Date(iso));
+const shown = (d: any) => ["news", "genbox", "blog", "comic", "solver"].map((k) => d[k]?.date ?? null);
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  files = {};
+  storageUp = pricesUp = true;
+  reads = 0;
+  store.clear();
+  copies.clear();
+  vi.stubGlobal("caches", { default: cache });
+  vi.stubGlobal("fetch", async (input: string, init?: { cf?: { cacheTtl?: number } }) => {
+    if (input.startsWith(env.BLOB_BASE)) {
+      const kept = copies.get(input);
+      if (kept && kept.until > Date.now()) return new Response(kept.body, { status: kept.status });
+      reads++;
+      if (!storageUp) return new Response("down", { status: 503 });
+      const body = files[input.slice(env.BLOB_BASE.length + 1)];
+      const status = body === undefined ? 404 : 200;
+      copies.set(input, { body: body ?? "", status, until: Date.now() + (init?.cf?.cacheTtl ?? 0) * 1000 });
+      return new Response(body ?? "", { status });
+    }
+    if (!pricesUp) return new Response("no", { status: 403 });
+    const now = Math.floor(Date.now() / 1000);
+    return new Response(JSON.stringify({ data: Array.from({ length: 100 }, (_, i) => [String(now - i * 3600), "10", "12", "14", "8"]) }));
+  });
+});
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+describe("three days in a row", () => {
+  it("moves from December 31 to January 1 by itself, app by app", async () => {
+    clock("2026-12-30T12:00:00Z");
+    APPS.forEach((a) => publish(a, "2026-12-30"));
+    expect((await visit()).data.day).toBe("2026-12-30");
+
+    clock("2026-12-31T12:00:00Z");
+    // The comic's run is missed on this day.
+    ["tomorrownews", "genbox", "aiblog", "aiops"].forEach((a) => publish(a, "2026-12-31"));
+    let v = await visit();
+    expect(shown(v.data)).toEqual(["2026-12-31", "2026-12-31", "2026-12-31", "2026-12-30", "2026-12-31"]);
+
+    // Half a minute before midnight nothing may be kept longer than that half minute.
+    clock("2026-12-31T23:59:30Z");
+    v = await visit();
+    expect(v.data.day).toBe("2026-12-31");
+    expect(v.keep).toBeLessThanOrEqual(30);
+    clock("2026-12-31T23:59:55Z");
+    v = await visit(); // the edge's copy, and the browser may keep it for 5 s, not 30
+    expect(v.keep).toBeLessThanOrEqual(5);
+
+    clock("2027-01-01T00:00:00Z");
+    v = await visit();
+    expect(v.data.day).toBe("2027-01-01");
+    expect(shown(v.data)[0]).toBe("2026-12-31"); // so the page says "31 December", not "today"
+    expect((await visit("/home-history.json")).data.days.length).toBe(754);
+
+    clock("2027-01-01T00:22:00Z");
+    publish("tomorrownews", "2027-01-01");
+    clock("2027-01-01T00:30:01Z");
+    v = await visit();
+    expect(shown(v.data)).toEqual(["2027-01-01", "2026-12-31", "2026-12-31", "2026-12-30", "2026-12-31"]);
+    expect((await visit("/home-history.json")).data.days.length).toBe(755);
+  });
+
+  it("shows a new edition within 15 minutes, even with every copy as old as it can be", async () => {
+    clock("2027-01-01T09:00:00Z");
+    APPS.forEach((a) => publish(a, "2026-12-31"));
+    await visit(); // storage copy made now, then the edition comes out one second later
+    clock("2027-01-01T09:00:01Z");
+    publish("aiblog", "2027-01-01");
+    let browser = await visit();
+    let expires = Date.now() + browser.keep * 1000;
+    let t = Date.now();
+    while (browser.data.blog.date !== "2027-01-01") {
+      t += 1000;
+      vi.setSystemTime(t);
+      if (t >= expires) { browser = await visit(); expires = t + browser.keep * 1000; }
+    }
+    expect((t - Date.parse("2027-01-01T09:00:01Z")) / 60000).toBeLessThan(15);
+  });
+});
+
+describe("when something is broken", () => {
+  it("keeps the last good part when a file is broken, gone or storage is down", async () => {
+    clock("2027-01-01T10:00:00Z");
+    APPS.forEach((a) => publish(a, "2027-01-01"));
+    await visit();
+    clock("2027-01-01T10:10:00Z");
+    files["home/aiblog.json"] = '{"date": "2027-01-';
+    files["home/genbox.json"] = "{}";
+    delete files["home/comicbook.json"];
+    expect(shown((await visit()).data)).toEqual(Array(5).fill("2027-01-01"));
+    clock("2027-01-01T10:20:00Z");
+    storageUp = false;
+    const v = await visit();
+    expect(v.status).toBe(200);
+    expect(shown(v.data)).toEqual(Array(5).fill("2027-01-01"));
+  });
+
+  it("works without a price source, first with the last line and then with none", async () => {
+    clock("2027-01-01T10:00:00Z");
+    APPS.forEach((a) => publish(a, "2027-01-01"));
+    const line = (await visit()).data.traide;
+    expect(line.candles.length).toBe(60);
+    pricesUp = false;
+    vi.stubGlobal("setTimeout", (f: () => void) => { f(); return 0; });
+    clock("2027-01-01T11:00:00Z");
+    expect((await visit()).data.traide).toEqual(line);
+    store.clear();
+    const v = await visit();
+    expect(v.status).toBe(200);
+    expect(v.data.traide.candles).toEqual([]);
+    expect(v.data.news.date).toBe("2027-01-01");
+  });
+
+  it("costs storage one read per file and four minutes, not one per visitor", async () => {
+    clock("2027-01-01T10:00:00Z");
+    APPS.forEach((a) => publish(a, "2027-01-01"));
+    for (let i = 0; i < 100; i++) await visit(i % 2 ? "/home.json" : `/home.json?x=${i}`);
+    for (let i = 0; i < 100; i++) await visit("/home-history.json");
+    expect(reads).toBe(5);
+  });
+});

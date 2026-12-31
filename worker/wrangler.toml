@@ -31,6 +31,9 @@ routes = [
   { pattern = "sandboxes.live/comicbook/*", zone_name = "sandboxes.live" },
   { pattern = "sandboxes.live/aiblog/*", zone_name = "sandboxes.live" },
   { pattern = "sandboxes.live/sitemap.xml", zone_name = "sandboxes.live" },
+  # What the home page shows today, and the archive's days (src/home.ts).
+  { pattern = "sandboxes.live/home.json*", zone_name = "sandboxes.live" },
+  { pattern = "sandboxes.live/home-history.json*", zone_name = "sandboxes.live" },
 ]
 
 [vars]
