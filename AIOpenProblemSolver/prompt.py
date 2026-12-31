@@ -451,7 +451,9 @@ Task: Make original progress on the problem today. Think creatively, compute ext
         raise RuntimeError("The research agent did not return any content.")
 
     try:
-        parsed = json.loads(final_message)
+        # strict=False: models put real line breaks inside <pre> blocks in html_content, which
+        # strict JSON rejects, and that lost whole days (4 on gpt-6-luna, 2 on model-router).
+        parsed = json.loads(final_message, strict=False)
     except json.JSONDecodeError as exc:
         raise ValueError(f"Agent response was not valid JSON: {final_message}") from exc
 

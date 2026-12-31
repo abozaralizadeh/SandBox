@@ -526,6 +526,8 @@ GitHub Actions secret is what production uses, the stopped App Service holds a c
 - The comic's Storyteller ends its turn without the handoff on the router (5 of 6 runs,
   against 0 of 4 on gpt-6-luna), so "Cartoonist (recovery)" in the log is normal now. The recovery gets
   the full script and every run finished, about 50 s slower. Never remove that recovery.
+- AIOPS parses its reply with `strict=False`: models put raw line breaks inside the JSON string
+  that holds `html_content`, which lost days on gpt-6-luna and on the router alike.
 - Not on the router: GenBox's topic and decision (`OAIENDPOINT`, a full URL to `gpt-5.4`).
 - `traide.html` still says gpt-6-luna as a fallback label. That names the trAIde bot's own model,
   not ours: leave it unless the bot changes.
@@ -589,6 +591,9 @@ resource on 2026-09-23 (gpt-image-2 vs gpt-image-2.5-sunburst, api-version 2025-
 - Chat models come from `AZURE_OPENAI_{API_KEY,ENDPOINT,MODEL,API_VERSION}`; image models from a
   separate `*_DALLE` resource; Sora/TTS from `*_SORA` vars (comma-separated lists for a
   resource pool). `.env` is loaded by `python-dotenv` and by `langgraph.json`.
+- **Sora is gone.** On 2026-12-31 Azure answered "The Videos API has been retired" and the backup
+  host `pocs-abozar2-openai` no longer resolves, so GenBox makes no new video. The decision text
+  is separate and keeps working.
 - Sora's API is **job-scoped**: a video id only exists on the resource that created it, so each
   clip's create→poll→download lifecycle must stay pinned to one resource
   (`newsvideo/sora_client.py` handles affinity + failover). Never put the Sora endpoints behind
