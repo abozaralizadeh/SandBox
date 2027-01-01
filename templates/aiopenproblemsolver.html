@@ -146,8 +146,10 @@ summary{cursor:pointer;color:var(--accent);padding:6px 0}
 footer{padding:28px 16px;text-align:center;font-size:14px;color:var(--mut);border-top:1px solid var(--line)}
 @media (max-width:620px){
  .list li{grid-template-columns:1fr}
+ details li,details li *{min-width:0;overflow-wrap:anywhere}
  .tbl .hide{display:none}
  .tbl td:first-child{white-space:normal}
+ .entry :not(pre,pre *,table *,.katex,.katex *,math,math *){min-width:0!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere}
  .bar{gap:12px}
  .bar .home b,.bar .all b{display:none}
  .bar select{flex:1}
