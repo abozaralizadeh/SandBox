@@ -9,7 +9,7 @@
     "@supports not (text-wrap-mode:wrap){a,span,strong,b,em,i,small,code,cite,time,h1,h2,h3,h4,p,li,dd,figcaption{white-space:normal!important}pre code,pre span{white-space:inherit!important}}",
     "table{display:block;width:auto!important;overflow-x:auto}",
     "pre,math[display=block],.math,.katex-display,mjx-container[display=true]{overflow-x:auto;overflow-y:hidden}",
-    "img,video,iframe,svg,canvas{max-width:100%!important}",
+    "html body :is(img,video,iframe,svg,canvas){max-width:100%!important}",
     "img{height:auto}",
     "}"
   ]

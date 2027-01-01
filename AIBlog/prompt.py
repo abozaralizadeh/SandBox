@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable, List
 from AIBlog.azurestorage import get_row, upsert_history, recent_posts, save_source, list_edition_keys
 from AIBlog.graph import *
+from phonecheck import fit_for_phones
 from AIBlog.topic import choose_paper, with_source
 from utils import get_flat_date, get_flat_date_hour, parse_flat_date_hour, strtobool
 
@@ -208,7 +209,7 @@ async def getaiblog(parsed_date):
     last_message = value["messages"][-1]
     # When the web_search tool is active, responses arrive as structured chunks.
     content = _extract_text_from_last_message(last_message)
-    content = with_source(content, paper)
+    content = fit_for_phones(with_source(content, paper), "aiblog")
     if not strtobool(os.environ.get("DEBUG", False)) or strtobool(os.environ.get("DEBUG_SAVE", False)):
         upsert_history(rowkey=flat_date_hour, html_content=content)
         if paper:

@@ -76,8 +76,8 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - name: Browser for the research agents (optional, runs carry on without it)
-        if: matrix.project == 'aiblog' || matrix.project == 'aiops'
+      - name: Browser for the research agents and the phone check (optional, runs carry on without it)
+        if: matrix.project == 'aiblog' || matrix.project == 'aiops' || matrix.project == 'tomorrownews'
         continue-on-error: true
         run: python -m playwright install --with-deps chromium
       - name: Generate and publish

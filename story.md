@@ -20,6 +20,10 @@ the screen.
 
 ![Before, and a test with the new boxes](docs/story/2027-01-01-comic-voices.jpg)
 
+Then, on the very morning I posted about the site, that day's blog post was twice as wide as a phone. Every day's
+page brings its own design, and this one said its links must never break, on links that were whole paper titles.
+So every new page is now opened at phone size before it's published, and measured.
+
 The last one was a detective story. Something kept downloading gigabytes of pictures in short bursts. I was sure it
 was old addresses. Then I laid the traffic next to our own visitors, minute by minute, and the big bursts matched
 somebody's robot walking through a comic page: each panel had a hidden link to its huge original, made for zooming in.

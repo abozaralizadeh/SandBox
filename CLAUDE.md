@@ -510,8 +510,14 @@ light of the day. `share.jpg` is the social picture, made from the real page. Th
 - Generated news and blog pages sometimes carry sources as raw markdown, `([site](https://...))`
   (120 stored pages, both models). `fixMarkdownLinks` in `worker/src/media.ts` turns them into
   links while serving; stored pages are not edited.
-- `fitPhone` (same file) keeps blog posts inside a phone screen: 2 of 14 checked were wider (a bare table, a
-  formula that can't break). Also added while serving.
+- **No generated page may be wider than a phone** (since 2027-01-01, when a `nowrap` on the source links made the
+  day's post 721 px wide on a 375 px screen). `phone_fit.json` is the one shared style. The Worker adds it to every
+  blog post and newspaper while serving (`fitPhone`), and `phonecheck.py` measures every new one with it before it
+  is stored: real browser, 360 and 390 px, also text that is cut off instead of pushing the page wide. Too wide
+  means a repair style goes into the page and it is measured again. The log says `fits`, `repaired`,
+  `STILL TOO WIDE` or `NOT CHECKED` (no browser: the page is kept as it is, a check never costs the day).
+  After changing the style run `python phonecheck.py page.html ...` on saved pages and look at one newspaper:
+  a cap of `100%` on everything cut the full-width strip at its top, that's why it is `100vw`.
 - GenBox's "Read" button shows the bulletin in a `<dialog>`. Its viewport is a fixed 800 on phones,
   so the TV fills the screen; sizes for phones are under `@media (pointer: coarse)`.
 

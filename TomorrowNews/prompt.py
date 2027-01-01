@@ -2,6 +2,7 @@ import os
 from datetime import datetime, timedelta
 from TomorrowNews.azurestorage import get_row, insert_history, list_edition_keys
 from TomorrowNews.graph import RSS_URLS, create_llm, news_graphs, news_graph
+from phonecheck import fit_for_phones
 from TomorrowNews.memory import DAYS, past_block, proofread, rules_block
 from TomorrowNews.tools.getnews import read_feed
 from TomorrowNews.ReAct import supervisor
@@ -162,6 +163,7 @@ def _generate_single(parsed_date, lang="en"):
     except Exception:
         real = []
     content = proofread(content, real, create_llm(os.environ["AZURE_OPENAI_MODEL"]))
+    content = fit_for_phones(content, f"tomorrownews {lang}")
 
     rowkey = _get_rowkey(parsed_date, lang)
     insert_history(rowkey=rowkey, html_content=content, language=lang)
