@@ -65,6 +65,14 @@ def _generate(prompt: str) -> str:
     return save_photo_to_blob(image_url)
 
 
+def take_photo(order: str) -> str | None:
+    """One photo for one story (TomorrowNews/photos.py). None when it can't be had."""
+    url = get_image_by_text.func(
+        "Realistic press photograph, wide landscape 3:2, documentary style, natural light. " + order
+        + " The place must be recognisable as the one described. No readable text, no logos.")
+    return url if url.startswith("http") else None
+
+
 @tool
 def get_image_by_text(text: str) -> str:
     """get the url of an image created as the input text explains, the input text should describe well the expected output"""

@@ -297,6 +297,13 @@ invented bad news, invented ones can.
 - On the same feed, 3 editions each: different subjects per edition went from 6 or 7 up to 9 to 11,
   countries from 5 or 6 up to 10 or 11, tense stories stayed at about half. About 15% more tokens.
 
+- **Photos are taken after the page is written** (`photos.py`, since 2027-01-01). The writer used to order its photos first
+  and write the stories later, so a picture ordered as "a grocery shop in a British town" ended up on a story about Japan and
+  again on one about Kenya (5 of 135 editions had a repeat). Now the page holds orders, `<img data-photo="...">`, and code
+  takes one photo per order (at most 4, the lead first) after the last check, so a retold story gets a photo of the
+  invented thing. A photo that fails goes out with its figure and caption. `no_twice` is the last guard, the blog uses it too, and
+  the comic asks once when two panels share a picture. The log has a `[photos]` line for every order.
+
 ## ComicBook art style (`ComicBook/style.py`)
 
 The arc's look is a `StyleCard`, not a label, and it is injected into every image prompt **by
@@ -458,7 +465,7 @@ Cloudflare turns into a full GET, and 80% of the panels had no phone-size copy (
 
 ## The home page's daily file (since 2026-12-31)
 
-`/home.json` (5 KB: today's card of each app, plus the shape of bitcoin's last 60 hours) and
+`/home.json` (5 KB: today's card of each app, plus the agent's own line for trAIde) and
 `/home-history.json` (13 KB: every day since 2024-12-08 as bits, comic arcs, old finds; no page reads it
 yet). The home page reads `/home.json`, see *The home page* below.
 
@@ -474,8 +481,13 @@ yet). The home page reads `/home.json`, see *The home page* below.
   past midnight (`keepFor`).
 - **Freshness:** storage copy, edge copy and browser copy live 4 minutes each, so 12 at worst. It
   costs storage five small reads per 4 minutes and Cloudflare location, however many visitors.
-- **Last good answer:** the Worker keeps each part and the price shape for a week in the Cache API and
-  uses them when a file is broken or a source is down. Prices never leave the Worker, only 0 to 1.
+- **Last good answer:** the Worker keeps each part and the agent's line for a week in the Cache API and
+  uses them when a file is broken or the table is down.
+- **The trAIde ticket shows the agent's result, never a market's** (since 2027-01-01, Abozar's wish; it was bitcoin before).
+  `agentResult` reads the same daily index as `/traide` and the same 31 days as its "1M" button, so both say the same number,
+  also when it's a minus. Only percent and a line from 0 to 1 leave the Worker, never an index, amount or size. The line's
+  height never spans less than 2% of the index, as on that page. Table down: the last known line for a week, then a
+  ticket without one. `share.jpg` has the blank ticket on purpose, a number in a picture gets old.
 - **The newspaper's card takes headline and picture from the same `<article>`** (`lead_story`), the
   first story with its own picture. Taking the first headline and the first picture put a snowy
   Welsh village under a headline about Cuba.
@@ -516,14 +528,17 @@ light of the day. `share.jpg` is the social picture, made from the real page. Th
 - Generated news and blog pages sometimes carry sources as raw markdown, `([site](https://...))`
   (120 stored pages, both models). `fixMarkdownLinks` in `worker/src/media.ts` turns them into
   links while serving; stored pages are not edited.
-- **No generated page may be wider than a phone** (since 2027-01-01, when a `nowrap` on the source links made the
-  day's post 721 px wide on a 375 px screen). `phone_fit.json` is the one shared style. The Worker adds it to every
-  blog post and newspaper while serving (`fitPhone`), and `phonecheck.py` measures every new one with it before it
-  is stored: real browser, 360 and 390 px, also text that is cut off instead of pushing the page wide. Too wide
-  means a repair style goes into the page and it is measured again. The log says `fits`, `repaired`,
-  `STILL TOO WIDE` or `NOT CHECKED` (no browser: the page is kept as it is, a check never costs the day).
-  After changing the style run `python phonecheck.py page.html ...` on saved pages and look at one newspaper:
-  a cap of `100%` on everything cut the full-width strip at its top, that's why it is `100vw`.
+- **No generated page may be wider than its screen, phone or desktop** (since 2027-01-01, when a `nowrap` on the source
+  links made the day's post 721 px wide on a phone and 1833 px in a 1440 px window. The first fix and its check only looked
+  at phones). `phone_fit.json` is the one shared style. Its first rules count at every width and have no weight (`:where`),
+  so a page's own layout wins. The Worker adds it to every blog post and newspaper while serving (`fitPhone`), and
+  `phonecheck.py` measures every new one with it before it is stored: real browser, 360, 390, 768, 1024 and 1440 px, also text
+  that is cut off instead of pushing the page wide. Too wide means a repair style for that kind of screen goes into the
+  page and it is measured again; on wider screens the columns stay if they can. The log says `fits`, `repaired`, `STILL TOO
+  WIDE` or `NOT CHECKED` (no browser: the page is kept as it is, a check never costs the day).
+  After changing the style run `python phonecheck.py page.html ...` on saved pages and compare a few before and after: a
+  cap of `100%` on everything cut the newspaper's full-width strip at its top, that's why it is `100vw` on phones.
+  **Measure inside the reader's iframe.** The outer page always looks fine.
 - GenBox's "Read" button shows the bulletin in a `<dialog>`. Its viewport is a fixed 800 on phones,
   so the TV fills the screen; sizes for phones are under `@media (pointer: coarse)`.
 

@@ -25,6 +25,12 @@ class Memory(unittest.TestCase):
         self.assertIn("2026-12-30: Acme & Sons enters", memory.past_block({"2026-12-30": PAGE}))
         self.assertEqual(memory.past_block({}), "")
 
+    def test_a_photo_order_is_retold_with_its_story(self):
+        story = memory.Story('<article><img data-photo="The Louvre in Paris" alt="Il Louvre"><p>Testo</p></article>')
+        self.assertEqual(story.pieces(), ["Il Louvre", "The Louvre in Paris", "Testo"])
+        story.write(["Il museo", 'A "new" museum', "Testo"])
+        self.assertEqual(str(story), '<article><img data-photo="A &quot;new&quot; museum" alt="Il museo"><p>Testo</p></article>')
+
     def test_every_desk_gets_its_day(self):
         seen = {d for i in range(23) for d in memory.desks_for(date(2027, 1, 1) + timedelta(days=i))}
         self.assertEqual(seen, set(memory.DESKS))

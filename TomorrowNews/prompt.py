@@ -4,6 +4,8 @@ from TomorrowNews.azurestorage import get_row, insert_history, list_edition_keys
 from TomorrowNews.graph import RSS_URLS, create_llm, news_graphs, news_graph
 from phonecheck import fit_for_phones
 from TomorrowNews.memory import DAYS, past_block, proofread, rules_block
+from TomorrowNews.photos import PROMPT as PHOTO_ORDERS, place_photos
+from TomorrowNews.tools.getimage import take_photo
 from TomorrowNews.tools.getnews import read_feed
 from TomorrowNews.ReAct import supervisor
 from TomorrowNews.supervisor import ma_graph
@@ -94,9 +96,7 @@ Use the content created before and fill all the columns.
 A well-balanced font selection with readable sizes, appropriate contrast, and a cohesive color scheme.
 A clean, minimalistic border around the entire page for a polished look.
 Each story should be long enough to fill the column space like a real newspaper article—meaning substantial content for each story to resemble actual newspaper columns in length.
-Images for news stories: Use the image tool to create realistic photos that complement the headlines and add them as appropriate (with image URLs integrated into the HTML).
-to create the best photo, think as a newspaper photographer and describe the photo with details and tell the tool explicitly to create a realistic photo.
-Be aware that the image tool has content filtering and cannot create any image, try to create images that are not going to filtered, an in case of an error raised by content filtering retry another photo instead of that.
+Put every story in its own <article> element.{PHOTO_ORDERS}
 The layout should avoid unnecessary gaps and ensure that content is well-aligned and fits seamlessly into the space.
 CRITICAL LAYOUT RULE: All three columns (left, center, right) must be roughly equal in total content height. Do NOT leave any column short or empty at the bottom while another column is long. Distribute stories and images across all columns so they end at approximately the same vertical position. If one column is running short, add more story content or move a story into it. Every column must be filled from top to bottom—no blank space at the bottom of any column.
 Prioritize responsive design, so the layout adapts beautifully to both desktop and mobile screens.
@@ -163,6 +163,8 @@ def _generate_single(parsed_date, lang="en"):
     except Exception:
         real = []
     content = proofread(content, real, create_llm(os.environ["AZURE_OPENAI_MODEL"]))
+    # After the last check, so a photo belongs to the story as it is printed.
+    content = place_photos(content, take_photo, f"tomorrownews {lang}")
     content = fit_for_phones(content, f"tomorrownews {lang}")
 
     rowkey = _get_rowkey(parsed_date, lang)

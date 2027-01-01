@@ -106,6 +106,7 @@ language, style and length:
   city if everybody would know which one is meant there.
 - Everything else stays word for word: the country, what happened, the numbers, who reacted.
 - Headlines and sentences start with a capital letter.
+- A piece that tells a photographer what to photograph stays in English and describes the invented place.
 
 PIECES
 {pieces}
@@ -164,23 +165,23 @@ class Story:
 
     def __init__(self, source: str):
         self.parts = _SPLIT.split(source)
-        self.spots = []                     # (part, None) for text, (part, "alt") for a picture's description
+        self.spots = []                     # (part, None) for text, (part, "alt") for a picture's description or order
         for i, part in enumerate(self.parts):
             if i % 2 == 0 and re.search(r"\w", part):
                 self.spots.append((i, None))
-            elif i % 2 and part.lower().startswith("<img") and re.search(r'\balt="[^"]*\w', part):
-                self.spots.append((i, "alt"))
+            elif i % 2 and part.lower().startswith("<img"):
+                self.spots += [(i, name) for name in ("alt", "data-photo") if re.search(rf'\b{name}="[^"]*\w', part)]
 
     def pieces(self) -> List[str]:
-        raw = (re.search(r'\balt="([^"]*)"', self.parts[i]).group(1) if alt else self.parts[i] for i, alt in self.spots)
+        raw = (re.search(rf'\b{name}="([^"]*)"', self.parts[i]).group(1) if name else self.parts[i] for i, name in self.spots)
         return [" ".join(html.unescape(t).split()) for t in raw]
 
     def write(self, pieces: List[str]):
-        for (i, alt), new, old in zip(self.spots, pieces, self.pieces()):
+        for (i, name), new, old in zip(self.spots, pieces, self.pieces()):
             if new == old:
                 continue
-            if alt:
-                self.parts[i] = re.sub(r'\balt="[^"]*"', lambda _: f'alt="{html.escape(new)}"', self.parts[i])
+            if name:
+                self.parts[i] = re.sub(rf'\b{name}="[^"]*"', lambda _: f'{name}="{html.escape(new)}"', self.parts[i])
             else:
                 lead, tail = re.match(r"\s*", self.parts[i]).group(), re.search(r"\s*$", self.parts[i]).group()
                 self.parts[i] = lead + html.escape(new, quote=False) + tail

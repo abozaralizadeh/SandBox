@@ -2,7 +2,6 @@ import logging
 import os
 from typing import Annotated
 
-from TomorrowNews.tools.getimage import get_image_by_text
 from TomorrowNews.tools.getnews import get_todays_news_feed, create_news_feed_tool, RSS_URLS
 from langchain_core.messages import BaseMessage
 from typing_extensions import TypedDict
@@ -51,11 +50,9 @@ def create_llm(model: str) -> AzureChatOpenAI:
     )
 
 
-imagetool = get_image_by_text
-
-
 def create_news_graph(news_tool, name="Tomorrow News", lang="en"):
-    tools = [news_tool, imagetool]
+    # No image tool: the photos are taken after the page is written (photos.py).
+    tools = [news_tool]
     # web_search is an OpenAI server-side tool: bound to the model but never
     # routed through ToolNode (it produces content blocks, not tool_calls).
     llm_with_tools = create_llm(model_for(lang)).bind_tools(tools + [{"type": "web_search"}])
@@ -71,9 +68,7 @@ def create_news_graph(news_tool, name="Tomorrow News", lang="en"):
         """Report a tool failure back to the model instead of killing the run.
 
         LangGraph's default handler absorbs only `ToolInvocationError` and re-raises the
-        rest, so a single rejected image used to fail this node, cancel the other tool calls
-        running in parallel, and end the edition. A newspaper missing one photo is a far
-        better outcome than no newspaper."""
+        rest, so a single failed tool call used to end the edition."""
         logger.warning("Tool call failed, continuing without it: %s: %s",
                        type(exc).__name__, str(exc)[:200])
         return (f"TOOL_FAILED ({type(exc).__name__}): {str(exc)[:300]} — this is not a URL "

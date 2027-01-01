@@ -724,6 +724,15 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
             return {"error": f"Panels {', '.join(bad)} have no image. Generate them again with "
                              "generate_panel_image, then call assemble_layout again with the "
                              "new image_id values."}
+        # One picture on two panels was never published (0 of 696 pages), and is asked about once if it comes.
+        pictures = [p["image_url"] for p in panels]
+        twice = [str(p.get("number", i + 1)) for i, p in enumerate(panels) if p["image_url"] in pictures[:i]]
+        if twice and not state.get("asked_about_repeats"):
+            state["asked_about_repeats"] = True
+            logger.error("  -> panels %s repeat another panel's picture", twice)
+            return {"error": f"Panels {', '.join(twice)} use the same image_id as an earlier panel. Every panel has its own "
+                             "picture: give each its own image_id (draw the missing one with generate_panel_image), then call "
+                             "assemble_layout again."}
         logger.info("  -> Assembling HTML with %d panels", len(panels))
         for i, p in enumerate(panels):
             logger.info("    Panel %d: size=%s, has_img=%s, dialogue=%s",

@@ -2,6 +2,19 @@
 
 Notes for blog posts and social posts about building SandBox (sandboxes.live). Newest first.
 
+## New Year's Day 2027, evening: three things I only see when I open my own site
+
+1. The blog still scrolled sideways, on a desktop this time. I had fixed it for phones in the morning and measured it on
+   phones, so of course it was fine there. In a 1440 px window the same post was 1833 px wide. Now every new page is measured
+   at five widths, from a small phone to a desktop. Of the last 225 pages only that one was broken.
+2. The little ticket on the home page showed the bitcoin price. Nice line, but it isn't what my agent does! Now it shows the
+   agent's own last 31 days, in percent, and it will show a minus just as big as a plus.
+
+   ![The ticket](docs/story/2027-01-01-ticket.png)
+3. The newspaper had the same photo on two stories. A shopkeeper from a British town was standing in for Japanese villages and,
+   two columns later, for maize in Kenya. The paper was ordering its photos before it had written the stories. Turned
+   around, every story gets its own: a test edition had yellow taxis next to a sinkhole in Lima and maize sacks in Nairobi.
+
 ## New Year's Day 2027: read it like a visitor
 
 After a night where everything ran green, somebody read all of it the way a visitor would. Five things were wrong,
