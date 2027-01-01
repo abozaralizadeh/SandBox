@@ -1,7 +1,13 @@
 {
-  "about": "Added to every generated blog post and newspaper page, by the Worker when it serves one and by phonecheck.py when it measures one. Nothing a page brings along may make it wider than a phone. Tables and code scroll inside their own box. text-wrap-mode undoes a nowrap without losing line breaks that are meant; the @supports part is for older browsers.",
+  "about": "Added to every generated blog post and newspaper page, by the Worker when it serves one and by phonecheck.py when it measures one. Nothing a page brings along may make it wider than the screen. The first rules count at every width: :where() has no weight, so they only fill what a page left open, and its own layout wins. Grid and flex children may get narrower than their longest line, and links may break. The rest is for phones. Tables and code scroll inside their own box. text-wrap-mode undoes a nowrap without losing line breaks that are meant; the @supports part is for older browsers.",
   "css": [
-    "p,li,dd,h1,h2,h3,h4{overflow-wrap:break-word}",
+    ":where(body *:not(table *,pre *,svg *,math *)){min-width:0}",
+    "html body :is(img,video,iframe,svg,canvas){min-width:0!important;max-width:100%!important}",
+    ":where(pre){max-width:100%}",
+    ":where(pre){overflow-x:auto}",
+    "p,li,dd,h1,h2,h3,h4,figcaption,cite,a{overflow-wrap:break-word}",
+    "a:not(table *,pre *,nav *),a:not(table *,pre *,nav *) *{text-wrap-mode:wrap!important}",
+    "@supports not (text-wrap-mode:wrap){a:not(table *,pre *,nav *),a:not(table *,pre *,nav *) *{white-space:normal!important}}",
     "@media(max-width:700px){",
     "html,body{width:auto!important;min-width:0!important;max-width:100%!important}",
     "body *:not(table *,pre *,svg *,math *){min-width:0!important;max-width:100vw!important}",
@@ -9,7 +15,6 @@
     "@supports not (text-wrap-mode:wrap){a,span,strong,b,em,i,small,code,cite,time,h1,h2,h3,h4,p,li,dd,figcaption{white-space:normal!important}pre code,pre span{white-space:inherit!important}}",
     "table{display:block;width:auto!important;overflow-x:auto}",
     "pre,math[display=block],.math,.katex-display,mjx-container[display=true]{overflow-x:auto;overflow-y:hidden}",
-    "html body :is(img,video,iframe,svg,canvas){max-width:100%!important}",
     "img{height:auto}",
     "}"
   ]

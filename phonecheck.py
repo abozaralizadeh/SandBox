@@ -1,9 +1,9 @@
-"""Is a generated page as narrow as a phone?
+"""Does a generated page fit the screen, from a phone to a desktop?
 
 The blog and the newspaper write their own layout every day, so any day can bring a rule nobody
 thought of: on 2027-01-01 a `white-space: nowrap` on the source links made the post twice as wide as
-the screen. Before a page is stored it is opened here at phone widths, with the same style the Worker adds
-(phone_fit.json), and measured. Too wide: the boxes that stick out get a repair rule, and it is measured again.
+the screen, and the same links were too wide on a desktop too, which nobody had measured. Before a page is stored
+it is opened here at phone, tablet and desktop widths, with the same style the Worker adds (phone_fit.json), and measured. Too wide: the boxes that stick out get a repair rule, and it is measured again.
 
     python phonecheck.py page.html [...]      # measure files, change nothing
 
@@ -19,7 +19,10 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-WIDTHS = (360, 390)
+# A repair only counts for the kind of screen it was made for, so a fix for a phone never flattens the desktop page.
+BANDS = (("(max-width:700px)", (360, 390)), ("(min-width:700.02px) and (max-width:900px)", (768,)),
+         ("(min-width:900.02px) and (max-width:1200px)", (1024,)), ("(min-width:1200.02px)", (1440,)))
+WIDTHS = tuple(w for _, widths in BANDS for w in widths)
 with open(os.path.join(ROOT, "phone_fit.json"), encoding="utf-8") as _f:
     FIT = "<style>" + "".join(json.load(_f)["css"]) + "</style>"
 MARK = "data-phone-repair"
@@ -42,7 +45,9 @@ MEASURE = r"""() => {
 }"""
 REPORT = "() => { const m = (" + MEASURE + ")(); return {wide: m.wide, out: m.out.slice(0, 6).map(e => e.tagName.toLowerCase() + (e.className && e.className.baseVal === undefined ? '.' + String(e.className).trim().replace(/\\s+/g, '.') : '') + ' ' + Math.round(e.getBoundingClientRect().right) + ' ' + e.textContent.trim().slice(0, 40)), n: m.out.length}; }"
 # Every box from a too wide element up to the body: grids become one column, flex rows wrap, fixed sizes go.
-REPAIR = "(step) => { const m = (" + MEASURE + ")(); const W = innerWidth, seen = new Map();" + r"""
+# On wider screens in small steps, so the columns stay if they can: first boxes may shrink and lines break, then
+# the grid takes as many columns as fit, and only then it becomes one column.
+REPAIR = "([step, phone]) => { const m = (" + MEASURE + ")(); const W = innerWidth, seen = new Map();" + r"""
   const all = m.out.length ? m.out : [...document.body.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > W + 1.5);
   const name = (e) => { const c = [...e.classList].map(x => '.' + CSS.escape(x)).join(''); if (e.id) return '#' + CSS.escape(e.id);
     if (c) return e.tagName.toLowerCase() + c; const p = e.parentElement;
@@ -50,17 +55,20 @@ REPAIR = "(step) => { const m = (" + MEASURE + ")(); const W = innerWidth, seen 
   for (const o of all.slice(0, 60)) for (let e = o; e && e !== document.body; e = e.parentElement) {
     const s = getComputedStyle(e), d = ['min-width:0!important', 'max-width:100%!important', 'box-sizing:border-box!important'];
     if (e.closest('table,pre,svg') && !/^(TABLE|PRE|SVG)$/i.test(e.tagName)) continue;
-    if (/grid/.test(s.display)) d.push('grid-template-columns:minmax(0,1fr)!important', 'grid-template-areas:none!important', 'grid-auto-flow:row!important');
+    if (!phone && e === o) d.push('white-space:normal!important', 'overflow-wrap:anywhere!important');
+    if (/^TABLE$/i.test(e.tagName)) d.push('display:block!important', 'overflow-x:auto!important');
+    if (/grid/.test(s.display) && !phone && step === 1) d.push('grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))!important', 'grid-template-areas:none!important');
+    if (/grid/.test(s.display) && (phone || step > 1)) d.push('grid-template-columns:minmax(0,1fr)!important', 'grid-template-areas:none!important', 'grid-auto-flow:row!important');
     if (/flex/.test(s.display)) d.push('flex-wrap:wrap!important');
-    if (s.gridColumnStart !== 'auto') d.push('grid-column:auto!important');
+    if (s.gridColumnStart !== 'auto' && (phone || step > 0)) d.push('grid-column:auto!important');
     if (s.columnCount !== 'auto' || s.columnWidth !== 'auto') d.push('columns:auto!important');
-    if (e === o || e.getBoundingClientRect().right > W + 1.5) { d.push('width:auto!important', 'margin-left:0!important', 'margin-right:0!important');
+    if ((phone || step > 0) && (e === o || e.getBoundingClientRect().right > W + 1.5)) { d.push('width:auto!important', 'margin-left:0!important', 'margin-right:0!important');
       if (s.position === 'absolute' || s.position === 'fixed') d.push('position:static!important');
       if (s.transform !== 'none') d.push('transform:none!important'); }
     if (step > 0 && e === o) d.push('overflow-x:auto!important', 'white-space:normal!important', 'letter-spacing:normal!important');
-    seen.set(name(e), d.join(';'));
+    const key = name(e); seen.set(key, new Set([...(seen.get(key) || []), ...d]));      // the same box can be met twice
   }
-  return [...seen].map(([k, v]) => k + '{' + v + '}').join(''); }"""
+  return [...seen].map(([k, v]) => k + '{' + [...v].join(';') + '}').join(''); }"""
 
 
 def add_style(page: str, style: str) -> str:
@@ -97,17 +105,20 @@ def check(page: str, browser, picture: bytes, repair: bool = True) -> dict:
             tab.close()
         return found
 
-    def bad(found: dict) -> bool:
-        return any(m["wide"] > 1 or m["n"] for m in found.values())
+    def bad(found: dict, widths=WIDTHS) -> list[int]:
+        return [w for w in widths if found[w]["wide"] > 1 or found[w]["n"]]
 
     before = after = measure(page)
     for step in range(3 if repair else 0):
         if not bad(after):
             break
-        tab = open_at(page, WIDTHS[0])
-        rules = tab.evaluate(REPAIR, step)
-        tab.close()
-        page = add_style(page, f"<style {MARK}>@media(max-width:700px){{{rules}}}</style>")
+        style = ""
+        for media, widths in BANDS:
+            for width in bad(after, widths)[:1]:
+                tab = open_at(page, width)
+                style += f"@media{media}{{{tab.evaluate(REPAIR, [step, width < 700])}}}"
+                tab.close()
+        page = add_style(page, f"<style {MARK}>{style}</style>")
         after = measure(page)
     return {"page": page, "before": before, "after": after, "fits": not bad(after)}
 

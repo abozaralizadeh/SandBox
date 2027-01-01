@@ -10,14 +10,17 @@ LONG = "Reversing the Roles of Signal and Noise: Modeling Noise in Astronomical 
 # The first ones the shared style handles alone, the others need the repair.
 ALONE = {
     "nowrap link (2027-01-01)": HEAD.format("a.source{white-space:nowrap}.g{display:grid}", f"<div class=g><div class=c><a class=source href=x>{LONG}</a></div></div>"),
+    "source boxes on a desktop (2027-01-01)": HEAD.format(".g{display:grid;grid-template-columns:repeat(3,1fr)}a{white-space:nowrap}", f"<div class=g>" + f"<div class=c><a href=x>{LONG}</a></div>" * 3 + "</div>"),
+    "code in a grid": HEAD.format(".g{display:grid;grid-template-columns:1fr 1fr}", f"<div class=g><div><pre>{LONG * 4}</pre></div><p>x</p></div>"),
     "long word": HEAD.format("", "<h1>" + "Supercali" * 12 + "</h1>"),
-    "table": HEAD.format("td{white-space:nowrap}", f"<table><tr><td>{LONG}</td><td>{LONG}</td></tr></table>"),
     "code": HEAD.format("", f"<pre><code>{LONG * 3}</code></pre>"),
     "picture": HEAD.format("img{width:900px;min-width:900px}", "<img src='https://x.org/a.png'>"),
 }
 REPAIRED = {
+    "table wider than a tablet": HEAD.format("td{white-space:nowrap}", f"<table><tr><td>{LONG}</td><td>{LONG}</td></tr></table>"),
     "fixed grid": HEAD.format(".g{display:grid;grid-template-columns:repeat(3,300px)}", f"<div class=g><p>{LONG}</p><p>{LONG}</p><p>{LONG}</p></div>"),
     "hidden overflow": HEAD.format("body{overflow-x:hidden}.g{display:grid;grid-template-columns:500px 1fr}", f"<div class=g><p>{LONG}</p><p>{LONG}</p></div>"),
+    "wide only on a desktop": HEAD.format("@media(min-width:1201px){.g{display:grid;grid-template-columns:900px 900px}}", f"<div class=g><p>{LONG}</p><p>{LONG}</p></div>"),
     "pushed out": HEAD.format(".a{position:absolute;left:300px;width:300px}", f"<div class=a>{LONG}</div>"),
     "wide box in padding": HEAD.format("main{padding:0 40px}.w{width:640px}", f"<main><div class=w>{LONG} {LONG}</div></main>"),
 }
@@ -56,6 +59,13 @@ class PhoneCheckTest(unittest.TestCase):
             for name, page in ALONE.items():
                 result = phonecheck.check(page, chromium, picture)
                 self.assertTrue(result["fits"] and result["page"] == page, (name, result["before"]))
+            # Two columns that fit side by side stay side by side.
+            page = phonecheck.check(REPAIRED["wide only on a desktop"], chromium, picture)["page"]
+            tab = chromium.new_page(viewport={"width": 1440, "height": 800})
+            tab.set_content(page)
+            tops = tab.evaluate("[...document.querySelectorAll('p')].map(p => p.getBoundingClientRect().top)")
+            tab.close()
+            self.assertEqual(tops[0], tops[1])
             for name, page in REPAIRED.items():
                 result = phonecheck.check(page, chromium, picture)
                 self.assertNotEqual(result["page"], page, name)
