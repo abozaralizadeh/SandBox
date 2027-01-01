@@ -1,13 +1,13 @@
 // The whole Worker over three days on a fake clock: caches that expire, a missed run, a broken
-// file, storage down and every price source down.
+// file, storage down and the agent's table down.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker, { type Env } from "../src/index";
 
-const env = { BLOB_BASE: "https://acc.blob.core.windows.net/sandbox-site" } as Env;
+const env = { BLOB_BASE: "https://acc.blob.core.windows.net/sandbox-site", TRAIDE_TABLE_URL: "https://acc.table.core.windows.net/t", TRAIDE_TABLE_SAS: "sig=x" } as Env;
 const APPS = ["tomorrownews", "genbox", "aiblog", "comicbook", "aiops"];
 let files: Record<string, string>;
 let storageUp = true;
-let pricesUp = true;
+let tableUp = true;
 let reads = 0;
 
 const store = new Map<string, { body: string; init: ResponseInit; until: number }>();
@@ -48,7 +48,7 @@ beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
   files = {};
-  storageUp = pricesUp = true;
+  storageUp = tableUp = true;
   reads = 0;
   store.clear();
   copies.clear();
@@ -64,9 +64,11 @@ beforeEach(() => {
       copies.set(input, { body: body ?? "", status, until: Date.now() + (init?.cf?.cacheTtl ?? 0) * 1000 });
       return new Response(body ?? "", { status });
     }
-    if (!pricesUp) return new Response("no", { status: 403 });
-    const now = Math.floor(Date.now() / 1000);
-    return new Response(JSON.stringify({ data: Array.from({ length: 100 }, (_, i) => [String(now - i * 3600), "10", "12", "14", "8"]) }));
+    if (!input.startsWith(env.TRAIDE_TABLE_URL as string)) throw new Error(`the home page asked ${input}`);
+    if (!tableUp) return new Response("no", { status: 403 });
+    const from = Number(/RowKey ge '(\d+)'/.exec(new URL(input).searchParams.get("$filter") ?? "")?.[1]);
+    const today = Math.floor(Date.now() / 86400000);
+    return new Response(JSON.stringify({ value: Array.from({ length: today - from + 1 }, (_, i) => ({ RowKey: String(from + i).padStart(8, "0"), indexClose: 100 - i })) }));
   });
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -158,19 +160,19 @@ describe("when something is broken", () => {
     expect(shown(v.data)).toEqual(Array(5).fill("2027-01-01"));
   });
 
-  it("works without a price source, first with the last line and then with none", async () => {
+  it("works without the agent's table, first with the last line and then with none", async () => {
     clock("2027-01-01T10:00:00Z");
     APPS.forEach((a) => publish(a, "2027-01-01"));
     const line = (await visit()).data.traide;
-    expect(line.candles.length).toBe(60);
-    pricesUp = false;
-    vi.stubGlobal("setTimeout", (f: () => void) => { f(); return 0; });
+    expect(line).toMatchObject({ until: "2027-01-01", days: 31, pct: -31 });
+    expect(line.line.length).toBe(32);
+    tableUp = false;
     clock("2027-01-01T11:00:00Z");
     expect((await visit()).data.traide).toEqual(line);
     store.clear();
     const v = await visit();
     expect(v.status).toBe(200);
-    expect(v.data.traide.candles).toEqual([]);
+    expect(v.data.traide.line).toEqual([]);
     expect(v.data.news.date).toBe("2027-01-01");
   });
 

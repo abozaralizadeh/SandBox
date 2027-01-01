@@ -34,7 +34,7 @@ type Handler = (req: Request, url: URL, env: Env) => Promise<Response>;
 import { ORIGIN, seoRoute } from "./seo";
 import { AIOPS, publicEntry } from "./aiops";
 import { fitPhone, fixMarkdownLinks, MEDIA, rewriteMedia, serveMedia } from "./media";
-import { HOME_PARTS, homeHistory, homeToday, keepFor, type Part, priceShape, type Shape } from "./home";
+import { HOME_PARTS, homeHistory, homeToday, keepFor, type Part, agentResult, type Result } from "./home";
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -512,16 +512,15 @@ const traideLive: Handler = async (req, _url, env) => {
 const INDEX_BASE = 100;
 const INDEX_SANITY_FACTOR = 1000;
 
-const traideEquity: Handler = async (req, url, env) => {
-  if (!traideGuard(req)) return forbidden();
-  const period = (url.searchParams.get("period") || "all").toLowerCase();
-  const span = ({ day: 1, week: 7, month: 31, all: null } as Record<string, number | null>)[period] ?? null;
+const MONTH = 31; // days in the page's "1M", and on the home page's ticket
+
+async function equityPoints(env: Env, span: number | null) {
   const today = Math.floor(Date.now() / 86400000);
   let filter = "PartitionKey eq 'equity'";
   if (span) filter += ` and RowKey ge '${String(today - span).padStart(8, "0")}'`;
   const lo = INDEX_BASE / INDEX_SANITY_FACTOR;
   const hi = INDEX_BASE * INDEX_SANITY_FACTOR;
-  const points: Record<string, unknown>[] = [];
+  const points: { day: number; indexClose: unknown; drawdownPct: unknown; dayRealizedPnl?: unknown }[] = [];
   for (const r of await tableQuery(env, filter)) {
     const day = parseInt(String(r.RowKey ?? ""), 10);
     if (!Number.isFinite(day)) continue;
@@ -530,12 +529,18 @@ const traideEquity: Handler = async (req, url, env) => {
       const f = Number(close);
       if (!Number.isFinite(f) || f < lo || f > hi) continue; // corrupt point, hidden as in Python
     }
-    const point: Record<string, unknown> = { day, indexClose: close ?? null, drawdownPct: r.drawdownPct ?? null };
+    const point: (typeof points)[number] = { day, indexClose: close ?? null, drawdownPct: r.drawdownPct ?? null };
     if ("dayRealizedPnl" in r) point.dayRealizedPnl = r.dayRealizedPnl;
     points.push(point);
   }
-  points.sort((a, b) => (a.day as number) - (b.day as number));
-  return json({ period, points }, 200, 45);
+  return points.sort((a, b) => a.day - b.day);
+}
+
+const traideEquity: Handler = async (req, url, env) => {
+  if (!traideGuard(req)) return forbidden();
+  const period = (url.searchParams.get("period") || "all").toLowerCase();
+  const span = ({ day: 1, week: 7, month: MONTH, all: null } as Record<string, number | null>)[period] ?? null;
+  return json({ period, points: await equityPoints(env, span) }, 200, 45);
 };
 
 const traideFeed: Handler = async (req, url, env) => {
@@ -685,7 +690,7 @@ const traideCandles: Handler = async (req, url, env) => {
 // ---------------------------------------------------------------------------
 
 /** Read something that may be down. A good answer is kept for a week, and served when the source
- *  fails or sends rubbish, so one bad file or a price source that is down never empties the page. */
+ *  fails or sends rubbish, so one bad file or a table that is down never empties the page. */
 async function orLastGood<T>(name: string, read: () => Promise<T | null>): Promise<T | null> {
   const key = new Request(`https://home.internal/${name}`);
   try {
@@ -708,13 +713,13 @@ const homeParts = (env: Env): Promise<(Part | null)[]> =>
   })));
 
 const home: Handler = async (_req, _url, env) => {
-  const [parts, price] = await Promise.all([
+  const [parts, agent] = await Promise.all([
     homeParts(env),
-    orLastGood<Shape>("price", async () => priceShape(await freshCandles("BTC-USDT", "1hour"))),
+    orLastGood<Result>("agent", async () => agentResult(await equityPoints(env, MONTH), MONTH)),
   ]);
   if (!parts.some(Boolean)) throw new Error("no part of the home page could be read");
   const now = Date.now();
-  return json(homeToday(parts, price, now), 200, keepFor(now));
+  return json(homeToday(parts, agent, now), 200, keepFor(now));
 };
 
 const homeDays: Handler = async (_req, _url, env) => {

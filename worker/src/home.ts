@@ -31,26 +31,33 @@ export const utcDay = (now: number) => new Date(now).toISOString().slice(0, 10);
 /** Seconds an answer may be kept: never across midnight UTC. */
 export const keepFor = (now: number) => Math.max(1, Math.min(KEEP, Math.floor((DAY - (now % DAY)) / 1000)));
 
-export interface Shape {
-  until: string; // when the last candle started
-  candles: number[][]; // [open, high, low, close], 0 = lowest and 1 = highest of these hours
+export interface Result {
+  until: string; // the last day of the line
+  days: number; // how many days it covers
+  pct: number; // the result over those days, as the public page shows it for "1M"
+  line: number[]; // 0 = bottom and 1 = top of the ticket's little graph
 }
 
-/** The shape of the last 60 hours, without any price. null when there is not enough to draw. */
-export function priceShape(all: { t: number; o: number; h: number; l: number; c: number }[]): Shape | null {
-  const last = all.slice(-60);
-  if (last.length < 20) return null;
-  const lo = Math.min(...last.map((c) => c.l));
-  const hi = Math.max(...last.map((c) => c.h));
-  if (!(hi > lo)) return null;
-  const f = (v: number) => Math.round(((v - lo) / (hi - lo)) * 1000) / 1000;
+/** The agent's own equity line, from the same daily index as the public /traide page (100 = the start, never
+ *  an amount). The result is the real one, plus or minus. The height follows that page too: it never spans less than
+ *  2% of the index, or a quiet month would look like a wild one. null when there is nothing to draw. */
+export function agentResult(points: { day: number; indexClose: unknown }[], days: number): Result | null {
+  const all = points.filter((p) => p.indexClose !== null && p.indexClose !== undefined).map((p) => ({ day: p.day, v: Number(p.indexClose) }));
+  if (all.length < 2 || !all.every((p) => p.v > 0)) return null;
+  const v = all.map((p) => p.v);
+  const lo = Math.min(...v);
+  const hi = Math.max(...v);
+  const mid = (lo + hi) / 2;
+  const half = Math.max((hi - lo) / 2, mid * 0.01);
   return {
-    until: new Date(last[last.length - 1].t * 1000).toISOString(),
-    candles: last.map((c) => [f(c.o), f(c.h), f(c.l), f(c.c)]),
+    until: utcDay(all[all.length - 1].day * DAY),
+    days,
+    pct: Math.round((v[v.length - 1] / v[0] - 1) * 10000) / 100,
+    line: v.map((x) => Math.round(((x - mid + half) / (2 * half)) * 1000) / 1000),
   };
 }
 
-export function homeToday(parts: (Part | null)[], price: Shape | null, now: number) {
+export function homeToday(parts: (Part | null)[], agent: Result | null, now: number) {
   const card = (i: number) => (parts[i] ? { date: parts[i].date, ...parts[i].card } : null);
   return {
     day: utcDay(now),
@@ -59,7 +66,7 @@ export function homeToday(parts: (Part | null)[], price: Shape | null, now: numb
     blog: card(2),
     comic: card(3),
     solver: card(4),
-    traide: { url: "/traide", ...(price ?? { until: null, candles: [] }) },
+    traide: { url: "/traide", ...(agent ?? { until: null, line: [] }) },
   };
 }
 

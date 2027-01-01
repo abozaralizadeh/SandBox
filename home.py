@@ -2,8 +2,8 @@
 
     sandbox-site/home/{tomorrownews|genbox|aiblog|comicbook|aiops}.json
 
-The Worker (worker/src/home.ts) puts the five together for the visitor, adds the bitcoin line for
-trAIde, and answers `/home.json` and `/home-history.json`.
+The Worker (worker/src/home.ts) puts the five together for the visitor, adds the agent's own last
+month for trAIde, and answers `/home.json` and `/home-history.json`.
 
 Why one file per app and not one file: the apps run at different hours and sometimes at the same
 time. A run only ever writes its own file, so it cannot wipe or roll back another app's part. Two

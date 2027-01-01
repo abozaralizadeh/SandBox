@@ -99,9 +99,11 @@ async function solver(c, H) {
   c.globalCompositeOperation = 'destination-out'; c.globalAlpha = 1; // chalk is grainy
   c.globalCompositeOperation = 'source-atop'; for (let q = 0; q < 2600; q++) { c.fillStyle = 'rgba(52,60,66,.55)'; c.fillRect(120 + Math.random() * 760, 110 + Math.random() * 520, 2.4, 2.4); }
 }
+const result = () => { const p = T?.traide?.pct; return typeof p === 'number' ? (p > 0 ? '+' : p < 0 ? '\u2212' : '') + Math.abs(p).toFixed(2) + '%' : ''; }; // the real one, also when it's a minus
 async function traide(c, H) {
-  await document.fonts.load('20px Toy'); c.globalCompositeOperation = 'multiply'; const n = (T.traide.candles || []).map(k => k[3]), line = n.length > 1; c.fillStyle = '#04160f'; c.font = '104px Toy'; c.fillText('trAIde', 58, 134); await document.fonts.load('700 38px Read'); c.font = `700 ${phone() ? 62 : 40}px Read`; if (line) c.fillText('bitcoin, last 60 hours', 62, phone() ? 204 : 188);
-  if (line) { c.strokeStyle = '#04160f'; c.lineWidth = 9; c.lineJoin = c.lineCap = 'round'; c.beginPath(); n.forEach((v, i) => c[i ? 'lineTo' : 'moveTo'](64 + 720 * i / (n.length - 1), 402 - 180 * v)); c.stroke(); c.globalAlpha = .16; c.lineTo(784, 412); c.lineTo(64, 412); c.fill(); c.globalAlpha = 1; }
+  await document.fonts.load('20px Toy'); c.globalCompositeOperation = 'multiply'; const n = T.traide.line || [], line = n.length > 1 && result(); c.fillStyle = '#04160f'; c.font = '104px Toy'; c.fillText('trAIde', 58, 134); await document.fonts.load('700 38px Read');
+  if (line) { c.font = `700 ${phone() ? 62 : 40}px Read`; c.fillText(`my agent, last ${T.traide.days} days`, 62, phone() ? 204 : 188); c.textAlign = 'right'; c.font = `${phone() ? 88 : 80}px Toy`; c.fillText(line, 784, 130); c.textAlign = 'left'; }
+  if (line) { c.strokeStyle = '#04160f'; c.lineWidth = 9; c.lineJoin = c.lineCap = 'round'; c.beginPath(); n.forEach((v, i) => c[i ? 'lineTo' : 'moveTo'](64 + 720 * i / (n.length - 1), 402 - (phone() ? 160 : 180) * v)); c.stroke(); c.globalAlpha = .16; c.lineTo(784, 412); c.lineTo(64, 412); c.fill(); c.globalAlpha = 1; }
   c.save(); c.translate(916, 226); c.rotate(-Math.PI / 2); c.textAlign = 'center'; c.font = '52px Toy'; c.fillText('admit one', 0, 18); c.restore();
 }
 const paintOf = { news, genbox, comic, blog, solver, traide };
@@ -119,7 +121,7 @@ const mapsImage = await mapsReady;
 let box = !ask.has('flat') && mapsImage && await toybox(canvas, { things: things.map((t, i) => t), maps: mapsImage, detail: phone() ? small ? 512 : 640 : devicePixelRatio > 1.2 || innerWidth > 1600 ? 1024 : 768, inner: innerNow, light, frameH: phone() ? 13 : 24, wall: phone() ? 5 : 9, grain: phone() ? 330 : 440, tine: () => phone() ? 8.5 : 13 * Math.max(.8, unit), unit: () => phone() ? .66 : Math.max(.6, unit), settle: true, tick: now => tick(now), tooSlow: () => goFlat() });
 
 const nameOf = k => $(`nav a[data-k=${k}]`) || document.createElement('a'), off = things.map(t => t.k !== 'rake' && !$(`nav a[data-k=${t.k}]`)); // trAIde can be switched off in the build
-const links = things.slice(0, 6).map(t => { const n = nameOf(t.k), a = document.createElement('a'); a.className = 'thing'; a.draggable = false; a.href = n.href; a.innerHTML = '<span></span>'; const d = T && T[t.k]; a.firstChild.textContent = `${n.textContent}${d && d.title ? ': ' + d.title : ''}`; $('main').append(a); return a; });
+const links = things.slice(0, 6).map(t => { const n = nameOf(t.k), a = document.createElement('a'); a.className = 'thing'; a.draggable = false; a.href = n.href; a.innerHTML = '<span></span>'; const d = T && T[t.k]; a.firstChild.textContent = `${n.textContent}${d && d.title ? ': ' + d.title : t.k === 'traide' && result() ? `: my agent, last ${d.days} days, ${result()}` : ''}`; $('main').append(a); return a; });
 const lay = () => links.forEach((a, i) => { const t = things[i]; a.style.cssText = off[i] ? 'display:none' : `left:${t.x - t.w / 2}px;top:${t.y - t.h / 2}px;width:${t.w}px;height:${t.h}px;transform:rotate(${t.r}rad);z-index:${box ? 2 + box.order.indexOf(i) : 2}`; });
 
 /* the sand before anybody touched it: a bird walked through one corner, somewhere else every day */
