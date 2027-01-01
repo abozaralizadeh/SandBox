@@ -39,7 +39,7 @@ from. Put letters in it and you'd find letters in the comic.
 
 ![The same picture in three languages](docs/story/2026-12-31-comic-names.jpg)
 
-The first night it ran by itself, 20 of 21 panels came out right. The last one had a bubble that only said
+The first night it ran by itself, every panel got its numbers except one. That one had a bubble that only said
 "Regola di". One of the characters in this story is called MODEM-MA'AM, and the line was "the MODEM-MA'AM rule:
 one beep". A name in capitals, then a colon: my code thought somebody else had started talking.
 
