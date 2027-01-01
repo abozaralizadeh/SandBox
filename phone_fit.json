@@ -1,0 +1,16 @@
+{
+  "about": "Added to every generated blog post and newspaper page, by the Worker when it serves one and by phonecheck.py when it measures one. Nothing a page brings along may make it wider than a phone. Tables and code scroll inside their own box. text-wrap-mode undoes a nowrap without losing line breaks that are meant; the @supports part is for older browsers.",
+  "css": [
+    "p,li,dd,h1,h2,h3,h4{overflow-wrap:break-word}",
+    "@media(max-width:700px){",
+    "html,body{width:auto!important;min-width:0!important;max-width:100%!important}",
+    "body *:not(table *,pre *,svg *,math *){min-width:0!important;max-width:100vw!important}",
+    "body *:not(table,table *,pre,pre *,svg *,math *){overflow-wrap:anywhere!important;text-wrap-mode:wrap!important}",
+    "@supports not (text-wrap-mode:wrap){a,span,strong,b,em,i,small,code,cite,time,h1,h2,h3,h4,p,li,dd,figcaption{white-space:normal!important}pre code,pre span{white-space:inherit!important}}",
+    "table{display:block;width:auto!important;overflow-x:auto}",
+    "pre,math[display=block],.math,.katex-display,mjx-container[display=true]{overflow-x:auto;overflow-y:hidden}",
+    "img,video,iframe,svg,canvas{max-width:100%!important}",
+    "img{height:auto}",
+    "}"
+  ]
+}

@@ -9,6 +9,8 @@
 // The stored pages are not touched: links are rewritten while a page is served. The old Azure
 // addresses keep working.
 
+import phone from "../../phone_fit.json";
+
 export const MEDIA = "/media/";
 const ORIGIN = "https://sandboxes.live";
 const CONTAINERS = ["tomorrownewsphotos", "aiblogphotos", "comicbook-html", "genbox-video"];
@@ -109,11 +111,11 @@ export function fixMarkdownLinks(html: string): string {
     (_m, label: string, url: string) => `<a href="${url}" rel="nofollow noopener" target="_blank">${label}</a>`);
 }
 
-const FIT = "<style>p,li,dd,h1,h2,h3,h4{overflow-wrap:break-word}"
-  + "@media(max-width:700px){table{display:block;max-width:100%;overflow-x:auto}pre{max-width:100%;overflow-x:auto}img{max-width:100%}}</style>";
+const FIT = `<style>${phone.css.join("")}</style>`;
 
-/** Every generated post has its own layout, and about one in six was wider than a phone: a table
- *  without its own scroll box, or a formula that can't break. Added while the page is served. */
+/** Every generated page has its own layout, and some were wider than a phone: a table without its own
+ *  scroll box, a formula, a nowrap on long links. Added while the page is served; phonecheck.py
+ *  measures every new page with the same style before it is stored. */
 export function fitPhone(html: string): string {
   const at = html.search(/<\/head>/i);
   return at < 0 ? html + FIT : html.slice(0, at) + FIT + html.slice(at);
