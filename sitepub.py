@@ -522,6 +522,10 @@ def publish_comicbook(sink: Sink, full: bool = False, dates: set[str] | None = N
         return written
 
     done = sum(_parallel(one, dates, workers=4))
+    # The character sheets open from the reader's toolbar. Older ones got their copy on 2027-01-01.
+    for arc in [] if sink.out_dir else arcs if full else arcs[-2:]:
+        if sheet := arc.get("character_sheet_url"):
+            ensure_webp_variant(sheet)
     sink.put("comicbook/index.json", _dumps({"episodes": episodes, "arcs": arcs}), JSON)
     print(f"[sitepub] comicbook: {done} pages over {len(dates)} dates, "
           f"{len(episodes)} episodes in index")

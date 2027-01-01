@@ -11,6 +11,7 @@ with the output in hand:
     wrong    false as stated
 
 `apply_review` turns the verdicts into labels. "Proven:" is only ever written for `holds`.
+`settle_wording` then rewrites the short lines and the note's own "proven" so that they say the same.
 """
 import asyncio
 import html
@@ -54,7 +55,8 @@ Verdicts:
 - "wrong": false as stated. A counterexample in the output decides it, unless the program itself is at fault.
 Read each claim with the note's own definitions. If the note leaves a normalisation or an obvious convention
 unstated, take the usual reading that makes sense: a constant factor from a convention is not a counterexample, and
-neither is a value nobody would mean (a negative viscosity, a zero vector where one divides by its length) or rounding.
+neither is a value nobody would mean (a negative viscosity, a zero vector where one divides by its length), a value
+outside the range the note works in (an even d in a note about odd d, an empty product) or rounding.
 When unsure between "holds" and "gap", say "gap".
 
 CLAIMS
@@ -149,6 +151,9 @@ def apply_review(parsed: Dict[str, Any], claims: List[str], verdicts: Optional[L
     if verdicts is None:
         out["established"] = [f"Claimed, not checked: {bare(c)}" for c in claims] + established
         out["direct_gain"] = ""
+        for k in ("plain_result", "progress_comment"):
+            if overclaims(str(parsed.get(k) or "")):
+                out[k] = f"{str(parsed[k]).strip().rstrip('.')} (not checked yet)."
         return out
     relabelled, rows = [], []
     for claim, v in zip(claims, verdicts):
@@ -166,12 +171,122 @@ def apply_review(parsed: Dict[str, Any], claims: List[str], verdicts: Optional[L
     out["established"], out["dead_ends"], out["next_steps"] = relabelled + established, dead, steps[:6]
     if not any(v["verdict"] == "holds" for v in verdicts):
         out["direct_gain"] = ""      # nothing that survived could have settled anything
-        found = {v["verdict"] for v in verdicts}
-        out["summary"] = (parsed.get("summary") or "").rstrip() + (
-            " On a second reading, what is called proved here turned out to be already known." if found == {"known"}
-            else " On a second reading, no new proof here held up.")
     out["html_content"] = (parsed.get("html_content") or "") + _section(rows)
     return out
+
+
+# The short lines are written before anyone checks the claims. On 2027-01-01 four of ten overview lines
+# still told readers what the second look had just called wrong or unproved.
+LINES = {"summary": 900, "plain_result": 200, "progress_comment": 160, "relation_to_problem": 400, "direct_gain": 400}
+_SETTLE = """A note about "{problem}" was written first, and its claims were checked afterwards. The verdicts are final.
+Bring the short texts and the note's own wording in line with them.
+
+VERDICTS
+{verdicts}
+
+What a verdict means for every text:
+- wrong: the claim is false. No text may state it, hint at it or build on it. If it was the day's main result, say
+  plainly that it turned out to be wrong.
+- gap: nobody has proved it. Write "not proved yet", "looks true in the cases tried" or similar, never as a fact.
+- known: true, but not a discovery. Don't call it found, proved or new today.
+- holds: may be called proved.
+What the computations showed stays as it is, with its range. Don't add results, don't praise, don't apologise.
+
+SHORT TEXTS
+{lines}
+
+Change as few words as you can. A text that doesn't lean on a wrong, gap or known claim comes back character for
+character, and nothing said about a claim that holds is weakened. Return each short text:
+- summary: at most 4 sentences. plain_result: ONE sentence of at most 160 characters, for someone who likes maths but is
+  no specialist, saying what is really left of the day, in everyday words: no formulas, no letters for quantities, no
+  term the first version didn't need. progress_comment: at most 120 characters.
+- relation_to_problem: one line. direct_gain: an empty string if it rests on a claim that doesn't hold.
+- note_edits: the places in the NOTE that call a claim proven, rigorous, exact or a theorem although its verdict isn't
+  "holds", or state a wrong claim as a fact. Copy the heading, label or sentence exactly as it stands in the HTML into
+  "find", tags and maths included, and put the same text with only those words changed into "put". Examples: "Proven:"
+  becomes "Claimed, and wrong:" or "Not proved yet:" or "Known:", "This proves that" becomes "This was meant to show
+  that". NEVER correct, add or remove maths: every formula and number stays as its author wrote it, also a wrong one. The
+  reasons stand in a list under the note. Only touch text about a claim that is wrong, gap or known. At most 8 edits.
+{again}
+NOTE
+{body}
+
+Reply with ONLY a JSON object: {{"summary": "...", "plain_result": "...", "progress_comment": "...",
+"relation_to_problem": "...", "direct_gain": "...", "note_edits": [{{"find": "...", "put": "..."}}]}}"""
+
+_PROOF_WORD = re.compile(r"\b(prove[dns]?|proof|rigorous(ly)?|theorem)\b", re.I)
+_TAKEN_BACK = re.compile(r"\b(not|no|never|un\w+|without|wrong|false|fail\w*|isn't|doesn't|didn't|already|known|withdrawn|open|nothing)\b", re.I)
+
+
+def overclaims(text: str) -> bool:
+    """A sentence that speaks of a proof without taking it back. Only asked when nothing held up."""
+    return any(_PROOF_WORD.search(s) and not _TAKEN_BACK.search(s) for s in re.split(r"(?<=[.!?;])\s", text or ""))
+
+
+def _plain_truth(found: set) -> str:
+    if "wrong" in found:
+        return "Today's main claim turned out to be wrong when it was checked."
+    return "Today's main claim is not proved yet." if "gap" in found else "Today's result turned out to be already known."
+
+
+_TAGS = re.compile(r"</?[a-zA-Z][^>]*>")
+_CLAIMS_TOO_MUCH = re.compile(r"\b(prove[dns]?|proof|rigorous\w*|theorem|exact\w*|settle[ds]?|establish\w*)\b", re.I)
+
+
+def edit_note(body: str, edits: Any) -> str:
+    """Changes of wording only. The same tags and the same maths (every word with a digit, a symbol or a
+    single letter) must be on both sides: a first version also "repaired" formulas, and got one wrong."""
+    def fixed(text):
+        words = re.findall(r"[^\s]+", _TAGS.sub(" ", text))
+        return sorted(_TAGS.findall(text)), sorted(w.strip(".,;:()") for w in words if re.search(r"[^a-zA-Z.,;:()'\"\u2019\u201c\u201d-]", w)
+                                                   or re.fullmatch(r"[.,;:()]*[b-zB-HJ-Z][.,;:()]*", w))
+    for edit in edits if isinstance(edits, list) else []:
+        find, put = (str(edit.get(k) or "").strip() if isinstance(edit, dict) else "" for k in ("find", "put"))
+        if _CLAIMS_TOO_MUCH.search(find) and put and find in body and fixed(find) == fixed(put) and len(put) < len(find) + 90:
+            body = body.replace(find, put)
+    return body
+
+
+async def settle_wording(problem: str, parsed: Dict[str, Any], claims: List[str], verdicts: List[Dict[str, str]],
+                         model: Any = None) -> Dict[str, Any]:
+    """The report's short lines and note, reworded to agree with the verdicts. Never raises: a line that
+    can't be trusted after two tries becomes a plain sentence written by code."""
+    found = {v["verdict"] for v in verdicts}
+    out = {k: str(parsed.get(k) or "").strip() for k in LINES}
+    body = parsed.get("html_content") or ""
+    if found == {"holds"}:
+        return {**out, "html_content": body}
+    told = "\n".join(f'- {v["verdict"]}: {bare(c)} ({v["reason"]})' for c, v in zip(claims, verdicts))
+    again, lines = "", dict(out)
+    for _ in range(2):
+        try:
+            reply = await (model or _model()).ainvoke(_SETTLE.format(
+                problem=problem, verdicts=told, lines=json.dumps(out, ensure_ascii=False, indent=1), again=again,
+                body=body[:MAX_BODY_CHARS]))
+            new = parse_reply(_text(reply.content))
+        except Exception as exc:
+            print(f"AIOPS review: the lines were not reworded ({type(exc).__name__}: {exc})")
+            continue
+        body = edit_note(body, new.get("note_edits"))
+        lines = {k: " ".join(str(new.get(k) or "").split()) for k in LINES}
+        bad = [k for k, top in LINES.items() if len(lines[k]) > top or (not lines[k] and out[k] and k != "direct_gain")
+               or ("holds" not in found and overclaims(lines[k]))]
+        if not bad:
+            break
+        again = f"\nA first try still claimed a proof, was empty or was too long in: {', '.join(bad)}. Fix those.\n"
+    if not found & {"wrong", "gap"}:            # everything is true: only talk of a proof can be too much
+        lines = {k: lines[k] if overclaims(out[k]) else out[k] for k in LINES}
+    lines = {k: lines[k] or (out[k] if k != "direct_gain" else "") for k in LINES}
+    if "holds" not in found:
+        lines["direct_gain"] = ""
+        for k in ("plain_result", "progress_comment"):
+            if not lines[k] or overclaims(lines[k]) or len(lines[k]) > LINES[k]:
+                lines[k] = _plain_truth(found)
+        if overclaims(lines["summary"]):    # the first version stands, with the truth behind it
+            lines["summary"] += " On a second reading, no new proof here held up."
+        # A label the edits missed.
+        body = re.sub(r"(>\s*)Prove[nd](?=\s*:)", r"\1Claimed", body)
+    return {**lines, "html_content": body}
 
 
 _SAYS = {"holds": "Holds up", "known": "True, but already known", "gap": "Not proved yet", "wrong": "Wrong"}
@@ -195,6 +310,7 @@ async def review_report(problem: str, parsed: Dict[str, Any], model: Any = None)
         return parsed
     try:
         verdicts = await review_claims(problem, claims, parsed.get("html_content") or "", model)
+        parsed = {**parsed, **await settle_wording(problem, parsed, claims, verdicts, model)}
     except Exception as exc:
         print(f"AIOPS review failed, claims stay unchecked: {exc}")
         verdicts = None

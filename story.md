@@ -2,6 +2,28 @@
 
 Notes for blog posts and social posts about building SandBox (sandboxes.live). Newest first.
 
+## New Year's Day 2027: read it like a visitor
+
+After a night where everything ran green, somebody read all of it the way a visitor would. Five things were wrong,
+and no test had seen any of them.
+
+The worst one was on the math page. The overview said a hard question "reduces entirely" to an easier one. One
+click further, the second look at the same note said: wrong. Both were doing their job, only in the wrong order.
+The short line was written first and nobody went back to it. Now it's written last.
+
+The newspaper had started to talk about itself. "The scenario keeps this development to one brief item on the
+tariff dispute" is a great sentence, and no newspaper should ever print it.
+
+And in the comic, three people typing on a bulletin board in 1997 seemed to be standing in the girl's bedroom,
+because every speech bubble has to point at someone. Words from a screen now get a square box that comes out of
+the screen.
+
+![Before, and a test with the new boxes](docs/story/2027-01-01-comic-voices.jpg)
+
+The last one was a detective story. Something kept downloading gigabytes of pictures in short bursts. I was sure it
+was old addresses. Then I laid the traffic next to our own visitors, minute by minute, and the big bursts matched
+somebody's robot walking through a comic page: each panel had a hidden link to its huge original, made for zooming in.
+
 ## New Year's Eve 2026: the site is called Sandboxes, so why wasn't there any sand?
 
 The old home page was six cards. Fine, and forgettable. The new one is a wooden box of sand with toys in

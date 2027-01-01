@@ -105,10 +105,67 @@ def cast_block(characters: str, limit: int = 6) -> str:
     return "\n".join(lines) or re.sub(r"\s+", " ", characters).strip()[:1800]
 
 
+# Words that don't come from a person in the picture. The script marks them in brackets after the name,
+# "CALLER 1 (on screen): ...", with these marks. Until 2027-01-01 their balloons pointed at whoever
+# was in the room. The patterns are wider than the marks, because writers vary them.
+MARKS = {
+    "phone": {"en": "on the phone", "it": "al telefono", "fa": "پشت تلفن"},
+    "screen": {"en": "on screen", "it": "sullo schermo", "fa": "روی صفحه"},
+    "writing": {"en": "in writing", "it": "per iscritto", "fa": "نوشته"},
+    "off": {"en": "off-panel", "it": "fuori campo", "fa": "بیرون کادر"},
+}
+_MARKED = {
+    "phone": r"phone|telephone|radio|intercom|loudspeaker|speakers?|walkie|tv|broadcast|recording|tape|telefono|citofono|"
+             r"altoparlante|registrazione|nastro|تلفن|رادیو|بلندگو|بی.?سیم|ضبط|تلویزیون",
+    "screen": r"screen|on.?screen|post|posts|message|chat|bbs|online|e-?mail|text|texting|typed|typing|terminal|computer|"
+              r"schermo|messaggio|post|digitato|صفحه|نمایشگر|پیام|پیامک|چت|پست|آنلاین|ایمیل",
+    "writing": r"note|letter|draft|diary|sign|written|writing|postcard|scritt[oaei]|iscritto|nota|lettera|biglietto|diario|"
+               r"bozza|cartello|نوشته|نامه|یادداشت|دفتر|پیش.?نویس|تابلو",
+    "off": r"off|off.?panel|off.?screen|outside|unseen|behind|fuori|fuori campo|dietro|بیرون|خارج|پشت",
+}
+_BALLOON = {
+    "phone": "A balloon with a JAGGED, electric zigzag outline for a voice that comes through a phone or a loudspeaker",
+    "screen": "A message box with SQUARE corners and a thin double outline, for words that arrive on a screen",
+    "writing": "A plain square-cornered slip of white paper, for words that are written down",
+    "off": "A normal rounded balloon for a voice from outside the picture",
+}
+
+
+def off_picture(speaker: str) -> tuple:
+    """'MINA (on screen)' -> ('MINA', 'screen'). The second part is '' for somebody in the picture, also
+    with a bracket that only says how they talk: 'MINA (whispering)', 'MINA (reading the note)'."""
+    m = re.match(r"^(.*?)\s*[(\[（]([^)\]）]*)[)\]）]\s*$", speaker or "", re.S)
+    if not m:
+        return (speaker or "").strip(), ""
+    how = m.group(2).casefold()
+    if not re.match(r"\s*(?:read|writ|typing|legge|leggendo|scriv|می.?خوان|می.?نویس)", how) or how.strip() in ("written", "writing"):
+        # "off-screen" is outside the picture, not on a screen.
+        for kind in ("off", "phone", "screen", "writing") if re.search(r"off|fuori|بیرون", how) else ("phone", "screen", "writing", "off"):
+            if re.search(rf"(?<!\w)(?:{_MARKED[kind]})(?!\w)", how):
+                return m.group(1).strip(), kind
+    return m.group(1).strip(), ""
+
+
+def off_voices(dialogue: Any, lang: str = "en") -> List[Dict[str, str]]:
+    """The speakers of a panel who aren't in its picture, with the mark to write after their name."""
+    found: Dict[str, str] = {}
+    aloud = set()
+    for row in one_line_per_speaker(dialogue).split("\n") if dialogue else []:
+        name, kind = off_picture(_split_speaker(row)[0])
+        if kind:
+            found.setdefault(name, kind)
+        else:
+            aloud.add(name)
+    return [{"speaker": name, "mark": f"({MARKS[kind].get(lang, MARKS[kind]['en'])})",
+             **({"note": "also speaks out loud in this panel, those lines get no mark"} if name in aloud else {})}
+            for name, kind in found.items()]
+
+
 def _split_speaker(raw: str) -> tuple:
     """'ADA: line' -> ('ADA', 'line'). Works for localized labels too, which are not Latin."""
-    m = re.match(r"^\s*([^:\n]{1,40}?)\s*:\s*(.+)$", (raw or "").strip(), re.S)
-    if m and len(m.group(1).split()) <= 4:
+    m = re.match(r"^\s*([^:\n]{1,70}?)\s*:\s*(.+)$", (raw or "").strip(), re.S)
+    name = re.sub(r"[(\[（][^)\]）]*[)\]）]", "", m.group(1)) if m else ""
+    if m and name.strip() and len(name) <= 41 and len(name.split()) <= 4:
         return m.group(1).strip(), m.group(2).strip()
     return "", (raw or "").strip()
 
@@ -122,7 +179,7 @@ def one_line_per_speaker(dialogue: Any, cast: str = "") -> str:
     ends in a colon. Semicolons between the lines are the script's, not the speaker's.
     """
     text = "\n".join(dialogue) if isinstance(dialogue, list) else str(dialogue or "")
-    known = {_split_speaker(line)[0] for line in text.split("\n")} - {""}
+    known = {off_picture(_split_speaker(line)[0])[0] for line in text.split("\n")} - {""}
     for row in cast.split("\n"):
         name = row[2:].partition(": ")[0] if row.startswith("- ") else ""
         known |= {name, *(w for w in name.split() if len(w) > 2)} - {""}
@@ -132,7 +189,7 @@ def one_line_per_speaker(dialogue: Any, cast: str = "") -> str:
     # MODEM-MA'AM:" is one speaker, not a balloon that says CHIAMANTE.
     # A new speaker only starts after a finished sentence. "Regola di MODEM-MA'AM: un solo bip" is one
     # line, it was cut into a balloon that just said "Regola di" (2027-01-01).
-    cut = re.compile(r"(?<=[.!?;\u2026\u061f\u061b\u2014\u2013*)\]\"'\u2019\u201d\u00bb])\s+((?:" + (names + "|" if names else "") + caps + r")\s*:\s)")
+    cut = re.compile(r"(?<=[.!?;\u2026\u061f\u061b\u2014\u2013*)\]\"'\u2019\u201d\u00bb])\s+((?:" + (names + "|" if names else "") + caps + r")(?: \d+)?(?:\s*\([^)\n]{1,40}\))?\s*:\s)")
     lines = []
     for line in text.split("\n"):
         name, words = _split_speaker(line)
@@ -177,6 +234,18 @@ def build_lettering_prompt(panel: Dict[str, Any], cast: str, lang: str = "en") -
         parts.append("")
         for n, raw in enumerate(lines_in, 1):
             speaker, text = _split_speaker(raw)
+            speaker, kind = off_picture(speaker)
+            if kind:
+                name = speaker or "somebody"
+                whose = (f"These are {name}'s written words, nobody in the picture is saying them" if kind in ("screen", "writing") else
+                         f"It belongs to {name}, who is NOT in this scene, not even if somebody here looks like them")
+                tail = {"writing": "It has no tail at all and sits close to the paper or screen the words are on",
+                        "off": "Its small tail comes out of the nearest edge of the panel",
+                        "screen": "Its small tail comes out of the screen or computer, and if you can't see one, out of the nearest edge of the panel",
+                        "phone": "Its small tail comes out of the phone or loudspeaker, and if you can't see one, out of the nearest edge of the panel"}[kind]
+                parts.append(f"{n}. {_BALLOON[kind]}, opaque white like the others. {whose}. {tail}. It never points at a person. "
+                             f"It contains exactly this and nothing else: {text}")
+                continue
             who = f"the character called {speaker}" if speaker else "the character who is speaking"
             look = _look_of(speaker, cast)
             who += f" ({look})" if look else ""

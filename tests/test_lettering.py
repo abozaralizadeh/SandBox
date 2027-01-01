@@ -1,7 +1,7 @@
 """The lettering prompt must tell the image model the order to read the balloons in."""
 import unittest
 
-from ComicBook.lettering import build_lettering_prompt, cast_block, one_line_per_speaker, reading_order_rule
+from ComicBook.lettering import build_lettering_prompt, cast_block, off_picture, off_voices, one_line_per_speaker, reading_order_rule
 
 
 class ReadingOrderTest(unittest.TestCase):
@@ -53,6 +53,25 @@ class ReadingOrderTest(unittest.TestCase):
                          ["Marta Varga", "Ivo Varga"])
         self.assertTrue(cast_block("Rue Bell: dark curls. Wears a green jacket.").startswith("- Rue Bell: wears a green jacket. dark"))
         self.assertIn("a tall man in red", cast_block("there is a tall man in red"))
+
+    def test_a_voice_from_elsewhere_has_its_own_balloon(self):
+        for label, want in {"CALLER 1 (BBS post)": ("CALLER 1", "screen"), "MINA (note)": ("MINA", "writing"), "LEDA (draft)": ("LEDA", "writing"),
+                            "MINA (on the phone)": ("MINA", "phone"), "MINA (off-screen)": ("MINA", "off"), "MINA (sullo schermo)": ("MINA", "screen"),
+                            "MINA (fuori campo)": ("MINA", "off"), "مینا (روی صفحه)": ("مینا", "screen"), "مینا (پشت تلفن)": ("مینا", "phone"),
+                            "مینا (بیرون کادر)": ("مینا", "off"), "مینا (نوشته)": ("مینا", "writing"), "MINA (per iscritto)": ("MINA", "writing"),
+                            "MINA (whispering)": ("MINA", ""), "MINA (reading the letter)": ("MINA", ""), "MINA": ("MINA", "")}.items():
+            self.assertEqual(off_picture(label), want, label)
+        raw = "CALLER 1 (BBS post): Is she real? MINA (on the phone): No! LEDA: I am."
+        self.assertEqual(one_line_per_speaker(raw).count("\n"), 2)
+        cast = "- MINA ALVAREZ: two long black braids, denim overalls\n- LEDA QUIRK: a black bob, a teal hoodie"
+        p = build_lettering_prompt({"dialogue": raw}, cast, "en")
+        self.assertIn("SQUARE corners", p)
+        self.assertIn("JAGGED", p)
+        self.assertNotIn("called MINA", p)
+        self.assertIn("called LEDA", p)
+        self.assertNotIn("BBS post", p)
+        self.assertEqual(off_voices(raw, "it"), [{"speaker": "CALLER 1", "mark": "(sullo schermo)"}, {"speaker": "MINA", "mark": "(al telefono)"}])
+        self.assertEqual(off_voices("LEDA: Hi."), [])
 
     def test_the_look_stands_next_to_the_line(self):
         cast = '- RUE BELL: dark curls in a high bun, green jacket\n- ELIAN VOSS: tall, white hair, long cream coat'

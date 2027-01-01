@@ -3,6 +3,7 @@ import base64
 import os
 import struct
 import zlib
+from collections import OrderedDict
 from io import BytesIO
 from typing import Optional
 
@@ -149,13 +150,26 @@ def _resolve_quality(quality: str) -> str:
     return q if q in ("low", "medium", "high", "auto") else "medium"
 
 
+# The character sheet and the last panels are references for every new panel and the base of three
+# lettered versions, so one episode used to download the same 2.7 MB files about 70 times.
+# A file name is never used twice, so a copy can't go stale.
+_FETCHED: "OrderedDict[str, bytes]" = OrderedDict()
+_FETCHED_MAX = 24
+
+
 async def _download_image_bytes(url: str) -> Optional[bytes]:
     if not url:
         return None
+    if url in _FETCHED:
+        _FETCHED.move_to_end(url)
+        return _FETCHED[url]
     try:
         async with httpx.AsyncClient() as http:
             resp = await http.get(url, timeout=30)
             resp.raise_for_status()
+            _FETCHED[url] = resp.content
+            while len(_FETCHED) > _FETCHED_MAX:
+                _FETCHED.popitem(last=False)
             return resp.content
     except Exception as exc:
         print(f"[ComicBook:getimage] Download failed: {exc}")

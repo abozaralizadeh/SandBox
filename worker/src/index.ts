@@ -278,7 +278,7 @@ const comicbookContent: Handler = async (req, url, env) => {
 
 const comicbookIndex: Handler = async (_req, _url, env) => {
   const index = await blob(env, "comicbook/index.json");
-  return index === null ? json({ episodes: [], arcs: [] }) : new Response(index, { headers: jsonHeaders(60) });
+  return index === null ? json({ episodes: [], arcs: [] }) : new Response(rewriteMedia(index), { headers: jsonHeaders(60) });
 };
 
 /** ComicBook.imageproxy._derived_name. */

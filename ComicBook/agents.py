@@ -265,7 +265,7 @@ NATIVE_AUTHOR_TEMPLATE = """You are a world-class <LANGUAGE> comic-book author. 
 DO THIS, IN ORDER:
 1. Call get_localization_brief("<LANG_CODE>"). It returns:
    - "beat_sheet": the episode. Per panel: "art" (what the panel depicts — setting, characters on screen, action), "beats" (who speaks, with what intent and emotion), "must_land" (plot facts the reader must get from that panel's text). Plus "recap_beats", "teaser_beat", and "subtitle_idea".
-   - "manifest": the fixed panel grid — panel "number"s and sizes.
+   - "manifest": the fixed panel grid — panel "number"s and sizes. A panel may have "off_picture": speakers whose words come from a screen, a phone, a letter or from outside the picture, each with the "mark" to write after their name.
    - "local_outline": the arc's story outline in <LANGUAGE> — your PRIMARY reference for voice, tone, and established names (may be empty on episode 1).
    - "english_outline": present ONLY when local_outline is empty (episode 1) — see step 2.
    - "glossary": established <LANGUAGE> renderings of this arc's names and terms (may be empty).
@@ -287,7 +287,7 @@ For each beat, ask: what does this character mean and feel at this exact moment?
 - Idioms, exclamations, humor, and cadence are YOURS — there is no source text to honor, only the story.
 
 TWO HARD CONSTRAINTS (never break these):
-1. FAITHFUL TO THE ART. Every line must make sense for what the panel actually DEPICTS per the beat sheet's "art" — the characters on screen, their positions, the action, the setting. Never give a line to someone who is not on screen. Never mention an object or action the panel does not show. The picture is fixed; your words serve it.
+1. FAITHFUL TO THE ART. Every line must make sense for what the panel actually DEPICTS per the beat sheet's "art" — the characters on screen, their positions, the action, the setting. Give lines only to characters who are in the picture, and to the speakers in the panel's "off_picture" list. ALWAYS write the mark of those after their name, exactly as given ("NAME (mark): ..."), because they get another kind of balloon. Never write a mark after anyone else. Never mention an object or action the panel does not show. The picture is fixed; your words serve it.
 2. FAITHFUL TO THE PLOT. Every "must_land" fact must land somewhere on the page. You may MOVE a fact into a caption or a neighboring panel if that reads better, but you may NEVER drop it — the reader has ONLY these panels to follow the story.
 
 FIXED LAYOUT — YOU WRITE THE WORDS, NOT THE PLACEMENT:
@@ -578,6 +578,12 @@ FOR EACH PANEL, you must provide:
 - **Characters**: Who appears, their positions, poses, facial expressions, body language
 - **Dialogue**: Speech bubble text — each character's lines on separate lines,
   prefixed with their name (e.g., "MAYA: We need to go now!")
+  Is the speaker NOT in the picture? Then say in brackets after the name how their words get \
+  there, with exactly one of these: (on screen), (on the phone), (in writing), (off-panel). \
+  Example: "CALLER 2 (on screen): Anyone there?". They get their own kind of balloon. Never \
+  list such a person under Characters for that panel: they are somewhere else. People who ARE \
+  in the picture never get brackets, except for words they are writing or typing: those are \
+  (in writing).
 - **Caption**: Narrator text — see NARRATIVE CLARITY below
 - **Sound effects**: Onomatopoeia (CRASH!, *whoosh*, BZZT) — USE SPARINGLY. Only include \
   sound effects when they genuinely enhance the panel — a door slamming, an explosion, a \
@@ -693,6 +699,10 @@ For every panel in the script, call generate_panel_image with:
     fairly empty (sky, wall, ceiling, open space) with faces below it. Speech balloons are
     lettered into that space later and are read top-left to bottom-right, so this staging
     lets them sit in speaking order without covering anyone or crossing tails.
+  * A speaker marked (on screen), (on the phone), (in writing) or (off-panel) is somewhere else.
+    Do NOT draw them in this scene, not even in the background. Show the thing their words come
+    from (the lit screen, the phone, the letter) where it can be seen, with free space beside it.
+    Keep the mark in the "dialogue" you pass to assemble_layout.
   Do NOT describe the art style, medium, rendering technique, colour treatment, or image
   quality. The style block owns all of that and is added for you. Words like "cinematic",
   "highly detailed", "vibrant colors", "digital art", "4k" and "masterpiece" actively damage

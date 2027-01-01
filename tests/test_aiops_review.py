@@ -49,6 +49,60 @@ class Review(unittest.TestCase):
         self.assertIn("x&lt;y", out["html_content"])
 
 
+class Wording(unittest.TestCase):
+    """The short lines and the note must say what the second look said (2027-01-01: four of ten did not)."""
+
+    def settle(self, verdicts, *replies, **day):
+        import asyncio
+        import json
+
+        class Model:
+            asked = []
+
+            async def ainvoke(self, prompt):
+                self.asked.append(prompt)
+                return types.SimpleNamespace(content=json.dumps(replies[min(len(self.asked), len(replies)) - 1]))
+
+        day = {"summary": "I proved a.", "plain_result": "A is proved.", "progress_comment": "Proved a.",
+               "relation_to_problem": "Nothing direct yet.", "direct_gain": "a", "html_content": "", **day}
+        model = Model()
+        out = asyncio.run(review.settle_wording("P", day, [f"Proven: c{i}" for i in range(len(verdicts))],
+                                                [{"verdict": v, "reason": "r"} for v in verdicts], model))
+        return out, len(model.asked), day
+
+    def test_nothing_changes_when_every_claim_holds(self):
+        out, asked, day = self.settle(["holds", "holds"], {})
+        self.assertEqual((asked, out["plain_result"], out["direct_gain"]), (0, day["plain_result"], "a"))
+
+    def test_a_line_that_still_claims_a_proof_is_written_by_code(self):
+        reply = {"summary": "It was wrong.", "plain_result": "We proved it rigorously.", "progress_comment": "Not proved yet.",
+                 "relation_to_problem": "Nothing direct yet.", "direct_gain": "a"}
+        out, asked, _ = self.settle(["wrong", "gap"], reply)
+        self.assertEqual(asked, 2)
+        self.assertEqual(out["plain_result"], "Today's main claim turned out to be wrong when it was checked.")
+        self.assertEqual((out["progress_comment"], out["direct_gain"]), ("Not proved yet.", ""))
+
+    def test_no_answer_still_takes_the_claim_back(self):
+        out, _, _ = self.settle(["gap"], {})
+        self.assertEqual(out["plain_result"], "Today's main claim is not proved yet.")
+        self.assertIn("no new proof here held up", out["summary"])
+
+    def test_labels_in_the_note(self):
+        out, _, _ = self.settle(["known"], {}, html_content="<li><strong>Proven:</strong> x</li>")
+        self.assertEqual(out["html_content"], "<li><strong>Claimed:</strong> x</li>")
+
+    def test_edits_change_words_and_never_maths(self):
+        edit = lambda a, b: review.edit_note("<p>This proves x = 2 for k.</p>", [{"find": a, "put": b}])  # noqa: E731
+        self.assertEqual(edit("This proves x = 2 for k.", "This was meant to show x = 2 for k."),
+                         "<p>This was meant to show x = 2 for k.</p>")
+        for bad in ("This proves x = 3 for k.", "This proves x = 2 for <b>k.</b>", "This proves it for k."):
+            self.assertIn("x = 2 for k.</p>", edit("This proves x = 2 for k.", bad))
+
+    def test_unchecked_claims_say_so(self):
+        out = review.apply_review({"established": ["Proven: a"], "plain_result": "We proved a."}, ["Proven: a"], None)
+        self.assertEqual(out["plain_result"], "We proved a (not checked yet).")
+
+
 class Replies(unittest.TestCase):
     def test_maths_and_line_breaks_survive(self):
         raw = 'Here: {"a": "\\(x\\) and \\frac{1}{2}, \\theta, \\\\(ok\\\\)", "b": "one\ntwo\\nthree \\"q\\" \\u00e9"} trailing }'

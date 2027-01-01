@@ -46,7 +46,7 @@ from ComicBook.style import (
     starved_families,
 )
 from ComicBook.balloons import digits, number_panel
-from ComicBook.lettering import build_lettering_prompt, cast_block, one_line_per_speaker
+from ComicBook.lettering import build_lettering_prompt, cast_block, off_picture, off_voices, one_line_per_speaker
 from ComicBook.panel_images import closest, missing_images, register_image, resolve_panel_images
 from ComicBook.tools.getimage import (
     ContentModerationError,
@@ -841,6 +841,9 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
                              "save_beat_sheet before the native authors can write."}
         a = state["arc"]
         manifest = _build_panel_manifest(state.get("assembled_panels", []))
+        for entry, p in zip(manifest["panels"], state.get("assembled_panels", [])):
+            if voices := off_voices(p.get("dialogue"), lang):
+                entry["off_picture"] = voices
         local_outline = ""
         english_outline = ""
         glossary: Dict[str, Any] = {}
@@ -909,6 +912,16 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
             native_panels = json.loads(native_panels_json)
         except (json.JSONDecodeError, TypeError) as exc:
             return {"error": f"Invalid native_panels_json: {exc}"}
+        # Without its mark a voice from a screen is drawn as if somebody in the room said it. Asked for
+        # once: an edition may well leave that speaker out.
+        spoken = {p.get("number"): p.get("dialogue") for p in native_panels if isinstance(p, dict)}
+        unmarked = {p.get("number"): voices for p in panels if (voices := off_voices(p.get("dialogue"), lang))
+                    and spoken.get(p.get("number")) and not off_voices(spoken[p.get("number")], lang)}
+        if unmarked and not state.get(f"marks_asked_{lang}"):
+            state[f"marks_asked_{lang}"] = True
+            return {"error": "These panels have speakers who are not in the picture, and none of your lines there carries a "
+                             "mark. Write it after the name of whoever says that line, then assemble again. If you gave "
+                             "that speaker no line, send the same panels again.", "off_picture": unmarked}
         if updated_glossary_json:
             try:
                 ug = json.loads(updated_glossary_json)
@@ -937,7 +950,7 @@ def build_comic_tools(state: Dict[str, Any], target_date: datetime) -> Dict[str,
             title=main_title,
         )
         state[f"speakers_{lang}"] = [
-            row.split(":", 1)[0].strip() for p in t_panels
+            off_picture(row.split(":", 1)[0].strip())[0] for p in t_panels
             for row in one_line_per_speaker(p.get("dialogue") or "").split("\n") if ":" in row]
         # Letter this language from the ORIGINAL art. `_apply_reteller_output` rebuilds the
         # panels from the English ones, which by now carry the English lettering in image_url,

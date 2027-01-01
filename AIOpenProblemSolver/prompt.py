@@ -581,8 +581,18 @@ def _run_iteration_in_background(problem: str) -> None:
     `_run_iteration`'s own `finally`."""
     import asyncio
 
+    def quiet(loop, context):
+        # The model clients are closed by the garbage collector, sometimes of a run whose loop has
+        # already ended. Nothing is lost, but each one printed a page of traceback after a good run.
+        if str(context.get("exception")) != "Event loop is closed":
+            loop.default_exception_handler(context)
+
+    async def run():
+        asyncio.get_running_loop().set_exception_handler(quiet)
+        await _run_iteration(problem, datetime.utcnow())
+
     try:
-        asyncio.run(_run_iteration(problem, datetime.utcnow()))
+        asyncio.run(run())
     except Exception as exc:  # noqa: BLE001 - a failed iteration must not take the app down
         print(f"AIOPS iteration failed for {problem!r}: {type(exc).__name__}: {exc}")
     finally:

@@ -33,13 +33,12 @@ export function previewImage(url: string): string {
     `${ORIGIN}${MEDIA}${c}/${ext === "png" ? shown(c, stem) : `${stem}.${ext}`}`);
 }
 
-/** Point a stored page's media at /media/. The comic's click-to-zoom keeps the original PNG. */
+/** Point a stored page's media at /media/. Zooming opens the copy too: it has every pixel of the
+ *  original at a tenth of the weight, and scrapers follow that link on every panel (2027-01-01). */
 export function rewriteMedia(html: string): string {
   return html
     .replace(CBIMG_RE, (_m, stem: string, w?: string, q?: string) =>
       `${MEDIA}comicbook-html/${stem}${w ? `_w${w}` : ""}_q${q ?? 92}.webp`)
-    .replace(/data-full="([^"]*)"/g, (_m, u: string) =>
-      `data-full="${u.replace(BLOB_RE, (_n, c: string, stem: string, ext: string) => `${ORIGIN}${MEDIA}${c}/${stem}.${ext}`)}"`)
     .replace(BLOB_RE, (m) => previewImage(m));
 }
 

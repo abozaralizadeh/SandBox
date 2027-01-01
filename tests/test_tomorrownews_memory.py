@@ -1,5 +1,6 @@
 """The newspaper's memory of itself, and the check on real names."""
 import importlib.util
+import json
 import os
 import types
 import unittest
@@ -10,18 +11,12 @@ _spec = importlib.util.spec_from_file_location(
 memory = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(memory)
 
+STORIES = ('<style>.Acme{}</style><h1>Tomorrow News</h1><div>A scenario edition: imagined.</div>'
+           '<article><h2>Acme &amp; Sons shuts its Kings Hall</h2><img src="https://x/Acme.png" alt="Acme &amp; Sons shop">'
+           '<p>Acme &amp; Sons said nothing.</p></article>\n'
+           '<article><h3>Snow falls</h3><p>Roads are <b>shut</b>. This scenario is the edition\u2019s sole snow story.</p></article>')
 PAGE = ('<style>.Acme{}</style><h1>Tomorrow News</h1><h2>Acme &amp; Sons enters administration today</h2>'
         '<img src="https://x/Acme.png" alt="Acme"><p>Acme &amp; Sons said nothing. Acmeville is fine.</p>')
-
-
-class Llm:
-    def __init__(self, reply):
-        self.reply = reply
-
-    def invoke(self, _):
-        if isinstance(self.reply, Exception):
-            raise self.reply
-        return types.SimpleNamespace(content=[{"type": "text", "text": self.reply}])
 
 
 class Memory(unittest.TestCase):
@@ -34,16 +29,48 @@ class Memory(unittest.TestCase):
         seen = {d for i in range(23) for d in memory.desks_for(date(2027, 1, 1) + timedelta(days=i))}
         self.assertEqual(seen, set(memory.DESKS))
 
-    def test_a_real_name_is_swapped_in_the_text_only(self):
-        out = memory.protect_real_names(PAGE, [], Llm('{"fixes": [{"find": "Acme & Sons", "put": "Bell & Co"}]}'))
-        self.assertIn("<h2>Bell &amp; Co enters", out)
-        self.assertIn('src="https://x/Acme.png"', out)
-        self.assertIn("Acmeville is fine", out)
-        self.assertNotIn("Acme &amp; Sons", out)
+    def read(self, *replies):
+        """Run the last check against a model that gives these replies, one after the other."""
+        asked = []
 
-    def test_a_failed_check_prints_the_page_as_written(self):
-        for reply in (RuntimeError("down"), "no json", '{"fixes": [{"find": "x"}, "bad"]}'):
-            self.assertEqual(memory.protect_real_names(PAGE, [], Llm(reply)), PAGE)
+        class Model:
+            def invoke(self, prompt):
+                asked.append(prompt)
+                reply = replies[min(len(asked), len(replies)) - 1]
+                if isinstance(reply, Exception):
+                    raise reply
+                return types.SimpleNamespace(content=[{"type": "text", "text": json.dumps(reply) if isinstance(reply, dict) else reply}])
+
+        return memory.proofread(STORIES, [], Model()), asked
+
+    def test_a_real_name_means_the_whole_story_is_told_again(self):
+        new = ["Bell &  Vale shuts its Green Hall", "A Bell & Vale shop", "Bell & Vale said nothing."]
+        out, asked = self.read({"trouble": [{"story": 1, "kind": "name", "what": "Acme & Sons"}]}, {"pieces": new}, {"lines": [""]})
+        self.assertIn("<h2>Bell &amp; Vale shuts its Green Hall</h2>", out)
+        self.assertIn('<img src="https://x/Acme.png" alt="A Bell &amp; Vale shop">', out)
+        self.assertNotIn("Acme &amp; Sons", out)
+        self.assertEqual(len(asked), 3)
+
+    def test_a_story_that_keeps_the_real_name_is_left_out(self):
+        keeps = {"pieces": ["Acme & Sons shuts", "x", "y"]}
+        out, _ = self.read({"trouble": [{"story": 1, "kind": "name", "what": "Acme & Sons"}]}, keeps, keeps, {"lines": [""]})
+        self.assertNotIn("Acme &amp; Sons", out)
+        self.assertIn("Snow falls", out)
+
+    def test_the_paper_never_talks_about_itself_in_a_story(self):
+        # The model saw nothing, code did; an unusable answer drops the line. The masthead may say it.
+        for answer in ({"lines": [""]}, "no json", {"lines": ["Still a scenario edition."]}):
+            out, _ = self.read({"trouble": []}, answer)
+            self.assertIn("<p>Roads are <b>shut</b>.</p>", out.replace(". </p>", ".</p>"))
+            self.assertIn("A scenario edition: imagined.", out)
+
+    def test_a_failed_check_prints_the_page(self):
+        out, _ = self.read(RuntimeError("down"))
+        self.assertIn("Acme &amp; Sons shuts", out)
+
+    def test_names_are_whole_words(self):
+        self.assertFalse(memory._says("Meta", "metadata and treatment"))
+        self.assertTrue(memory._says("Meta", "said Meta."))
 
 
 if __name__ == "__main__":

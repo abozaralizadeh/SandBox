@@ -5,10 +5,10 @@ import { fitPhone, candidates, fixMarkdownLinks, previewImage, rewriteMedia, ser
 const B = "https://pkrstr.blob.core.windows.net";
 
 describe("media links", () => {
-  it("points a comic panel at our copies and keeps the original for zoom", () => {
+  it("points a comic panel at our copies, zoom included", () => {
     const u = "https%3A%2F%2Fpkrstr.blob.core.windows.net%2Fcomicbook-html%2F2026_a-b.png";
     const html = `<img src="/cbimg?u=${u}" srcset="/cbimg?u=${u}&amp;w=800&amp;q=80 800w, /cbimg?u=${u} 1536w" data-full="${B}/comicbook-html/2026_a-b.png">`;
-    expect(rewriteMedia(html)).toBe('<img src="/media/comicbook-html/2026_a-b_q92.webp" srcset="/media/comicbook-html/2026_a-b_w800_q80.webp 800w, /media/comicbook-html/2026_a-b_q92.webp 1536w" data-full="https://sandboxes.live/media/comicbook-html/2026_a-b.png">');
+    expect(rewriteMedia(html)).toBe('<img src="/media/comicbook-html/2026_a-b_q92.webp" srcset="/media/comicbook-html/2026_a-b_w800_q80.webp 800w, /media/comicbook-html/2026_a-b_q92.webp 1536w" data-full="https://sandboxes.live/media/comicbook-html/2026_a-b_q92.webp">');
   });
   it("gives news and blog photos the lighter copy", () => {
     expect(rewriteMedia(`<img src='${B}/tomorrownewsphotos/x_1.png'>`)).toBe("<img src='https://sandboxes.live/media/tomorrownewsphotos/x_1_w1200_q82.webp'>");

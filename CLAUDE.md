@@ -275,10 +275,16 @@ of the last 5 days in that language (`past_block`: don't repeat them, follow up 
 rotating desks (`desks_for`) and the rules (`rules_block`): real companies and private people never get
 invented bad news, invented ones can.
 
-- **The rule is also checked after the writing.** `protect_real_names` asks a second call which real
-  names got invented harm, and code swaps them in the text between tags only, never in a link or an
-  attribute. On the Dec 30 edition it replaced the real chain that "enters administration" and nothing
-  else. If the check fails, the page is printed as written.
+- **The last look before printing is `proofread`** (since 2027-01-01, it replaced a plain name swap). A second
+  call names the stories that give a real name invented harm, and the lines where the paper talks about itself
+  ("the scenario keeps this to one brief item"). A name story is told again as a whole about something
+  invented, because swapping the name alone left "ala Richelieu" in a story about "a museum", with a small
+  first letter. A line about the paper is mended or dropped on its own, nothing else in the story changes.
+  Only text inside `<article>` is touched, never a tag, link or attribute except `alt`. `_ITSELF` finds such
+  lines in code too, `_BEFORE` protects "we reported on Monday". If the check fails, the page is printed as written.
+  Four test editions after it: no such line left, tense stories still about half.
+- The check varies between runs: a mild story about a real museum (a room closed after a leak) is flagged
+  by one run and not by the next.
 - **The mood line is there for a reason.** The first version only said "never invent anything damaging about
   real names", and the paper turned into good news from top to bottom (0 or 1 tense stories in four test
   editions, against 3 to 5 before). Count the tense stories again after touching `rules_block`.
@@ -376,6 +382,15 @@ saved. The page lists Known facts and Ideas in their own tab.
   in four was lost to "not valid JSON" in tests.
 - `python_math_sandbox` starts `sys.executable` (plain `python3` had no sympy on a Mac) with an
   environment that holds none of our keys: the code is written by a model that reads the web.
+- **The short lines follow the verdicts** (`settle_wording` in `review.py`, since 2027-01-01). The overview line,
+  the progress comment and the note used to be written before the second look, so the overview announced
+  things the note itself called wrong. Now one more call rewrites those lines after it, and code limits what
+  it may touch: in the note only sentences that claim a proof, with the same tags and the same formulas. If that
+  fails, code writes a plain sentence. `scripts/settle_aiops_lines.py` does it for stored days (it ran for
+  2027-01-01 only, the first wording is kept in the row's `first_lines`).
+- The referee isn't steady on borderline claims: of Jan 1's 18 verdicts a few change between "gap", "known" and
+  "wrong" when it runs again. The 12 planted claims come out right 11 or 12 times of 12.
+- "Event loop is closed" at the end of a run was the HTTP clients being cleaned up late. Harmless, now ignored.
 - `timeout=600` on the solver, newspaper and blog models. With `None`, one lost reply hung a run for good.
 
 ## AIOPS page: overview, graphs and problem links (since 2026-12-31)
@@ -425,6 +440,11 @@ Cloudflare turns into a full GET, and 80% of the panels had no phone-size copy (
 - Copies: comic `_q92.webp` and `_w800_q80.webp`, news and blog photos `_w1200_q82.webp`
   (`sitepub.publish_photo_copies`). Older photos wait in `media/backlog.json` in `sandbox-site`;
   each daily run takes 150 of them (`SITEPUB_BACKLOG_PER_RUN`) to keep the download small.
+- **No page links to an original any more** (since 2027-01-01). Every panel carried a `data-full` link to its
+  2.7 MB PNG for the zoom, and scrapers follow it: the two biggest bursts in 37 minutes of recording (15 MB
+  each) lined up with one going through a comic page. Zoom now opens the full-size WebP, and `/comicbookindex` hands out
+  `/media/` links for the character sheets. The comic job keeps its reference pictures in memory
+  (`_FETCHED` in `getimage.py`) instead of downloading them again for every panel.
 - Old `/cbimg` and direct Azure links still work. Anything new must link to `/media/`.
 - 48 photos from January 2025 editions no longer exist in storage; those pages show a gap.
 - The drop in table reads on 2026-12-25 was not from here: AISM²'s publish sweep (its commit
@@ -683,6 +703,12 @@ Things that matter if you touch this:
   balloon that said "Regola di" (2027-01-01, Italian, first panel).
 - Tried and NOT shipped (2026-12-31): Director and Storyteller rules against replaying moments, for
   tracking objects and for shorter captions. Judged blind on real episodes it was no better than chance.
+- **Voices from elsewhere** (since 2027-01-01): the script marks them after the name, `CALLER 1 (on screen):`, with
+  one of four marks (`MARKS` in `lettering.py`: screen, phone, writing, off-panel, in three languages). They get a
+  square box that comes out of the screen, a jagged one from the phone, a slip of paper without a tail, or a tail
+  from the panel's edge, never a tail to a person. `off_voices` tells the Italian and Persian authors which speakers
+  need the mark, and `assemble_localized` asks once if none of a panel's lines has one. The Cartoonist is told
+  not to draw such a person in the room (not tested with new art yet).
 - **Failure is per panel and never fatal.** `letter_image` returns None on any error, including
   moderation, and unlike `create_image_with_reference` it does NOT fall back to a prompt-only
   generate: the prompt describes balloons, so a fallback would throw the artwork away and draw
