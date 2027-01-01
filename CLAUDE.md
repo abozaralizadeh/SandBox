@@ -847,6 +847,7 @@ resource on 2026-09-23 (gpt-image-2 vs gpt-image-2.5-sunburst, api-version 2025-
 - ComicBook routes the OpenAI Agents SDK tracer into LangSmith via
   `set_trace_processors([OpenAIAgentsTracingProcessor()])` in `ComicBook/agents.py`. Do NOT add
   `wrap_openai` or `@traceable` around the same calls — it duplicates traces.
+- **Reading traces by hand:** use `client.runs.query()` (async, `async for`), never `list_runs` or `read_run`, which fail on weekdays from 2027-01-11 and are gone on 2027-02-15. It takes `project_ids` (get the id with `read_project(project_name=...)`), looks at the last 24 hours only unless you pass `min_start_time`, and returns only the id unless you name fields in `selects=["NAME", ...]`. No code in this repo reads from LangSmith, sending traces isn't affected.
 - **Hosted tools (WebSearchTool) emit no SDK span** and no `on_tool_start/end` hooks fire for
   them. `WebSearchTracingHooks` in `ComicBook/agents.py` compensates by emitting a `custom_span`
   per `web_search_call` from `on_llm_end`; pass `hooks=_WEB_SEARCH_HOOKS` to any new
