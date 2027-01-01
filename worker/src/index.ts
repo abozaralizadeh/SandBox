@@ -760,6 +760,23 @@ const ROUTES: Record<string, Handler> = {
 
 // Routes whose answer depends only on the URL (the Referer guards run before the cache).
 // Anything time-relative ("today", "no date") is cached short by its own max-age.
+// Cloudflare's "Browser Cache TTL" setting (4 hours by default) overwrites a shorter cache-control on
+// whatever comes out of the Cache API. So returning visitors kept a whole page or a list of days
+// for 4 hours instead of 1 to 5 minutes (until 2027-01-01). The answer carries its real header along
+// in the cache, and gets it back on the way out.
+const KEEP = "x-keep";
+export function forCache(res: Response): Response {
+  const copy = new Response(res.body, res);
+  copy.headers.set(KEEP, res.headers.get("cache-control") || "no-store");
+  return copy;
+}
+export function asMeant(hit: Response): Response {
+  const res = new Response(hit.body, hit);
+  res.headers.set("cache-control", hit.headers.get(KEEP) || "public, max-age=60");
+  res.headers.delete(KEEP);
+  return res;
+}
+
 const CACHEABLE = new Set(Object.keys(ROUTES).filter((p) => !["/genbox-video", "/genbox-audio", "/cbimg"].includes(p)));
 
 // ---------------------------------------------------------------------------
@@ -834,7 +851,7 @@ export default {
       const cache = caches.default;
       const cacheKey = new Request(`${url.origin}${url.pathname}`, { method: "GET" });
       const hit = await cache.match(cacheKey);
-      if (hit) return hit;
+      if (hit) return asMeant(hit);
       let res: Response;
       try {
         res = await seo(env);
@@ -842,7 +859,7 @@ export default {
         console.error(`${path}: ${(err as Error).message}`);
         return text("Server error", 502, {}, 0);
       }
-      if (res.status === 200 || res.status === 404) ctx.waitUntil(cache.put(cacheKey, res.clone()));
+      if (res.status === 200 || res.status === 404) ctx.waitUntil(cache.put(cacheKey, forCache(res.clone())));
       return res;
     }
 
@@ -867,7 +884,7 @@ export default {
         res.headers.set("cache-control", `public, max-age=${keepFor(Date.now())}`);
         return res;
       }
-      if (hit) return hit;
+      if (hit) return asMeant(hit);
     }
     let res: Response;
     try {
@@ -878,7 +895,7 @@ export default {
         ? json({ error: "upstream error" }, 502, 0)
         : text("Server error", 502, {}, 0);
     }
-    if (CACHEABLE.has(path) && res.status === 200) ctx.waitUntil(cache.put(cacheKey, res.clone()));
+    if (CACHEABLE.has(path) && res.status === 200) ctx.waitUntil(cache.put(cacheKey, forCache(res.clone())));
     return res;
   },
 };

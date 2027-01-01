@@ -542,7 +542,7 @@
 
         async function loadEditions() {
             try {
-                const res = await fetch('/tomorrownewsindex');
+                const res = await fetch('/tomorrownewsindex?v=2');
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const data = await res.json();
                 editionsByLang = data.editions || {};
@@ -621,7 +621,7 @@
             updateLanguageDropdown();
 
             const lang = getSelectedLang();
-            fetch(`/tomorrownewscontent?dt=${encodeURIComponent(localISOTime)}&lang=${lang}`)
+            fetch(`/tomorrownewscontent?dt=${encodeURIComponent(localISOTime)}&lang=${lang}&v=2`)
                 .then(response => {
                     const timestamp = response.headers.get('Timestamp');
                     currentDate = new Date(timestamp);

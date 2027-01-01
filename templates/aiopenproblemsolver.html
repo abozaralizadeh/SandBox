@@ -199,7 +199,8 @@ footer{padding:28px 16px;text-align:center;font-size:14px;color:var(--mut);borde
     return n;
   }
   function getJSON(url) {
-    return fetch(url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    // v: skips copies that browsers saved for too long before 2027-01-01.
+    return fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 'v=2').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
   }
   var trim = function (n) { return String(+n.toPrecision(3)); };
   function pct(p) { return p == null ? 'no score' : (p >= 10 ? String(+p.toFixed(1)) : trim(p)) + '%'; }

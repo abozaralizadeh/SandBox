@@ -1005,7 +1005,7 @@
       const ck = symbol + '|' + iv, hit = _candleCache[ck];
       if (hit && (Date.now() - hit.ts) < 45000) return hit.candles;   // matches the server-side TTL
       try {
-        const r = await fetch(`/traide/candles?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(iv)}`, { headers: { 'X-Requested-With': 'fetch' } });
+        const r = await fetch(`/traide/candles?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(iv)}&v=2`, { headers: { 'X-Requested-With': 'fetch' } });
         const candles = (await r.json()).candles || [];
         _candleCache[ck] = { ts: Date.now(), candles };
         return candles;
@@ -2456,7 +2456,7 @@
     /* ---------- data ---------- */
     async function loadLive() {
       try {
-        const r = await fetch('/traide/live', { headers: { 'X-Requested-With': 'fetch' } });
+        const r = await fetch('/traide/live?v=2', { headers: { 'X-Requested-With': 'fetch' } });
         const s = await r.json();
         if (!s || !s.generatedTs) { showEmpty(); return; }
         // Authoritative latest equity point, used to keep the curve in sync with the headline.
@@ -2492,7 +2492,7 @@
 
     async function loadTrades() {
       try {
-        const r = await fetch('/traide/trades?limit=40');
+        const r = await fetch('/traide/trades?limit=40&v=2');
         const j = await r.json();
         window._lastTrades = j.items || [];
         renderTrades(window._lastTrades);
@@ -2502,7 +2502,7 @@
 
     async function loadResearch() {
       try {
-        const r = await fetch('/traide/plans?days=3&limit=40');   // durable multi-day research history
+        const r = await fetch('/traide/plans?days=3&limit=40&v=2');   // durable multi-day research history
         const j = await r.json();
         const items = j.items || [];
         // Only take over the panel once the durable partition has data; otherwise keep the
@@ -2514,7 +2514,7 @@
     async function loadEquity(period) {
       try {
         currentPeriod = period;
-        const r = await fetch('/traide/equity?period=' + encodeURIComponent(period));
+        const r = await fetch('/traide/equity?period=' + encodeURIComponent(period) + '&v=2');
         const j = await r.json();
         window._lastEquityPoints = j.points || [];
         renderEquity(window._lastEquityPoints);

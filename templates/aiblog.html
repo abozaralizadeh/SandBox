@@ -474,7 +474,7 @@
 
         async function loadEditions() {
             try {
-                const res = await fetch('/aiblogindex');
+                const res = await fetch('/aiblogindex?v=2');
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const data = await res.json();
                 editions = (data.editions || []).filter(Boolean);
@@ -550,7 +550,7 @@
             // Update URL with current date (date only)
             updateUrlWithDate(currentDate);
             
-            fetch(`/aiblogcontent?dt=${encodeURIComponent(localISOTime)}`)
+            fetch(`/aiblogcontent?dt=${encodeURIComponent(localISOTime)}&v=2`)
                 .then(response => {
                     const timestamp = response.headers.get('Timestamp');
                     currentDate = new Date(timestamp);

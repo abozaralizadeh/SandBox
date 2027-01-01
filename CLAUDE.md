@@ -62,6 +62,12 @@ and every generator keeps its own `azurestorage.py` unchanged.
   `/ai-open-problem-solver/history` always says `generating:false`, and pictures, video and audio
   come from `/media/` (see *Media* below). Three more routes are not data paths: the
   SEO pages under `/comicbook/*`, `/aiblog/*` and `/sitemap.xml` (see *SEO* below).
+- **Cloudflare writes 4 hours over our cache times** (the zone's "Browser Cache TTL", default value) on every answer
+  that comes out of `caches.default`. Until 2027-01-01 returning visitors kept a post, a list of days, even
+  trAIde's live numbers for 4 hours. `forCache` stores the real header in `x-keep` and `asMeant` puts it back, use
+  both for anything new that goes through the Cache API. The pages ask with `v=2` only to skip the copies browsers had
+  saved by then, a new number is not needed after a normal change. Test like a returning visitor: same
+  browser profile twice, and read the header of the SECOND answer (`cf-cache-status: HIT`).
 - **trAIde candles from a Worker.** Cloudflare's egress IPs are shared: KuCoin answers about
   half the calls with 429 and Binance refuses them outright (403), which never happened from
   the App Service's own IP. The Worker retries KuCoin (the bot trades there, so it stays

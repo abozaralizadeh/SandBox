@@ -15,7 +15,11 @@ const life = (r: Response) => Number(/max-age=(\d+)/.exec(r.headers.get("cache-c
 const cache = {
   async match(req: Request) {
     const hit = store.get(req.url);
-    return hit && hit.until > Date.now() ? new Response(hit.body, hit.init) : undefined;
+    if (!hit || hit.until <= Date.now()) return undefined;
+    // What Cloudflare really does: its browser time of 4 hours goes over a shorter one.
+    const res = new Response(hit.body, hit.init);
+    if (life(res) < 14400000) res.headers.set("cache-control", "public, max-age=14400");
+    return res;
   },
   async put(req: Request, res: Response) {
     store.set(req.url, { until: Date.now() + life(res), init: { status: res.status, headers: [...res.headers] }, body: await res.text() });
@@ -66,6 +70,23 @@ beforeEach(() => {
   });
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+describe("how long a browser keeps an answer", () => {
+  it("is the same from Cloudflare's cache as from a fresh answer", async () => {
+    clock("2026-12-31T12:00:00Z");
+    files["aiblog/index.json"] = files["comicbook/index.json"] = JSON.stringify({ editions: [], episodes: [], arcs: [] });
+    files["aiops/overview.json"] = "{}";
+    for (const path of ["/aiblogindex?v=2", "/comicbookindex?v=2", "/ai-open-problem-solver/overview?v=2"]) {
+      const fresh = await visit(path);
+      const before = reads;
+      const cached = await visit(path);
+      expect(fresh.status).toBe(200);
+      expect(fresh.keep).toBeLessThanOrEqual(300);
+      expect(cached.keep).toBe(fresh.keep);
+      expect(reads).toBe(before); // still answered from the cache
+    }
+  });
+});
 
 describe("three days in a row", () => {
   it("moves from December 31 to January 1 by itself, app by app", async () => {

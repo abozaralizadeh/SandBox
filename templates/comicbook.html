@@ -887,7 +887,7 @@
 
         async function fetchIndex() {
             try {
-                const res = await fetch("/comicbookindex");
+                const res = await fetch("/comicbookindex?v=2");
                 const data = await res.json();
                 episodeIndex = data.episodes || [];
                 arcList = data.arcs || [];
@@ -970,6 +970,7 @@
             const dt = isoFromDateInput(datePicker.value);
             let url = dt ? `/comicbookcontent?dt=${encodeURIComponent(dt)}` : "/comicbookcontent";
             if (currentLang !== "en") url += (url.includes("?") ? "&" : "?") + `lang=${currentLang}`;
+            url += (url.includes("?") ? "&" : "?") + "v=2";
 
             setLoading(true);
             content.innerHTML = "";
