@@ -42,12 +42,16 @@ import { HOME_PARTS, homeHistory, homeToday, keepFor, type Part, agentResult, ty
 
 const pad = (n: number, w = 2) => String(n).padStart(w, "0");
 
+/** A refusal or an error is never kept, by nobody. A refused /traide/equity was kept for 60 seconds: whoever had asked
+ *  for it from another page of the site then saw an empty chart on /traide for a minute (2027-01-01). */
+const keepText = (status: number, maxAge: number) => (status === 403 || status >= 500 || maxAge <= 0 ? "no-store" : `public, max-age=${maxAge}`);
+
 function json(body: unknown, status = 200, maxAge = 60): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       "content-type": "application/json",
-      "cache-control": `public, max-age=${maxAge}`,
+      "cache-control": keepText(status, maxAge),
     },
   });
 }
@@ -57,7 +61,7 @@ function text(body: string, status = 200, headers: Record<string, string> = {}, 
     status,
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "cache-control": `public, max-age=${maxAge}`,
+      "cache-control": keepText(status, maxAge),
       ...headers,
     },
   });
@@ -505,7 +509,7 @@ const traideLive: Handler = async (req, _url, env) => {
   if (!env.TRAIDE_BLOB_SAS) return json({}, 200, 30);
   const sas = env.TRAIDE_BLOB_SAS.replace(/^\?/, "");
   const res = await fetch(`${env.TRAIDE_BLOB_URL}/live.json?${sas}`);
-  if (!res.ok) return json({}, 200, 30);
+  if (!res.ok) throw new Error(`live.json: HTTP ${res.status}`); // an empty answer would say "warming up"
   return new Response(res.body, { headers: jsonHeaders(30) });
 };
 
@@ -540,7 +544,8 @@ const traideEquity: Handler = async (req, url, env) => {
   if (!traideGuard(req)) return forbidden();
   const period = (url.searchParams.get("period") || "all").toLowerCase();
   const span = ({ day: 1, week: 7, month: MONTH, all: null } as Record<string, number | null>)[period] ?? null;
-  return json({ period, points: await equityPoints(env, span) }, 200, 45);
+  const points = await equityPoints(env, span);
+  return json({ period, points }, 200, points.length ? 45 : 0);
 };
 
 const traideFeed: Handler = async (req, url, env) => {
@@ -900,7 +905,7 @@ export default {
         ? json({ error: "upstream error" }, 502, 0)
         : text("Server error", 502, {}, 0);
     }
-    if (CACHEABLE.has(path) && res.status === 200) ctx.waitUntil(cache.put(cacheKey, forCache(res.clone())));
+    if (CACHEABLE.has(path) && res.status === 200 && res.headers.get("cache-control") !== "no-store") ctx.waitUntil(cache.put(cacheKey, forCache(res.clone())));
     return res;
   },
 };

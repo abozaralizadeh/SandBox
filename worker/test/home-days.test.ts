@@ -8,6 +8,7 @@ const APPS = ["tomorrownews", "genbox", "aiblog", "comicbook", "aiops"];
 let files: Record<string, string>;
 let storageUp = true;
 let tableUp = true;
+let tableEmpty = false;
 let reads = 0;
 
 const store = new Map<string, { body: string; init: ResponseInit; until: number }>();
@@ -49,6 +50,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   files = {};
   storageUp = tableUp = true;
+  tableEmpty = false;
   reads = 0;
   store.clear();
   copies.clear();
@@ -66,7 +68,8 @@ beforeEach(() => {
     }
     if (!input.startsWith(env.TRAIDE_TABLE_URL as string)) throw new Error(`the home page asked ${input}`);
     if (!tableUp) return new Response("no", { status: 403 });
-    const from = Number(/RowKey ge '(\d+)'/.exec(new URL(input).searchParams.get("$filter") ?? "")?.[1]);
+    if (tableEmpty) return new Response(JSON.stringify({ value: [] }));
+    const from = Number(/RowKey ge '(\d+)'/.exec(new URL(input).searchParams.get("$filter") ?? "")?.[1] ?? 20700);
     const today = Math.floor(Date.now() / 86400000);
     return new Response(JSON.stringify({ value: Array.from({ length: today - from + 1 }, (_, i) => ({ RowKey: String(from + i).padStart(8, "0"), indexClose: 100 - i })) }));
   });
@@ -87,6 +90,30 @@ describe("how long a browser keeps an answer", () => {
       expect(cached.keep).toBe(fresh.keep);
       expect(reads).toBe(before); // still answered from the cache
     }
+  });
+});
+
+describe("an answer that went wrong", () => {
+  it("is never kept: a refusal, a table that is down, or a line without points", async () => {
+    clock("2027-01-01T17:24:00Z");
+    const ask = async (referer: string) => {
+      const jobs: Promise<unknown>[] = [];
+      const res = await worker.fetch(new Request("https://sandboxes.live/traide/equity?period=all&v=2", { headers: { referer } }), env,
+        { waitUntil: (p: Promise<unknown>) => jobs.push(p) } as unknown as ExecutionContext);
+      await Promise.all(jobs);
+      return [res.status, res.headers.get("cache-control"), ((await res.json()) as { points?: unknown[] }).points?.length];
+    };
+    expect(await ask("https://sandboxes.live/aiblog")).toEqual([403, "no-store", undefined]);
+    tableUp = false;
+    expect(await ask("https://sandboxes.live/traide")).toEqual([502, "no-store", undefined]);
+    expect(store.size).toBe(0);
+    tableUp = true;
+    tableEmpty = true;
+    expect(await ask("https://sandboxes.live/traide")).toEqual([200, "no-store", 0]);
+    expect(store.size).toBe(0);
+    tableEmpty = false;
+    expect((await ask("https://sandboxes.live/traide")).slice(0, 2)).toEqual([200, "public, max-age=45"]);
+    expect(store.size).toBe(1);
   });
 });
 

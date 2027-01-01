@@ -774,7 +774,7 @@
   <script>
     const INDEX_BASE = 100;
     let equityChart, donutChart, tradesChart;
-    let currentPeriod = 'all';
+    let currentPeriod = 'all', wantedPeriod = 'all';   // the range on the chart, and the one asked for (they differ while a request fails)
 
     function el(id) { return document.getElementById(id); }
     function esc(s) { return (s == null ? '' : String(s)).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
@@ -870,7 +870,9 @@
       const yDec = (yMax - yMin) < 1 ? 2 : (yMax - yMin) < 8 ? 1 : 0;
       const ddMin = Math.min(-1, ...dd.filter(v => v != null)) * 1.12;
       const ddDec = ddMin > -5 ? 1 : 0;
-      const periodName = { day: '1D', week: '1W', month: '1M', all: 'ALL' }[currentPeriod] || '';
+      // Until the chosen range is here, the curve is the live snapshot's tail: call it by the days it really covers.
+      const periodName = window._equityLoaded ? { day: '1D', week: '1W', month: '1M', all: 'ALL' }[currentPeriod] || ''
+        : points.length > 1 ? `${Number(points[points.length - 1].day) - Number(points[0].day)}D` : '';
       const badge = sparse ? [] : [{
         type: 'text', left: 52, top: 22, silent: true, z: 10,
         style: { text: `${periodName} ${up ? '+' : ''}${periodRet.toFixed(2)}%`, fill: upColor,
@@ -880,7 +882,7 @@
         backgroundColor: 'transparent',
         graphic: sparse ? [{
           type: 'text', left: 'center', top: 4, silent: true,
-          style: { text: realCount === 0 ? 'No equity history yet — appears after the first daily close'
+          style: { text: window._equityFailed ? 'The curve didn\'t load, trying again' : realCount === 0 ? 'No equity history yet — appears after the first daily close'
                                           : 'Building history — the curve appears after the next daily close',
                    fill: 'rgba(138,160,180,0.6)', fontFamily: 'JetBrains Mono', fontSize: 11 }
         }] : badge,
@@ -2454,11 +2456,28 @@
     }
 
     /* ---------- data ---------- */
+    // A failed request says nothing about the data: what is on the page stays, and it asks again after 2, 6 and 15
+    // seconds (then the normal interval goes on). Asking again skips the browser's saved copy.
+    const misses = {};
+    async function getJson(name, url, opts) {
+      const r = await fetch(url, { ...opts, ...(misses[name] ? { cache: 'reload' } : {}) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      misses[name] = 0;
+      return j;
+    }
+    function askAgain(name, load, e) {
+      console.warn(name + ' load failed', e);
+      const wait = [2000, 6000, 15000][misses[name] || 0];
+      misses[name] = (misses[name] || 0) + 1;
+      if (wait) setTimeout(load, wait);
+    }
+
     async function loadLive() {
       try {
-        const r = await fetch('/traide/live?v=2', { headers: { 'X-Requested-With': 'fetch' } });
-        const s = await r.json();
-        if (!s || !s.generatedTs) { showEmpty(); return; }
+        const s = await getJson('live', '/traide/live?v=2', { headers: { 'X-Requested-With': 'fetch' } });
+        if (!s || !s.generatedTs) { if (!window._liveLoaded) showEmpty(); return; }
+        window._liveLoaded = true;
         // Authoritative latest equity point, used to keep the curve in sync with the headline.
         const et = s.equityToday;
         window._liveToday = (et && et.indexClose != null)
@@ -2485,41 +2504,49 @@
         renderNotes(s.notes);
         // equity uses its own period endpoint; seed with snapshot tail on first load, and on later
         // refreshes re-apply the latest live point onto the already-loaded curve so they stay in sync
+        window._seedPoints = s.equityPoints;
         if (!window._equityLoaded) { renderEquity(s.equityPoints); }
         else if (window._lastEquityPoints) { renderEquity(window._lastEquityPoints); }
-      } catch (e) { console.warn('live load failed', e); }
+      } catch (e) { askAgain('live', loadLive, e); }
     }
 
     async function loadTrades() {
       try {
-        const r = await fetch('/traide/trades?limit=40&v=2');
-        const j = await r.json();
+        const j = await getJson('trades', '/traide/trades?limit=40&v=2');
         window._lastTrades = j.items || [];
         renderTrades(window._lastTrades);
         window._tradesLoaded = true;
-      } catch (e) { console.warn('trades load failed', e); }
+      } catch (e) { askAgain('trades', loadTrades, e); }
     }
 
     async function loadResearch() {
       try {
-        const r = await fetch('/traide/plans?days=3&limit=40&v=2');   // durable multi-day research history
-        const j = await r.json();
+        const j = await getJson('plans', '/traide/plans?days=3&limit=40&v=2');   // durable multi-day research history
         const items = j.items || [];
         // Only take over the panel once the durable partition has data; otherwise keep the
         // snapshot seed so the scroll isn't blanked before the producer first populates it.
         if (items.length) { renderResearchPlans(items); window._plansLoaded = true; }
-      } catch (e) { console.warn('plans load failed', e); }
+      } catch (e) { askAgain('plans', loadResearch, e); }
     }
 
     async function loadEquity(period) {
+      wantedPeriod = period;
       try {
+        const j = await getJson('equity', '/traide/equity?period=' + encodeURIComponent(period) + '&v=2');
+        if (!Array.isArray(j.points)) throw new Error('no points');
+        if (period !== wantedPeriod) return;            // another range was clicked meanwhile
+        window._equityFailed = false;
+        if (!j.points.length && (window._lastEquityPoints || []).length) return;   // a curve never goes back to nothing
         currentPeriod = period;
-        const r = await fetch('/traide/equity?period=' + encodeURIComponent(period) + '&v=2');
-        const j = await r.json();
-        window._lastEquityPoints = j.points || [];
-        renderEquity(window._lastEquityPoints);
+        window._lastEquityPoints = j.points;
         window._equityLoaded = true;
-      } catch (e) { console.warn('equity load failed', e); }
+        renderEquity(window._lastEquityPoints);
+      } catch (e) {
+        if (period !== wantedPeriod) return;
+        window._equityFailed = true;
+        if (!window._equityLoaded) renderEquity(window._seedPoints);    // the last curve stays, without one the chart says what's wrong
+        askAgain('equity', () => { if (period === wantedPeriod) loadEquity(period); }, e);
+      }
     }
 
     function showEmpty() {
@@ -2570,7 +2597,7 @@
       loadTrades();
       loadResearch();
       setInterval(loadLive, 30000);                          // live snapshot: every 30s
-      setInterval(() => loadEquity(currentPeriod), 60000);   // equity curve: every 60s
+      setInterval(() => loadEquity(wantedPeriod), 60000);    // equity curve: every 60s
       setInterval(loadTrades, 60000);                        // trade outcomes: every 60s
       setInterval(loadResearch, 90000);                      // research history: every 90s
     });

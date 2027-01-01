@@ -68,6 +68,11 @@ and every generator keeps its own `azurestorage.py` unchanged.
   both for anything new that goes through the Cache API. The pages ask with `v=2` only to skip the copies browsers had
   saved by then, a new number is not needed after a normal change. Test like a returning visitor: same
   browser profile twice, and read the header of the SECOND answer (`cf-cache-status: HIT`).
+- **Errors are never kept** (since 2027-01-01). `json` and `text` in the Worker send `no-store` with every 403 and 5xx. The
+  Referer refusals used to say "keep for 60 seconds", so whoever had asked for `/traide/equity` from another page of the site
+  saw "Building history" on `/traide` for a minute. The trAIde page keeps what it shows when a request fails, asks again after
+  2, 6 and 15 seconds, and says "The curve didn't load" only when it has no curve at all. Checking data by hand from
+  another page's console still gives a 403, that's the guard.
 - **trAIde candles from a Worker.** Cloudflare's egress IPs are shared: KuCoin answers about
   half the calls with 429 and Binance refuses them outright (403), which never happened from
   the App Service's own IP. The Worker retries KuCoin (the bot trades there, so it stays
