@@ -36,7 +36,8 @@ class ReadingOrderTest(unittest.TestCase):
                          "سایو: کجاست؟\nتومه: بالا!\nتومه: ببین")
 
     def test_ordinary_colons_are_left_alone(self):
-        for line in ("MAYA: Remember one thing: never pull.", "QIN: One rule. The time: 10:30.", "No speaker here."):
+        for line in ("MAYA: Remember one thing: never pull.", "QIN: One rule. The time: 10:30.", "No speaker here.",
+                     "CHIAMANTE 1: Regola di MODEM-MA\u2019AM: un solo bip d\u2019addio. Due bip?"):
             self.assertEqual(one_line_per_speaker(line), line)
 
     def test_every_way_the_cast_was_ever_written(self):

@@ -130,7 +130,9 @@ def one_line_per_speaker(dialogue: Any, cast: str = "") -> str:
     caps = r"[A-ZÀ-Þ][A-ZÀ-Þ'’.\-]+(?: [A-ZÀ-Þ][A-ZÀ-Þ'’.\-]+){0,2}"
     # The whole name is taken in one go, and a line's own name is set aside first: "CHIAMANTE
     # MODEM-MA'AM:" is one speaker, not a balloon that says CHIAMANTE.
-    cut = re.compile(r"(?<=\S)\s+((?:" + (names + "|" if names else "") + caps + r")\s*:\s)")
+    # A new speaker only starts after a finished sentence. "Regola di MODEM-MA'AM: un solo bip" is one
+    # line, it was cut into a balloon that just said "Regola di" (2027-01-01).
+    cut = re.compile(r"(?<=[.!?;\u2026\u061f\u061b\u2014\u2013*)\]\"'\u2019\u201d\u00bb])\s+((?:" + (names + "|" if names else "") + caps + r")\s*:\s)")
     lines = []
     for line in text.split("\n"):
         name, words = _split_speaker(line)

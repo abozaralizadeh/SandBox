@@ -679,6 +679,8 @@ Things that matter if you touch this:
   the first 13 stories have names drawn in and get none. `scripts/name_comic_sheets.py` did the old ones.
 - **One line per speaker** (`one_line_per_speaker`): the Cartoonist sometimes sends a whole exchange on
   one line, which became one balloon with the names printed in it.
+  A new speaker only starts after a finished sentence: "Regola di MODEM-MA'AM: un solo bip" was cut into a
+  balloon that said "Regola di" (2027-01-01, Italian, first panel).
 - Tried and NOT shipped (2026-12-31): Director and Storyteller rules against replaying moments, for
   tracking objects and for shorter captions. Judged blind on real episodes it was no better than chance.
 - **Failure is per panel and never fatal.** `letter_image` returns None on any error, including
